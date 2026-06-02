@@ -84,10 +84,58 @@ yarn-error.log*
 *.mkv
 *.pdf
 
+# ---- Research Datasets, Models & Experiment Artifacts ----
+datasets/raw/*
+datasets/interim/*
+datasets/processed/*
+datasets/external/*
+datasets/sample_small/*
+experiments/runs/
+experiments/plots/
+experiments/tables/
+experiments/metrics/
+ml-service/models/
+ml-service/app/ml/models/*.joblib
+ml-service/app/ml/models/*.pkl
+ml-service/app/ml/models/*.onnx
+hf-ml-service/models/
+*.pcap
+*.pcapng
+*.csv
+*.parquet
+*.npy
+*.npz
+*.pkl
+*.joblib
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+*.exe
+*.dll
+*.bin
+*.apk
+*.scr
+
+# Keep small, intentional research summary artifacts trackable.
+!datasets/dataset_manifest.json
+!datasets/cards/
+!datasets/cards/*.md
+!datasets/**/.gitkeep
+!research/literature_review/paper_matrix.csv
+!research/error_analysis/error_summary.csv
+!paper/threatforge_report.pdf
+!paper/references.bib
+
 # ---- Temporary / Upload Files ----
 /tmp/
 uploads/
 *.tmp
+
+# ---- Local security-scan reports & generated output ----
+/tmp_*.json
+/output/
 
 # ---- OS Files ----
 .DS_Store
