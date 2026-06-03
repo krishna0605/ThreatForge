@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 from ..supabase_client import supabase
 from ..utils.auth import get_current_user_id
+from ..services.report_research_evidence import assemble_research_evidence
 
 shared_bp = Blueprint('shared', __name__)
 
@@ -125,6 +126,7 @@ def get_shared_report(token):
         'completed_at': scan['completed_at'],
         'files': files,
         'findings': formatted_findings,
+        'research_evidence': assemble_research_evidence(scan_id, formatted_findings, files),
         'shared_at': share['created_at'],
         'expires_at': share['expires_at'],
     }), 200
