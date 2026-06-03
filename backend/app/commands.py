@@ -141,3 +141,21 @@ def get_sample_findings(scan_id):
             'detected_at': datetime.now(timezone.utc).isoformat()
         }
     ]
+
+
+@click.command('index-research-artifacts')
+@click.option('--runs-dir', default=None, help='Optional path to experiments/runs.')
+@click.option('--user-id', default=None, help='Optional owner user id for indexed research rows.')
+@with_appcontext
+def index_research_artifacts_command(runs_dir=None, user_id=None):
+    """Index small research run summaries into Supabase."""
+    from .services.research_artifact_indexer import index_research_artifacts
+
+    result = index_research_artifacts(runs_dir=runs_dir, user_id=user_id)
+    click.echo("Research artifact indexing complete.")
+    click.echo(f"Runs seen: {result.runs_seen}")
+    click.echo(f"Experiments indexed: {result.experiments_indexed}")
+    click.echo(f"Models indexed: {result.models_indexed}")
+    click.echo(f"Outputs indexed: {result.outputs_indexed}")
+    for item in result.skipped or []:
+        click.echo(f"Skipped: {item}")
