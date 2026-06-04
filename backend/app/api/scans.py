@@ -11,10 +11,10 @@ import logging
 from . import api_bp
 from ..supabase_client import supabase
 from ..models.scan import ScanModel, ScanFileModel
-from ..models.finding import FindingModel, RuleMatchModel
-from ..services.scanner import ScanOrchestrator
 from ..utils.responses import success_response
 from ..utils.auth import get_current_user_id
+from ..services.report_research_evidence import assemble_research_evidence
+from ..services.scan_queue import enqueue_scan_job
 
 logger = logging.getLogger('threatforge.scans')
 
@@ -70,7 +70,7 @@ def create_scan():
         scan_model = ScanModel(
             id=uuid.UUID(scan_id),
             user_id=uuid.UUID(user_id),
-            status='running',
+            status='queued',
             scan_type=scan_type,
             total_files=1,
             options={
@@ -95,163 +95,39 @@ def create_scan():
         )
         supabase.table('scan_files').insert(scan_file_model.to_dict()).execute()
 
-        # Run scan synchronously (for Phase 3)
-        orchestrator = ScanOrchestrator()
+        supabase.table('activity_logs').insert({
+            'user_id': user_id,
+            'action': 'scan_queued',
+            'resource_type': 'scan',
+            'resource_id': scan_id,
+            'metadata': {'filename': safe_name},
+            'ip_address': request.remote_addr
+        }).execute()
 
-        # Get enabled YARA rules
-        yara_rules = []
-        if enable_yara:
-            # Try to fetch enabled rules from Supabase
-            try:
-                # We need to filter by user_id OR is_builtin=true.
-                # Supabase simple filtering is AND by default.
-                # Complex OR queries can be done via .or_() syntax:
-                # .or_(f"user_id.eq.{user_id},is_builtin.eq.true")
-                rules_query = supabase.table('yara_rules').select('name, rule_content, category')\
-                    .eq('is_enabled', True)\
-                    .or_(f"user_id.eq.{user_id},is_builtin.eq.true")
-
-                # Filter by YARA ruleset category
-                if yara_ruleset and yara_ruleset != 'all':
-                    rules_query = rules_query.eq('category', yara_ruleset)
-
-                rules_res = rules_query.execute()
-
-                if rules_res.data:
-                    yara_rules = [{'name': r['name'], 'content': r['rule_content']} for r in rules_res.data]
-            except Exception as e:
-                logger.error("Error fetching rules: %s", e)
-
-        ml_url = current_app.config.get('ML_SERVICE_URL')
-        results = orchestrator.run_scan(
-            file_path=file_path,
-            options={
+        enqueue_scan_job({
+            'scan_id': scan_id,
+            'scan_file_id': scan_file_id,
+            'user_id': user_id,
+            'file_path': file_path,
+            'filename': safe_name,
+            'ip_address': request.remote_addr,
+            'options': {
                 'enable_ml': enable_ml,
                 'enable_yara': enable_yara,
                 'enable_stego': enable_stego,
                 'enable_pcap': enable_pcap,
                 'enable_entropy': enable_entropy,
                 'enable_pe': enable_pe,
+                'yara_ruleset': yara_ruleset,
+                'priority': priority,
             },
-            yara_rules=yara_rules if enable_yara else [],
-            ml_service_url=ml_url,
-        )
-
-        # Update scan_file with metadata
-        # Partial update, no need for full model here usually, but we can stick to dict for updates
-        # as Pydantic is best for full record creation or validation.
-        supabase.table('scan_files').update({
-            'file_hash_sha256': results['metadata'].get('sha256'),
-            'mime_type': results['metadata'].get('mime_type'),
-            'entropy': results.get('entropy')
-        }).eq('id', scan_file_id).execute()
-
-        # Create Finding records
-        threats = 0
-        findings_to_insert = []
-        rule_matches_to_insert = []
-
-        for f_data in results.get('findings', []):
-            finding_id = str(uuid.uuid4())
-
-            # Validate with Pydantic
-            finding_model = FindingModel(
-                id=uuid.UUID(finding_id),
-                scan_id=uuid.UUID(scan_id),
-                scan_file_id=uuid.UUID(scan_file_id),
-                finding_type=f_data['finding_type'],
-                severity=f_data['severity'],
-                title=f_data['title'],
-                description=f_data.get('description'),
-                confidence=f_data.get('confidence'),
-                details=f_data.get('details', {}),
-                remediation=f_data.get('remediation'),
-                detected_at=datetime.now(timezone.utc)
-            )
-            findings_to_insert.append(finding_model.to_dict(exclude={'rule_matches'}))
-
-            if f_data['severity'] in ('critical', 'high', 'medium'):
-                threats += 1
-
-            # Prepare rule matches
-            if f_data['finding_type'] == 'yara' and 'match' in f_data.get('details', {}):
-                match_data = f_data['details']['match']
-                rule_match_model = RuleMatchModel(
-                    id=uuid.uuid4(),
-                    finding_id=uuid.UUID(finding_id),
-                    rule_name=match_data.get('rule_name', 'unknown'),
-                    matched_strings=match_data.get('matched_strings', [])
-                )
-                rule_matches_to_insert.append(rule_match_model.to_dict())
-
-        # Batch insert findings
-        if findings_to_insert:
-            supabase.table('findings').insert(findings_to_insert).execute()
-
-        # Batch insert rule matches
-        if rule_matches_to_insert:
-            supabase.table('rule_matches').insert(rule_matches_to_insert).execute()
-
-        # Update scan status
-        supabase.table('scans').update({
-            'status': 'completed',
-            'threats_found': threats,
-            'duration_seconds': results.get('duration_seconds', 0),
-            'completed_at': datetime.now(timezone.utc).isoformat()
-        }).eq('id', scan_id).execute()
-
-        # Log activity
-        supabase.table('activity_logs').insert({
-            'user_id': user_id,
-            'action': 'scan_created',
-            'resource_type': 'scan',
-            'resource_id': scan_id,
-            'metadata': {'filename': safe_name, 'threats': threats},
-            'ip_address': request.remote_addr
-        }).execute()
-
-        # ── Notifications ──
-        try:
-            from ..services.notifications import notify_scan_complete, notify_threat_detected
-
-            # Determine overall threat level
-            severities = [f.get('severity', 'low') for f in results.get('findings', [])]
-            if 'critical' in severities:
-                threat_level = 'critical'
-            elif 'high' in severities:
-                threat_level = 'high'
-            elif 'medium' in severities:
-                threat_level = 'medium'
-            else:
-                threat_level = 'clean'
-
-            # Always notify scan complete
-            notify_scan_complete(
-                user_id, scan_id, safe_name,
-                len(results.get('findings', [])),
-                threat_level,
-                results.get('duration_seconds', 0)
-            )
-
-            # Notify if critical/high threats found
-            if threat_level in ('critical', 'high'):
-                notify_threat_detected(
-                    user_id, scan_id, safe_name,
-                    threat_level, threats,
-                    results.get('findings', [])[:5]
-                )
-        except Exception as notif_err:
-            logger.warning("Notification error (non-fatal): %s", notif_err)
+        }, current_app._get_current_object())
 
         return jsonify({
             'scan_id': scan_id,
-            'status': 'completed',
+            'status': 'queued',
             'filename': safe_name,
-            'threats_found': threats,
-            'threat_score': results.get('threat_score', 0),
-            'duration_seconds': results.get('duration_seconds', 0),
-            'findings_count': len(results.get('findings', [])),
-        }), 201
+        }), 202
 
     except Exception as e:
         logger.error("Scan failed: %s", e)
@@ -336,6 +212,7 @@ def list_scans():
 def get_scan(scan_id):
     """Get full scan details with findings."""
     user_id = get_current_user_id()
+    mode = request.args.get('mode', 'detail')
 
     # Fetch scan, files, findings, and matches in parallel or joined query
     # Supabase Join: scan -> scan_files, scan -> findings -> rule_matches
@@ -349,6 +226,24 @@ def get_scan(scan_id):
     if not scan_res.data:
         return jsonify({'error': 'Scan not found'}), 404
     scan = scan_res.data
+
+    if mode == 'summary':
+        files_res = supabase.table('scan_files').select(
+            'id,filename,file_size,file_hash_sha256,mime_type,entropy'
+        ).eq('scan_id', scan_id).limit(1).execute()
+        return jsonify({
+            'id': scan['id'],
+            'status': scan['status'],
+            'scan_type': scan['scan_type'],
+            'total_files': scan['total_files'],
+            'threats_found': scan['threats_found'],
+            'duration_seconds': scan['duration_seconds'],
+            'options': scan['options'],
+            'created_at': scan['created_at'],
+            'completed_at': scan['completed_at'],
+            'files': files_res.data or [],
+            'findings': [],
+        }), 200
 
     try:
         # 2. Get Files
@@ -391,6 +286,7 @@ def get_scan(scan_id):
             'completed_at': scan['completed_at'],
             'files': files,
             'findings': formatted_findings,
+            'research_evidence': assemble_research_evidence(scan_id, formatted_findings, files),
         }), 200
     except Exception as e:
         logger.error("Failed to get scan details: %s", e)
@@ -450,7 +346,9 @@ def get_scan_report(scan_id):
         files_res = supabase.table('scan_files').select('*').eq('scan_id', scan_id).limit(1).execute()
         first_file = files_res.data[0] if files_res.data else None
 
-        findings_res = supabase.table('findings').select('*').eq('scan_id', scan_id).execute()
+        findings_res = supabase.table('findings') \
+            .select('*, rule_matches(rule_name, matched_strings)') \
+            .eq('scan_id', scan_id).execute()
         findings = findings_res.data
 
         findings_by_severity = {'critical': 0, 'high': 0, 'medium': 0, 'low': 0, 'info': 0}
@@ -460,12 +358,16 @@ def get_scan_report(scan_id):
             sev = f.get('severity', 'info')
             findings_by_severity[sev] = findings_by_severity.get(sev, 0) + 1
             findings_list.append({
+                'id': f.get('id'),
                 'type': f['finding_type'],
+                'finding_type': f['finding_type'],
                 'severity': sev,
                 'title': f['title'],
                 'description': f['description'],
                 'remediation': f['remediation'],
                 'confidence': f['confidence'],
+                'details': f.get('details') or {},
+                'rule_matches': f.get('rule_matches') or [],
             })
 
         return jsonify({
@@ -485,6 +387,11 @@ def get_scan_report(scan_id):
                     'findings_by_severity': findings_by_severity,
                 },
                 'findings': findings_list,
+                'research_evidence': assemble_research_evidence(
+                    scan_id,
+                    findings_list,
+                    [first_file] if first_file else [],
+                ),
             },
         }), 200
     except Exception as e:
@@ -495,5 +402,12 @@ def get_scan_report(scan_id):
 @api_bp.route('/scans/<scan_id>/export/pdf', methods=['GET'])
 @jwt_required()
 def export_scan_pdf(scan_id):
-    """Export scan as PDF — placeholder returns JSON for now."""
-    return success_response({'scan_id': scan_id}, message='PDF export not yet implemented')
+    """PDF exports are generated client-side to avoid server PDF dependencies."""
+    return success_response(
+        {
+            'scan_id': scan_id,
+            'pdf_generation': 'client_side',
+            'report_endpoint': f'/api/scans/{scan_id}/report',
+        },
+        message='PDF export is generated in the frontend from the scan report payload',
+    )
