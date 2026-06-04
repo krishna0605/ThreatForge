@@ -1,4 +1,7 @@
+import pytest
+
 from app.services.report_research_evidence import assemble_research_evidence, unavailable_evidence
+from app.services.research_service import safe_repo_relative
 
 
 class _Result:
@@ -171,3 +174,15 @@ def test_indexed_output_drops_absolute_artifact_paths(monkeypatch):
     assert payload["source"] == "indexed_research_artifact"
     assert payload["artifact_references"] == []
     assert payload["top_features"][0]["feature"] == "flow_duration"
+
+
+@pytest.mark.parametrize("path, shown", [
+    ("experiments/runs/example/metrics.json", "experiments/runs/example/metrics.json"),
+    ("C:/outside/raw/file.parquet", None),
+    ("C:\\outside\\raw\\file.parquet", None),
+    ("/home/someone/file.parquet", None),
+    ("../outside/file.parquet", None),
+    ("", None),
+])
+def test_only_paths_inside_the_project_are_shown(path, shown):
+    assert safe_repo_relative(path) == shown

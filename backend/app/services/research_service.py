@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import math
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from ..supabase_client import supabase
@@ -30,6 +30,9 @@ def safe_repo_relative(path: str | None) -> str | None:
             return candidate.resolve().relative_to(repo_root()).as_posix()
         except ValueError:
             return None
+    # Results can come from a computer with another system, where full paths look different.
+    if PureWindowsPath(path).drive or PurePosixPath(path).is_absolute() or '..' in candidate.parts:
+        return None
     return candidate.as_posix()
 
 
