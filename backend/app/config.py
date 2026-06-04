@@ -18,6 +18,8 @@ class Config:
     # Rate Limiting
     RATELIMIT_DEFAULT = '100/minute'
     RATELIMIT_STORAGE_URI = 'memory://'
+    SLOW_REQUEST_MS = int(os.environ.get('SLOW_REQUEST_MS', '500'))
+    TOKEN_REVOCATION_NEGATIVE_TTL = int(os.environ.get('TOKEN_REVOCATION_NEGATIVE_TTL', '60'))
 
     # Supabase
     SUPABASE_URL = os.environ.get('SUPABASE_URL', '')
