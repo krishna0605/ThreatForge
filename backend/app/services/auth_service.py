@@ -1,4 +1,6 @@
 import logging
+import os
+import time
 from ..utils.redis_client import get_redis_client
 
 
@@ -9,6 +11,8 @@ logger = logging.getLogger('threatforge.auth_service')
 # Refresh tokens might last days, so we need to handle that.
 # For simplicity, we'll default to 24 hours if not specified.
 DEFAULT_REVOKE_TTL = 86400
+NEGATIVE_CACHE_TTL = int(os.getenv('TOKEN_REVOCATION_NEGATIVE_TTL', '60'))
+_valid_token_cache: dict[str, float] = {}
 
 
 def revoke_token(jti: str, expires_in: int = None):
@@ -20,6 +24,7 @@ def revoke_token(jti: str, expires_in: int = None):
                        If None, uses a default safe TTL.
     """
     redis_client = get_redis_client()
+    _valid_token_cache.pop(jti, None)
     if not redis_client:
         logger.warning("Redis unavailable. Token revocation skipped (in-memory only for this instance).")
         # In a real production without Redis, we might use a DB table, but for now we warn.
@@ -49,6 +54,13 @@ def is_token_revoked(jti: str) -> bool:
     if jti in revoked_tokens:
         return True
 
+    cached_until = _valid_token_cache.get(jti)
+    now = time.time()
+    if cached_until and cached_until > now:
+        return False
+    if cached_until:
+        _valid_token_cache.pop(jti, None)
+
     # 2. Check Redis
     redis_client = get_redis_client()
     if redis_client:
@@ -76,6 +88,8 @@ def is_token_revoked(jti: str) -> bool:
                 # Also populate Redis for next time
                 redis_client.setex(f"revoked_token:{jti}", DEFAULT_REVOKE_TTL, "true")
             return True
+
+        _valid_token_cache[jti] = now + NEGATIVE_CACHE_TTL
 
     except Exception as e:
         logger.error(f"Failed to check token revocation in Supabase: {e}")
