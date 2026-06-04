@@ -3,12 +3,180 @@ from datetime import datetime, timedelta, timezone
 from flask import jsonify
 from flask_jwt_extended import jwt_required
 import logging
+import time
 
 from . import api_bp
 from ..supabase_client import supabase
 from ..utils.auth import get_current_user_id
 
 logger = logging.getLogger('threatforge.dashboard')
+SUMMARY_TTL_SECONDS = 20
+_summary_cache: dict[str, tuple[float, dict]] = {}
+
+
+def _cache_get(key: str):
+    cached = _summary_cache.get(key)
+    if not cached:
+        return None
+    expires_at, data = cached
+    if expires_at <= time.time():
+        _summary_cache.pop(key, None)
+        return None
+    return data
+
+
+def _cache_set(key: str, data: dict):
+    _summary_cache[key] = (time.time() + SUMMARY_TTL_SECONDS, data)
+
+
+@api_bp.route('/dashboard/summary', methods=['GET'])
+@jwt_required()
+def get_dashboard_summary():
+    """Get the primary dashboard payload in one request."""
+    user_id = get_current_user_id()
+    cache_key = f'dashboard-summary:{user_id}'
+    cached = _cache_get(cache_key)
+    if cached:
+        return jsonify(cached), 200
+
+    try:
+        now = datetime.now(timezone.utc)
+        start_date = now - timedelta(days=6)
+
+        scans_res = supabase.table('scans').select(
+            'id,status,scan_type,total_files,threats_found,duration_seconds,created_at,completed_at'
+        ).eq('user_id', user_id).order('created_at', desc=True).limit(500).execute()
+        scans = scans_res.data or []
+
+        recent_res = supabase.table('scans').select(
+            'id,status,scan_type,total_files,threats_found,duration_seconds,'
+            'created_at,completed_at,scan_files(filename)'
+        ).eq('user_id', user_id).order('created_at', desc=True).limit(4).execute()
+
+        recent_scans = []
+        for scan in recent_res.data or []:
+            files = scan.get('scan_files') or []
+            recent_scans.append({
+                'id': scan['id'],
+                'status': scan.get('status'),
+                'scan_type': scan.get('scan_type'),
+                'threats_found': scan.get('threats_found') or 0,
+                'duration_seconds': scan.get('duration_seconds'),
+                'created_at': scan.get('created_at'),
+                'filename': files[0].get('filename') if files else None,
+            })
+
+        findings_res = supabase.table('findings').select(
+            'id,finding_type,severity,confidence,detected_at,scans!inner(user_id)'
+        ).eq('scans.user_id', user_id).order('detected_at', desc=True).limit(1000).execute()
+        findings = findings_res.data or []
+
+        total_scans = len(scans)
+        total_threats = sum(scan.get('threats_found') or 0 for scan in scans)
+        clean_files = sum(1 for scan in scans if (scan.get('threats_found') or 0) == 0)
+        critical_alerts = sum(1 for finding in findings if finding.get('severity') == 'critical')
+
+        activity_map = {}
+        for i in range(7):
+            day = (start_date + timedelta(days=i)).strftime('%Y-%m-%d')
+            activity_map[day] = 0
+        for scan in scans:
+            created_at = (scan.get('created_at') or '')[:10]
+            if created_at in activity_map:
+                activity_map[created_at] += 1
+        activity_dates = sorted(activity_map.keys())
+
+        distribution = {'malware': 0, 'steganography': 0, 'network': 0, 'yara': 0, 'other': 0}
+        severity_counts = {'critical': 0, 'high': 0, 'medium': 0, 'low': 0, 'info': 0}
+        confidences = []
+        for finding in findings:
+            ftype = (finding.get('finding_type') or 'other').lower()
+            distribution[ftype if ftype in distribution else 'other'] += 1
+            severity = (finding.get('severity') or 'info').lower()
+            if severity in severity_counts:
+                severity_counts[severity] += 1
+            if finding.get('confidence') is not None:
+                confidences.append(finding['confidence'])
+
+        failed = sum(1 for scan in scans if scan.get('status') == 'failed')
+        network_val = round(((total_scans - failed) / total_scans) * 100) if total_scans else 95
+        ai_val = round((sum(confidences) / len(confidences)) * 100) if confidences else 85
+        completed = [scan for scan in scans if scan.get('status') == 'completed']
+        threat_completed = [scan for scan in completed if (scan.get('threats_found') or 0) > 0]
+        firewall_val = round(((len(completed) - len(threat_completed)) / len(completed)) * 100) if completed else 100
+
+        severity_total = sum(severity_counts.values()) or 1
+        breakdown = [
+            {'level': label, 'count': severity_counts[key],
+             'pct': round((severity_counts[key] / severity_total) * 100)}
+            for key, label in (('critical', 'Critical'), ('high', 'High'), ('medium', 'Medium'), ('low', 'Low'))
+        ]
+
+        actions = []
+        if severity_counts['critical']:
+            actions.append({
+                'id': 'critical_findings',
+                'icon': 'security',
+                'title': 'Resolve critical findings',
+                'desc': f'{severity_counts["critical"]} critical finding(s) require review.',
+                'type': 'resolve_finding',
+            })
+        if not actions:
+            actions.append({
+                'id': 'all_clear',
+                'icon': 'check_circle',
+                'title': 'All systems operational',
+                'desc': 'No immediate actions required. Continue monitoring.',
+                'type': 'info',
+            })
+
+        payload = {
+            'stats': {
+                'total_scans': total_scans,
+                'threats_found': total_threats,
+                'clean_files': clean_files,
+                'critical_alerts': critical_alerts,
+            },
+            'activity': {
+                'labels': [datetime.strptime(day, '%Y-%m-%d').strftime('%a') for day in activity_dates],
+                'data': [activity_map[day] for day in activity_dates],
+            },
+            'threat_distribution': {
+                'labels': ['Malware', 'Steganography', 'Network', 'YARA/Other'],
+                'data': [
+                    distribution['malware'],
+                    distribution['steganography'],
+                    distribution['network'],
+                    distribution['yara'] + distribution['other'],
+                ],
+            },
+            'recent_scans': recent_scans,
+            'security_health': {
+                'network_integrity': {
+                    'value': max(0, min(network_val, 100)),
+                    'label': 'Network Integrity',
+                    'subtitle': 'Stable Connection' if network_val >= 80 else 'Degraded',
+                },
+                'ai_confidence': {
+                    'value': max(0, min(ai_val, 100)),
+                    'label': 'AI Model Confidence',
+                    'subtitle': 'Learning Active' if ai_val >= 70 else 'Retraining Needed',
+                },
+                'firewall_status': {
+                    'value': max(0, min(firewall_val, 100)),
+                    'label': 'Firewall Status',
+                    'subtitle': 'All Clear' if firewall_val >= 90 else 'Optimization Required',
+                },
+            },
+            'severity_breakdown': {'breakdown': breakdown},
+            'security_actions': {'actions': actions},
+        }
+        _cache_set(cache_key, payload)
+        return jsonify(payload), 200
+
+    except Exception as e:
+        logger.error("Failed to get dashboard summary: %s", e)
+        return jsonify({'error': 'Internal server error'}), 500
 
 
 @api_bp.route('/dashboard/stats', methods=['GET'])
