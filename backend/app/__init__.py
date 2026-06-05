@@ -34,6 +34,9 @@ def create_app(config_class=Config):
     from .middleware.correlation import register_correlation_middleware
     register_correlation_middleware(app)
 
+    from .middleware.request_timing import register_request_timing
+    register_request_timing(app)
+
     # Security Headers (Talisman)
     from .middleware.security_headers import configure_security_headers
     configure_security_headers(app)
@@ -111,7 +114,8 @@ def create_app(config_class=Config):
     register_error_handlers(app)
 
     # Register CLI commands
-    from .commands import seed_db_command
+    from .commands import seed_db_command, index_research_artifacts_command
     app.cli.add_command(seed_db_command)
+    app.cli.add_command(index_research_artifacts_command)
 
     return app
