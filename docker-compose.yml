@@ -36,10 +36,13 @@ services:
       - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
       - ML_SERVICE_URL=http://ml-service:7860
       - ML_API_KEY=${ML_API_KEY}
+      - REDIS_URL=redis://redis:6379/0
       - CORS_ORIGINS=http://localhost:3000
       - FLASK_CONFIG=production
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
     depends_on:
+      redis:
+        condition: service_healthy
       ml-service:
         condition: service_healthy
     restart: unless-stopped
@@ -52,6 +55,20 @@ services:
     volumes:
       - ./backend:/app
       - uploads:/tmp/uploads
+    networks:
+      - threatforge
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
     networks:
       - threatforge
 
