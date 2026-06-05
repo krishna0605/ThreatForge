@@ -18,6 +18,7 @@ try:
                 socket_timeout=0.5,
                 retry_on_timeout=False,
             )
+            redis_client.ping()
         except Exception as e:
             logger.warning(f"Redis not available: {e}. Token revocation will be in-memory only.")
             redis_client = None
@@ -28,3 +29,4 @@ except ImportError:
 
 def get_redis_client():
     return redis_client
+
