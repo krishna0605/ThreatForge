@@ -30,3 +30,19 @@ except ImportError:
 def get_redis_client():
     return redis_client
 
+
+def get_blocking_redis_client(block_timeout: float):
+    """Return a client whose socket read timeout outlasts a blocking command.
+
+    The shared client uses a 0.5s socket timeout so request paths fail fast,
+    but BLPOP waits up to ``block_timeout`` seconds for data; with the shared
+    client redis-py raises TimeoutError on every idle wait.
+    """
+    if redis_client is None:
+        return None
+    pool = redis_client.connection_pool
+    kwargs = dict(pool.connection_kwargs)
+    kwargs['socket_timeout'] = block_timeout + 5
+    return redis.Redis(
+        connection_pool=redis.ConnectionPool(connection_class=pool.connection_class, **kwargs)
+    )
