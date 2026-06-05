@@ -3,15 +3,19 @@ import json
 import logging
 import queue
 import threading
+import time
 
-from ..utils.redis_client import get_redis_client
+from ..utils.redis_client import get_blocking_redis_client, get_redis_client
 
 logger = logging.getLogger('threatforge.scan_queue')
 
 QUEUE_NAME = 'threatforge:scan_jobs'
+BLOCK_TIMEOUT_SECONDS = 2
+REDIS_RETRY_DELAY_SECONDS = 5
+
 _local_queue: queue.Queue[dict] = queue.Queue()
 _worker_lock = threading.Lock()
-_worker_started = False
+_worker_thread: threading.Thread | None = None
 
 
 def enqueue_scan_job(job: dict, app):
@@ -30,39 +34,75 @@ def enqueue_scan_job(job: dict, app):
 
 
 def _ensure_worker(app):
-    global _worker_started
+    """Start the worker thread, or restart it if it has died."""
+    global _worker_thread
     with _worker_lock:
-        if _worker_started:
+        if _worker_thread is not None and _worker_thread.is_alive():
             return
-        worker = threading.Thread(target=_worker_loop, args=(app,), daemon=True)
-        worker.start()
-        _worker_started = True
+        _worker_thread = threading.Thread(target=_worker_loop, args=(app,), daemon=True)
+        _worker_thread.start()
+
+
+def _pop_redis_job(redis_client):
+    """Block briefly for a Redis job. Returns the job dict or None."""
+    popped = redis_client.blpop(QUEUE_NAME, timeout=BLOCK_TIMEOUT_SECONDS)
+    if not popped:
+        return None
+    _, raw_job = popped
+    try:
+        return json.loads(raw_job)
+    except (TypeError, ValueError):
+        logger.error("Discarding malformed scan job from Redis: %r", raw_job)
+        return None
+
+
+def _run_job(app, job: dict):
+    from .scan_runner import perform_scan_job
+
+    try:
+        with app.app_context():
+            perform_scan_job(job)
+    except Exception:
+        # Never let one bad job kill the worker thread.
+        logger.exception("Scan job failed: %s", job.get('scan_id') if isinstance(job, dict) else job)
 
 
 def _worker_loop(app):
-    from .scan_runner import perform_scan_job
+    redis_client = get_blocking_redis_client(BLOCK_TIMEOUT_SECONDS)
+    redis_retry_at = 0.0
 
-    redis_client = get_redis_client()
     while True:
-        job = None
-        if redis_client:
+        # Jobs land in the local queue only when Redis is absent or rpush failed.
+        try:
+            local_job = _local_queue.get_nowait()
+        except queue.Empty:
+            local_job = None
+        if local_job is not None:
             try:
-                popped = redis_client.blpop(QUEUE_NAME, timeout=2)
-                if popped:
-                    _, raw_job = popped
-                    job = json.loads(raw_job)
-            except Exception as e:
-                logger.warning("Redis scan queue read failed, falling back locally: %s", e)
-                redis_client = None
+                _run_job(app, local_job)
+            finally:
+                _local_queue.task_done()
+            continue
 
-        if job is None:
+        if redis_client is None or time.monotonic() < redis_retry_at:
             try:
-                job = _local_queue.get(timeout=2)
+                local_job = _local_queue.get(timeout=BLOCK_TIMEOUT_SECONDS)
             except queue.Empty:
                 continue
+            try:
+                _run_job(app, local_job)
+            finally:
+                _local_queue.task_done()
+            continue
 
-        with app.app_context():
-            perform_scan_job(job)
+        try:
+            job = _pop_redis_job(redis_client)
+        except Exception as e:
+            # Transient Redis failure: keep serving the local queue and retry later
+            # instead of abandoning Redis (where other requests keep pushing jobs).
+            logger.warning("Redis scan queue read failed, retrying in %ss: %s", REDIS_RETRY_DELAY_SECONDS, e)
+            redis_retry_at = time.monotonic() + REDIS_RETRY_DELAY_SECONDS
+            continue
 
-        if not redis_client:
-            _local_queue.task_done()
+        if job is not None:
+            _run_job(app, job)
