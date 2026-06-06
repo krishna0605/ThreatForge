@@ -1,0 +1,131 @@
+"""Unit tests for the scan queue worker (Redis + local fallback)."""
+import json
+import queue
+from unittest.mock import MagicMock
+
+import pytest
+import redis
+
+from app.services import scan_queue
+from app.utils import redis_client as redis_client_module
+
+
+class _Stop(BaseException):
+    """Escapes the worker's `except Exception` so tests can end the loop."""
+
+
+class _ScriptedRedis:
+    def __init__(self, script):
+        self.script = list(script)
+
+    def blpop(self, name, timeout):
+        assert name == scan_queue.QUEUE_NAME
+        step = self.script.pop(0)
+        if isinstance(step, BaseException):
+            raise step
+        return step
+
+
+@pytest.fixture
+def ran_jobs(monkeypatch):
+    ran = []
+    monkeypatch.setattr('app.services.scan_runner.perform_scan_job', lambda job: ran.append(job['scan_id']))
+    monkeypatch.setattr(scan_queue, '_local_queue', queue.Queue())
+    monkeypatch.setattr(scan_queue, 'REDIS_RETRY_DELAY_SECONDS', 0)
+    return ran
+
+
+def _job(scan_id):
+    return {'scan_id': scan_id}
+
+
+def test_blocking_client_read_timeout_outlasts_blpop(monkeypatch):
+    shared = redis.from_url('redis://localhost:6379/0', socket_timeout=0.5, decode_responses=True)
+    monkeypatch.setattr(redis_client_module, 'redis_client', shared)
+
+    blocking = redis_client_module.get_blocking_redis_client(scan_queue.BLOCK_TIMEOUT_SECONDS)
+
+    timeout = blocking.connection_pool.connection_kwargs['socket_timeout']
+    assert timeout > scan_queue.BLOCK_TIMEOUT_SECONDS
+    # The shared fast-fail client is left untouched.
+    assert shared.connection_pool.connection_kwargs['socket_timeout'] == 0.5
+
+
+def test_blocking_client_is_none_without_redis(monkeypatch):
+    monkeypatch.setattr(redis_client_module, 'redis_client', None)
+    assert redis_client_module.get_blocking_redis_client(2) is None
+
+
+def test_worker_keeps_using_redis_after_transient_error(monkeypatch, ran_jobs):
+    fake = _ScriptedRedis([
+        redis.exceptions.TimeoutError('Timeout reading from socket'),
+        (scan_queue.QUEUE_NAME, json.dumps(_job('after-timeout'))),
+        _Stop(),
+    ])
+    monkeypatch.setattr(scan_queue, 'get_blocking_redis_client', lambda _t: fake)
+
+    with pytest.raises(_Stop):
+        scan_queue._worker_loop(MagicMock())
+
+    assert ran_jobs == ['after-timeout']
+
+
+def test_failing_job_does_not_kill_worker(monkeypatch, ran_jobs):
+    def perform(job):
+        if job['scan_id'] == 'bad':
+            raise KeyError('scan_file_id')
+        ran_jobs.append(job['scan_id'])
+
+    monkeypatch.setattr('app.services.scan_runner.perform_scan_job', perform)
+    fake = _ScriptedRedis([
+        (scan_queue.QUEUE_NAME, json.dumps(_job('bad'))),
+        (scan_queue.QUEUE_NAME, 'not json'),
+        (scan_queue.QUEUE_NAME, json.dumps(_job('good'))),
+        _Stop(),
+    ])
+    monkeypatch.setattr(scan_queue, 'get_blocking_redis_client', lambda _t: fake)
+
+    with pytest.raises(_Stop):
+        scan_queue._worker_loop(MagicMock())
+
+    assert ran_jobs == ['good']
+
+
+def test_local_jobs_are_served_alongside_redis(monkeypatch, ran_jobs):
+    scan_queue._local_queue.put(_job('local'))
+    fake = _ScriptedRedis([
+        (scan_queue.QUEUE_NAME, json.dumps(_job('remote'))),
+        _Stop(),
+    ])
+    monkeypatch.setattr(scan_queue, 'get_blocking_redis_client', lambda _t: fake)
+
+    with pytest.raises(_Stop):
+        scan_queue._worker_loop(MagicMock())
+
+    assert ran_jobs == ['local', 'remote']
+    assert scan_queue._local_queue.unfinished_tasks == 0
+
+
+def test_ensure_worker_restarts_dead_thread(monkeypatch):
+    dead = MagicMock()
+    dead.is_alive.return_value = False
+    monkeypatch.setattr(scan_queue, '_worker_thread', dead)
+    started = []
+
+    class FakeThread:
+        def __init__(self, target, args, daemon):
+            self.daemon = daemon
+
+        def start(self):
+            started.append(self)
+
+        def is_alive(self):
+            return True
+
+    monkeypatch.setattr(scan_queue.threading, 'Thread', FakeThread)
+
+    scan_queue._ensure_worker(MagicMock())
+    scan_queue._ensure_worker(MagicMock())
+
+    assert len(started) == 1
+    assert scan_queue._worker_thread is started[0]
