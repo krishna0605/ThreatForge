@@ -8,7 +8,7 @@ import time
 import structlog
 from typing import Dict, Any, List
 
-from app.core.metrics import INFERENCE_LATENCY, INFERENCE_TOTAL, MODEL_LOAD_TOTAL
+from app.core.metrics import INFERENCE_LATENCY, INFERENCE_TOTAL, MODEL_LOAD_TOTAL, MODEL_LOAD_STATUS
 from app.services.model_registry import ModelRegistry
 
 # Fix import to work with both test and run modes
@@ -44,13 +44,16 @@ class InferenceService:
                 if os.path.exists(model_path):
                     cls._models[model_name] = joblib.load(model_path)
                     MODEL_LOAD_TOTAL.labels(model=model_name, status="success").inc()
+                    MODEL_LOAD_STATUS.labels(model=model_name).set(1)
                     logger.info("model_loaded", model_name=model_name, path=model_path)
                 else:
                     MODEL_LOAD_TOTAL.labels(model=model_name, status="not_found").inc()
+                    MODEL_LOAD_STATUS.labels(model=model_name).set(0)
                     logger.warning("model_not_found", model_name=model_name, path=model_path)
                     return None
             except Exception as e:
                 MODEL_LOAD_TOTAL.labels(model=model_name, status="error").inc()
+                MODEL_LOAD_STATUS.labels(model=model_name).set(0)
                 logger.error("model_load_failed", model_name=model_name, error=str(e))
                 return None
         return cls._models.get(model_name)
