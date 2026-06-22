@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Request
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import JSONResponse
 import shutil
 import tempfile
@@ -7,8 +7,10 @@ import time
 import structlog
 from app.core.security import get_api_key
 from app.core.config import settings
+from app.core.metrics import EXPLANATION_LATENCY, EXPLANATION_TOTAL
 from app.services.inference import InferenceService
 from app.services.model_registry import ModelRegistry
+from app.services.runtime_explanation import build_runtime_malware_explanation
 from app.core.limiter import limiter
 
 logger = structlog.get_logger(__name__)
@@ -86,10 +88,43 @@ async def process_upload(file: UploadFile, analysis_func, valid_exts=None):
                 pass
 
 
+def _form_or_query_bool(query_value: bool, form_value: str | None) -> bool:
+    if form_value is None:
+        return query_value
+    return str(form_value).strip().lower() in {"1", "true", "yes", "on"}
+
+
 @router.post("/predict")
 @limiter.limit(settings.Rate_Limit)
-async def predict_file(request: Request, file: UploadFile = File(...), api_key: str = Depends(get_api_key)):
-    return await process_upload(file, InferenceService.analyze_malware)
+async def predict_file(
+    request: Request,
+    file: UploadFile = File(...),
+    research_mode: bool = Query(False),
+    research_mode_form: str | None = Form(None, alias="research_mode"),
+    api_key: str = Depends(get_api_key),
+):
+    result = await process_upload(file, InferenceService.analyze_malware)
+    if not _form_or_query_bool(research_mode, research_mode_form):
+        return result
+
+    start = time.time()
+    status = "ok"
+    enriched = dict(result)
+    enriched["research_mode"] = True
+    try:
+        enriched["explanation"] = build_runtime_malware_explanation(result)
+    except Exception as exc:
+        status = "failed"
+        logger.warning("runtime_explanation_failed", filename=result.get("filename"), error=str(exc))
+        enriched["explanation"] = None
+        enriched["explanation_error"] = {
+            "code": "runtime_explanation_failed",
+            "message": "Prediction succeeded, but explanation generation failed.",
+        }
+    finally:
+        EXPLANATION_LATENCY.labels(mode="runtime_predict", model="malware_rf_v1", status=status).observe(time.time() - start)
+        EXPLANATION_TOTAL.labels(mode="runtime_predict", model="malware_rf_v1", status=status).inc()
+    return enriched
 
 @router.post("/analyze/stego")
 @limiter.limit(settings.Rate_Limit)
