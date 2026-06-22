@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from app.core.config import settings
 from app.api.endpoints import router
+from app.api.research import research_router
 import uvicorn
 import os
 import uuid
@@ -118,6 +119,7 @@ app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.include_router(router)
+app.include_router(research_router)
 
 if __name__ == "__main__":
     uvicorn.run("app.main:app", host="0.0.0.0", port=settings.PORT, reload=False)
