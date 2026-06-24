@@ -67,12 +67,6 @@ async function request(path: string, options: RequestInit = {}) {
       options.headers = getHeaders(null, isFormData);
   }
 
-  // Debug logging
-  console.log(`API Request: ${options.method || 'GET'} ${url}`, {
-    headers: options.headers,
-    body: options.body ? '(present)' : '(empty)' 
-  });
-
   const res = await fetch(url, options);
 
   // Intercept 401
@@ -171,6 +165,10 @@ export async function apiUpload(path: string, formData: FormData) {
   });
 }
 
+export async function getDashboardSummary() {
+  return await apiGet('/dashboard/summary');
+}
+
 export async function getDashboardStats() {
   return await apiGet('/dashboard/stats');
 }
@@ -187,6 +185,41 @@ export async function getScans(page = 1, per_page = 10, status = '', order = 'de
   let query = `/scans?page=${page}&per_page=${per_page}&order=${order}`;
   if (status) query += `&status=${status}`;
   return await apiGet(query);
+}
+
+export async function getScan(scanId: string, mode: 'summary' | 'detail' = 'detail') {
+  const query = mode === 'summary' ? '?mode=summary' : '';
+  return await apiGet(`/scans/${scanId}${query}`);
+}
+
+export async function getReports(page = 1, per_page = 5, search = '', threat = 'all', date = 'all') {
+  const params = new URLSearchParams({
+    page: String(page),
+    per_page: String(per_page),
+    search,
+    threat,
+    date,
+  });
+  return await apiGet(`/reports?${params}`);
+}
+
+export async function getReport(reportId: string) {
+  return await apiGet(`/reports/${reportId}`);
+}
+
+export async function deleteReports(ids: string[]) {
+  return await apiPost('/reports/batch-delete', { ids });
+}
+
+export async function getRules(category = '', severity = '') {
+  const params = new URLSearchParams({ mode: 'summary' });
+  if (category) params.set('category', category);
+  if (severity) params.set('severity', severity);
+  return await apiGet(`/rules?${params}`);
+}
+
+export async function getRule(ruleId: string) {
+  return await apiGet(`/rules/${ruleId}`);
 }
 
 export async function getSecurityHealth() {
@@ -207,6 +240,212 @@ export async function getThreatMapData() {
 
 export async function getThreatOrigins() {
   return await apiGet('/threats/origins');
+}
+
+type ResearchFilters = Record<string, string | number | undefined>;
+
+function researchQuery(params: ResearchFilters = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') {
+      query.set(key, String(value));
+    }
+  });
+  const value = query.toString();
+  return value ? `?${value}` : '';
+}
+
+export interface ResearchArtifactStatus {
+  datasets_documented?: boolean;
+  experiments_indexed?: boolean;
+  results_available?: boolean;
+  explanations_available?: boolean;
+  error_analysis_available?: boolean;
+}
+
+export interface ResearchOverview {
+  title: string;
+  primary_task: string;
+  summary: string;
+  research_questions: string[];
+  counts: {
+    datasets: number;
+    experiments: number;
+    models: number;
+    sample_outputs: number;
+  };
+  latest_experiment: ResearchExperiment | null;
+  artifact_status: ResearchArtifactStatus;
+}
+
+export interface ResearchDataset {
+  dataset_id: string;
+  name: string;
+  priority: string;
+  task: string;
+  status: string;
+  source_url?: string;
+  raw_path?: string;
+  processed_path?: string;
+  contains_malware_binaries: boolean;
+  safe_to_handle_on_dev_machine: boolean;
+  card_path?: string;
+  notes?: string;
+}
+
+export interface ResearchExperiment {
+  id: string;
+  experiment_id: string;
+  run_id: string;
+  task: string;
+  dataset_id: string;
+  model_stage?: string;
+  seed?: number;
+  status: string;
+  config_path?: string;
+  run_dir?: string;
+  metrics_path?: string;
+  analysis_path?: string;
+  explanations_path?: string;
+  metrics_summary?: Record<string, number | string | null>;
+  artifact_paths?: Record<string, unknown>;
+  dataset_summary?: Record<string, unknown>;
+  limitations?: string[];
+  created_at?: string;
+  indexed_at?: string;
+  artifact_availability?: {
+    metrics: boolean;
+    analysis: boolean;
+    explanations: boolean;
+  };
+  models?: ResearchModel[];
+}
+
+export interface ResearchModel {
+  id?: string;
+  model_name: string;
+  model_version?: string;
+  task?: string;
+  dataset_id?: string;
+  model_family?: string;
+  model_stage?: string;
+  model_type?: string;
+  metrics_summary?: Record<string, number | string | null>;
+}
+
+export interface ResearchMetricRow {
+  experiment_id?: string;
+  run_id?: string;
+  model_name: string;
+  accuracy?: number | null;
+  precision?: number | null;
+  recall?: number | null;
+  f1?: number | null;
+  roc_auc?: number | null;
+  pr_auc?: number | null;
+  false_positive_rate?: number | null;
+  false_negative_rate?: number | null;
+  latency_ms_per_sample?: number | null;
+}
+
+export interface ResearchTopFeature {
+  feature: string;
+  value?: string | number | boolean | null;
+  impact?: number | null;
+  direction?: string;
+  method?: string;
+}
+
+export interface ResearchExplanation {
+  sample_id: string;
+  model?: string;
+  dataset_id?: string;
+  prediction?: number | null;
+  prediction_label?: string | null;
+  confidence?: number | null;
+  risk_score?: number | null;
+  top_features: ResearchTopFeature[];
+  rule_matches: Record<string, unknown>[];
+  analyst_explanation?: string;
+  recommended_action?: string;
+  limitations: string[];
+}
+
+export interface ResearchErrorRow {
+  sample_id: string;
+  model_name?: string;
+  dataset_id?: string;
+  prediction?: number | null;
+  prediction_label?: string | null;
+  true_label?: number | null;
+  confidence?: number | null;
+  risk_score?: number | null;
+  error_type?: string | null;
+  top_features?: ResearchTopFeature[];
+}
+
+export async function getResearchOverview() {
+  return apiGet<ResearchOverview>('/research/overview');
+}
+
+export async function getResearchDatasets(filters: { task?: string; priority?: string; status?: string } = {}) {
+  return apiGet<{ datasets: ResearchDataset[] }>(`/research/datasets${researchQuery(filters)}`);
+}
+
+export async function getResearchExperiments(filters: {
+  page?: number;
+  per_page?: number;
+  dataset_id?: string;
+  task?: string;
+  model?: string;
+  stage?: string;
+  status?: string;
+} = {}) {
+  return apiGet<{
+    experiments: ResearchExperiment[];
+    pagination: { page: number; per_page: number; total: number; pages: number };
+  }>(`/research/experiments${researchQuery(filters)}`);
+}
+
+export async function getResearchExperiment(idOrRunId: string) {
+  return apiGet<ResearchExperiment>(`/research/experiments/${encodeURIComponent(idOrRunId)}`);
+}
+
+export async function getResearchResults(filters: {
+  dataset_id?: string;
+  task?: string;
+  model?: string;
+  stage?: string;
+} = {}) {
+  return apiGet<{
+    filters: Record<string, string>;
+    metrics: ResearchMetricRow[];
+    limitations: string[];
+  }>(`/research/results${researchQuery(filters)}`);
+}
+
+export async function getResearchExplainability(sampleId: string, filters: { run_id?: string; experiment_id?: string; model?: string } = {}) {
+  return apiGet<ResearchExplanation>(`/research/explainability/${encodeURIComponent(sampleId)}${researchQuery(filters)}`);
+}
+
+export async function getResearchErrorAnalysis(filters: {
+  run_id?: string;
+  experiment_id?: string;
+  model?: string;
+  error_type?: string;
+  limit?: number;
+} = {}) {
+  return apiGet<{
+    summary: {
+      false_positive_count: number;
+      false_negative_count: number;
+      high_confidence_error_count: number;
+      case_study_count: number;
+    };
+    errors: ResearchErrorRow[];
+    threshold_tradeoffs: Record<string, unknown>[];
+    limitations: string[];
+  }>(`/research/error-analysis${researchQuery(filters)}`);
 }
 
 // ─── Security Settings ─────────────────────────────────
