@@ -3,6 +3,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import "./globals.css";
 import { AuthProvider } from "@/lib/AuthContext";
 import ThemeProvider from "@/components/ThemeProvider";
+import QueryProvider from "@/components/QueryProvider";
 import { Inter, JetBrains_Mono, Share_Tech_Mono } from 'next/font/google';
 
 const inter = Inter({ 
@@ -93,9 +94,11 @@ export default function RootLayout({
       </head>
       <body className={`${inter.variable} ${jetbrainsMono.variable} ${shareTechMono.variable} antialiased text-text-main bg-background-light dark:bg-[#0d1117] dark:text-[#e6edf3] font-sans`}>
         <ThemeProvider>
-          <AuthProvider>
-            {children}
-          </AuthProvider>
+          <QueryProvider>
+            <AuthProvider>
+              {children}
+            </AuthProvider>
+          </QueryProvider>
         </ThemeProvider>
       </body>
     </html>
