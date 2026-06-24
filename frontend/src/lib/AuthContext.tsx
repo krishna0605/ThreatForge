@@ -58,6 +58,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session) {
+        if (sessionStorage.getItem('oauth_callback_processing') === 'true') return;
+
         const currentToken = localStorage.getItem('access_token');
         if (currentToken) return;
 
@@ -106,7 +108,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const verifyMFA = useCallback(async (tempToken: string, code: string) => {
       try {
           const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://threatforge-1.onrender.com';
-          const url = `${API_BASE}/api/auth/mfa/verify-login`;
+          const isProxy = API_BASE.startsWith('/');
+          const url = isProxy ? `${API_BASE}/auth/mfa/verify-login` : `${API_BASE}/api/auth/mfa/verify-login`;
           
           const res = await fetch(url, {
               method: 'POST',
