@@ -7,6 +7,9 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import ThemeToggle from '@/components/ThemeToggle';
 import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
+import { getDashboardSummary } from '@/lib/api';
+import { queryKeys } from '@/lib/queryKeys';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -16,14 +19,31 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const { login, isLoading, loginWithGoogle, verifyMFA } = useAuth();
   const router = useRouter();  
+  const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mfaStep, setMfaStep] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [mfaSource, setMfaSource] = useState<'email' | 'google' | null>(null);
 
+  const warmDashboard = async () => {
+    router.prefetch('/dashboard');
+    await queryClient.prefetchQuery({
+      queryKey: queryKeys.dashboardSummary,
+      queryFn: getDashboardSummary,
+      staleTime: 20_000,
+    }).catch(() => {});
+  };
+
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('error') === 'auth_failed') {
+      setTimeout(() => {
+        setError('Google sign-in could not be completed. Please try again.');
+      }, 0);
+    }
+
     // Check for MFA param from Google redirect
-    const mfaParam = new URLSearchParams(window.location.search).get('mfa');
+    const mfaParam = params.get('mfa');
     if (mfaParam === 'google') {
         // We defer the state update to avoid the set-state-in-effect warning
         // essentially treating this as an event that happened "on mount"
@@ -58,6 +78,7 @@ export default function LoginPage() {
 
         const result = await verifyMFA(tempToken, totpCode);
         if (result.success) {
+            await warmDashboard();
             router.push('/dashboard');
         } else {
              setError(result.error || 'Verification failed');
@@ -67,6 +88,7 @@ export default function LoginPage() {
         const result = await login(formEmail, formPassword);
 
         if (result.success) {
+            await warmDashboard();
             router.push('/dashboard');
         } else if (result.mfa_required) {
             setMfaStep(true);
