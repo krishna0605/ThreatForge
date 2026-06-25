@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import ThemeToggle from '@/components/ThemeToggle';
+import { useQueryClient } from '@tanstack/react-query';
+import { getDashboardSummary } from '@/lib/api';
+import { queryKeys } from '@/lib/queryKeys';
 
 function getPasswordStrength(pw: string): { label: string; color: string; percent: number } {
   if (pw.length === 0) return { label: '', color: '', percent: 0 };
@@ -33,6 +36,7 @@ export default function SignupPage() {
   const [error, setError] = useState('');
   const { signup, isLoading } = useAuth();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const strength = useMemo(() => getPasswordStrength(password), [password]);
@@ -58,6 +62,12 @@ export default function SignupPage() {
     const result = await signup(email, password, displayName);
 
     if (result.success) {
+      router.prefetch('/dashboard');
+      await queryClient.prefetchQuery({
+        queryKey: queryKeys.dashboardSummary,
+        queryFn: getDashboardSummary,
+        staleTime: 20_000,
+      }).catch(() => {});
       router.push('/dashboard');
     } else {
       setError(result.error || 'Signup failed');
