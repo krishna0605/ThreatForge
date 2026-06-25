@@ -2,19 +2,14 @@
 
 import { useAuth } from '@/lib/AuthContext';
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useQuery } from '@tanstack/react-query';
 import {
-  getDashboardStats,
-  getDashboardActivity,
-  getThreatDistribution,
-  getScans,
-  getSecurityHealth,
-  getSeverityBreakdown,
-  getSecurityActions,
+  getDashboardSummary,
   getThreatMapData,
   getThreatOrigins,
 } from '@/lib/api';
+import { queryKeys } from '@/lib/queryKeys';
 
 import {
   SystemHealthWidget,
@@ -79,10 +74,6 @@ interface OriginsResponse {
     origins: any[];
 }
 
-interface ScanResponse {
-  scans: ScanItem[];
-}
-
 interface ActivityData {
   labels: string[];
   datasets: {
@@ -109,44 +100,6 @@ interface DistributionData {
   }[];
 }
 
-interface SeverityItem {
-  severity: string;
-  count: number;
-  level: string;
-  pct: number;
-}
-
-interface ActionItem {
-  id: string;
-  title: string;
-  type: string;
-  status: string;
-  created_at: string;
-  icon: string;
-  desc: string;
-}
-
-interface ThreatLocation {
-  lat: number;
-  lng: number;
-  country: string;
-  city: string;
-  ip: string;
-  type: string;
-  attacks: number;
-  risk: string;
-  color: string;
-}
-
-interface OriginItem {
-  country: string;
-  count: number;
-  risk_score: number;
-  flag: string;
-  attacks: number;
-  risk: string;
-}
-
 const ThreatDistributionWidget = dynamic(() => import('@/components/dashboard/ThreatDistributionWidget'), {
   ssr: false,
   loading: () => <div className="h-[220px] bg-gray-100 dark:bg-gray-800/50 rounded-sm animate-pulse" />
@@ -164,106 +117,71 @@ const ThreatMapWidget = dynamic(() => import('@/components/dashboard/ThreatMapWi
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const [stats, setStats] = useState({ total_scans: 0, threats_found: 0, clean_files: 0, critical_alerts: 0 });
-  const [activityData, setActivityData] = useState<ActivityData | null>(null);
-  const [distributionData, setDistributionData] = useState<DistributionData | null>(null);
-  const [recentScans, setRecentScans] = useState<ScanItem[]>([]);
-  const [healthData, setHealthData] = useState<HealthData | null>(null);
-  const [severityData, setSeverityData] = useState<SeverityItem[]>([]);
-  const [securityActions, setSecurityActions] = useState<ActionItem[]>([]);
-  const [threatMapLocations, setThreatMapLocations] = useState<ThreatLocation[]>([]);
-  const [threatOrigins, setThreatOrigins] = useState<OriginItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: summary, isLoading } = useQuery({
+    queryKey: queryKeys.dashboardSummary,
+    queryFn: getDashboardSummary,
+    enabled: !!user,
+    staleTime: 20_000,
+  });
+  const { data: mapData } = useQuery({
+    queryKey: ['threats', 'map'],
+    queryFn: getThreatMapData,
+    enabled: !!user && !!summary,
+    staleTime: 60_000,
+  });
+  const { data: originsData } = useQuery({
+    queryKey: ['threats', 'origins'],
+    queryFn: getThreatOrigins,
+    enabled: !!user && !!summary,
+    staleTime: 60_000,
+  });
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [statsRes, activityRes, distRes, scansRes, healthRes, severityRes, actionsRes, mapRes, originsRes] = await Promise.allSettled([
-          getDashboardStats(),
-          getDashboardActivity(),
-          getThreatDistribution(),
-          getScans(1, 4),
-          getSecurityHealth(),
-          getSeverityBreakdown(),
-          getSecurityActions(),
-          getThreatMapData(),
-          getThreatOrigins(),
-        ]);
+  const summaryData = summary as {
+    stats?: DashboardStats;
+    activity?: ActivityResponse;
+    threat_distribution?: DistributionResponse;
+    recent_scans?: ScanItem[];
+    security_health?: HealthData;
+    severity_breakdown?: SeverityResponse;
+    security_actions?: ActionsResponse;
+  } | undefined;
 
-        // Stats
-        if (statsRes.status === 'fulfilled') {
-          setStats(statsRes.value as DashboardStats);
-        }
-
-        if (scansRes.status === 'fulfilled') {
-          const scansData = scansRes.value as ScanResponse;
-          setRecentScans((scansData.scans || []).map((s: ScanItem) => ({
-            ...s,
-            filename: s.filename || undefined
-          })));
-        }
-
-        // Activity chart
-        if (activityRes.status === 'fulfilled') {
-          const activityVal = activityRes.value as ActivityResponse;
-          setActivityData({
-            labels: activityVal.labels,
-            datasets: [{
-              label: 'Scans',
-              data: activityVal.data,
-              borderColor: '#008f39',
-              backgroundColor: 'rgba(0,143,57,0.08)',
-              tension: 0.4,
-              fill: true,
-              pointBackgroundColor: '#008f39',
-              pointBorderColor: '#fff',
-              pointRadius: 4,
-              pointHoverRadius: 6,
-            }],
-          });
-        }
-
-        // Distribution chart
-        if (distRes.status === 'fulfilled') {
-          const distVal = distRes.value as DistributionResponse;
-          setDistributionData({
-            labels: distVal.labels,
-            datasets: [{
-              data: distVal.data,
-              backgroundColor: ['#ef4444', '#f59e0b', '#22c55e', '#8b5cf6'],
-              borderColor: '#ffffff',
-              borderWidth: 2,
-            }],
-          });
-        }
-
-        // Recent scans
-        // Duplicate scan processing block removed
-
-        // Security health
-        if (healthRes.status === 'fulfilled') setHealthData(healthRes.value as HealthData);
-        if (severityRes.status === 'fulfilled') setSeverityData((severityRes.value as SeverityResponse).breakdown || []);
-        if (actionsRes.status === 'fulfilled') setSecurityActions((actionsRes.value as ActionsResponse).actions || []);
-
-        if (mapRes.status === 'fulfilled') {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          setThreatMapLocations(((mapRes.value as MapResponse).locations || []).map((l: any) => ({
-            ...l,
-            risk: String(l.risk)
-          })));
-        }
-
-        // Threat origins
-        if (originsRes.status === 'fulfilled') setThreatOrigins((originsRes.value as OriginsResponse).origins || []);
-
-      } catch (error) {
-        console.error('Failed to fetch dashboard data:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    if (user) fetchData();
-  }, [user]);
+  const stats = summaryData?.stats || { total_scans: 0, threats_found: 0, clean_files: 0, critical_alerts: 0 };
+  const recentScans = summaryData?.recent_scans || [];
+  const healthData = summaryData?.security_health || null;
+  const severityData = summaryData?.severity_breakdown?.breakdown || [];
+  const securityActions = summaryData?.security_actions?.actions || [];
+  const activityVal = summaryData?.activity;
+  const distVal = summaryData?.threat_distribution;
+  const activityData: ActivityData | null = activityVal ? {
+    labels: activityVal.labels,
+    datasets: [{
+      label: 'Scans',
+      data: activityVal.data,
+      borderColor: '#008f39',
+      backgroundColor: 'rgba(0,143,57,0.08)',
+      tension: 0.4,
+      fill: true,
+      pointBackgroundColor: '#008f39',
+      pointBorderColor: '#fff',
+      pointRadius: 4,
+      pointHoverRadius: 6,
+    }],
+  } : null;
+  const distributionData: DistributionData | null = distVal ? {
+    labels: distVal.labels,
+    datasets: [{
+      data: distVal.data,
+      backgroundColor: ['#ef4444', '#f59e0b', '#22c55e', '#8b5cf6'],
+      borderColor: '#ffffff',
+      borderWidth: 2,
+    }],
+  } : null;
+  const threatMapLocations = ((mapData as MapResponse | undefined)?.locations || []).map((l) => ({
+    ...l,
+    risk: String(l.risk)
+  }));
+  const threatOrigins = (originsData as OriginsResponse | undefined)?.origins || [];
 
   const now = new Date();
   const month = now.toLocaleString('default', { month: 'short' });
@@ -276,7 +194,7 @@ export default function DashboardPage() {
     { label: 'Critical Alerts', value: stats.critical_alerts, icon: 'warning', color: 'text-yellow-500', bg: 'bg-yellow-500/10 border-yellow-500/20' },
   ];
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-3">
