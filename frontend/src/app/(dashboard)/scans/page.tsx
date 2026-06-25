@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { apiGet, apiDelete } from '@/lib/api';
+import { apiDelete, getScans } from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface Scan {
   id: string; status: string; filename: string | null; threats_found: number;
@@ -13,6 +15,7 @@ interface Scan {
 function getStatusStyle(s: string) {
   switch (s) {
     case 'completed': return 'text-green-500 bg-green-500/10 border-green-500/20';
+    case 'queued': return 'text-purple-500 bg-purple-500/10 border-purple-500/20';
     case 'running': return 'text-blue-500 bg-blue-500/10 border-blue-500/20';
     case 'failed': return 'text-red-500 bg-red-500/10 border-red-500/20';
     default: return 'text-gray-400 bg-gray-400/10 border-gray-400/20';
@@ -20,60 +23,49 @@ function getStatusStyle(s: string) {
 }
 
 export default function ScansPage() {
-  const [scans, setScans] = useState<Scan[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [error, setError] = useState('');
+  const queryClient = useQueryClient();
 
-  const fetchScans = useCallback(async (silent = false) => {
-    if (!silent) {
-      setLoading(true);
-    }
-    try {
-      const params = new URLSearchParams({ page: String(page), per_page: '10' });
-      if (statusFilter) params.set('status', statusFilter);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = await apiGet(`/scans?${params}`) as any;
-      setScans(data.scans);
-      setTotalPages(data.pagination.pages);
-      setError('');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load scans';
-      setError(msg);
-    } finally {
-      if (!silent) {
-        setLoading(false);
-      }
-    }
-  }, [page, statusFilter]);
+  const queryKey = queryKeys.scans(page, statusFilter, 'desc');
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey,
+    queryFn: () => getScans(page, 10, statusFilter),
+    placeholderData: (previousData) => previousData,
+    refetchInterval: (query) => {
+      const currentScans = ((query.state.data as { scans?: Scan[] } | undefined)?.scans || []);
+      return currentScans.some((scan) => scan.status === 'running' || scan.status === 'queued') ? 7000 : false;
+    },
+  });
+  const scanData = data as { scans?: Scan[]; pagination?: { pages?: number } } | undefined;
+  const scans = scanData?.scans || [];
+  const totalPages = scanData?.pagination?.pages || 1;
 
-  useEffect(() => {
-    void fetchScans();
-  }, [fetchScans]);
-
-  useEffect(() => {
-    if (!scans.some((scan) => scan.status === 'running')) {
-      return;
-    }
-
-    const pollId = window.setInterval(() => {
-      void fetchScans(true);
-    }, 3000);
-
-    return () => window.clearInterval(pollId);
-  }, [fetchScans, scans]);
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiDelete(`/scans/${id}`),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData(queryKey);
+      queryClient.setQueryData(queryKey, (old: { scans?: Scan[] } | undefined) => ({
+        ...old,
+        scans: (old?.scans || []).filter((scan) => scan.id !== id),
+      }));
+      return { previous };
+    },
+    onError: (err, _id, context) => {
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      setError(err instanceof Error ? err.message : 'Delete failed');
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSummary });
+    },
+  });
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this scan?')) return;
-    try {
-      await apiDelete(`/scans/${id}`);
-      void fetchScans(true);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Delete failed';
-      setError(msg);
-    }
+    deleteMutation.mutate(id);
   };
 
   return (
@@ -124,7 +116,7 @@ export default function ScansPage() {
       {/* Filter Row */}
       <div className="flex items-center gap-3">
         <span className="text-[10px] font-mono text-text-muted dark:text-gray-500 uppercase tracking-wider">Filter:</span>
-        {['', 'completed', 'running', 'failed'].map((f) => (
+        {['', 'queued', 'completed', 'running', 'failed'].map((f) => (
           <button
             key={f}
             onClick={() => { setStatusFilter(f); setPage(1); }}
@@ -146,7 +138,7 @@ export default function ScansPage() {
         transition={{ delay: 0.15 }}
         className="glass-panel border border-gray-200 dark:border-gray-700 overflow-hidden"
       >
-        {loading ? (
+        {isLoading ? (
           <div className="flex items-center justify-center py-16">
             <motion.span
               animate={{ rotate: 360 }}
@@ -169,6 +161,11 @@ export default function ScansPage() {
           </div>
         ) : (
           <>
+            {isFetching && (
+              <div className="h-0.5 bg-primary/20">
+                <div className="h-full w-1/3 bg-primary animate-pulse" />
+              </div>
+            )}
             {/* Table Header */}
             <div className="grid grid-cols-12 gap-2 px-5 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/[0.02]">
               <span className="col-span-4 text-[10px] font-mono font-bold text-text-muted dark:text-gray-500 uppercase tracking-wider">File</span>
