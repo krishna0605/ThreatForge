@@ -1,34 +1,97 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { apiPost } from '@/lib/api';
+import { AuthResponseSchema, MFARequiredSchema } from '@/lib/schemas';
+import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/AuthContext';
+import { useQueryClient } from '@tanstack/react-query';
+import { getDashboardSummary } from '@/lib/api';
+import { queryKeys } from '@/lib/queryKeys';
 
 export default function AuthCallbackPage() {
-  const router = useRouter();
-  const { isAuthenticated, user, isLoading } = useAuth();
   const [status, setStatus] = useState('Authenticating...');
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    // If auth finishes and we have a user
-    if (!isLoading) {
-       if (isAuthenticated && user) {
-          setTimeout(() => setStatus('Redirecting to dashboard...'), 0);
-          router.push('/dashboard');
-       } else {
-          // If we are not authenticated after loading finishes, something went wrong
-          // OR AuthContext is still processing the onAuthStateChange (which sets isLoading=true)
-          // We'll give it a moment, but if it settles to false/false, we go back to login
-          const timer = setTimeout(() => {
-              if (!isAuthenticated) {
-                  console.error("Authentication failed or timed out");
-                  router.push('/login?error=auth_failed');
-              }
-          }, 3000); // 3s grace period for onAuthStateChange to kick in
-          return () => clearTimeout(timer);
-       }
+    const completeOAuth = async () => {
+      const startedAt = performance.now();
+      sessionStorage.setItem('oauth_callback_processing', 'true');
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const providerError = params.get('error_description') || params.get('error');
+        if (providerError) {
+          throw new Error(providerError);
+        }
+
+        const code = params.get('code');
+        if (code) {
+          setStatus('Verifying OAuth authorization...');
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+          console.debug('OAuth code exchange ms', Math.round(performance.now() - startedAt));
+        }
+
+        setStatus('Creating ThreatForge session...');
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) {
+          throw new Error('Supabase session was not created');
+        }
+
+        const json = await apiPost('/auth/google', { access_token: session.access_token }) as {
+          status?: string;
+          data?: unknown;
+          message?: string;
+        };
+
+        if (json.status !== 'success' || !json.data) {
+          throw new Error(json.message || 'Backend authentication failed');
+        }
+
+        const mfaCheck = MFARequiredSchema.safeParse(json.data);
+        if (mfaCheck.success && mfaCheck.data.mfa_required) {
+          if (mfaCheck.data.temp_token) {
+            sessionStorage.setItem('mfa_temp_token', mfaCheck.data.temp_token);
+            sessionStorage.setItem('mfa_source', 'google');
+          }
+          router.replace('/login?mfa=google');
+          return;
+        }
+
+        const result = AuthResponseSchema.safeParse(json.data);
+        if (!result.success) {
+          throw new Error('Invalid backend authentication response');
+        }
+
+        const { user, access_token, refresh_token } = result.data;
+        localStorage.setItem('access_token', access_token);
+        localStorage.setItem('refresh_token', refresh_token);
+        localStorage.setItem('user', JSON.stringify(user));
+
+        setStatus('Redirecting to dashboard...');
+        await queryClient.prefetchQuery({
+          queryKey: queryKeys.dashboardSummary,
+          queryFn: getDashboardSummary,
+          staleTime: 20_000,
+        }).catch(() => {});
+        console.debug('OAuth callback total ms', Math.round(performance.now() - startedAt));
+        router.replace('/dashboard');
+      } catch (error) {
+        console.error('OAuth callback failed', error);
+        router.replace('/login?error=auth_failed');
+      } finally {
+        sessionStorage.removeItem('oauth_callback_processing');
+      }
+    };
+
+    completeOAuth();
+
+    return () => {
+      sessionStorage.removeItem('oauth_callback_processing');
     }
-  }, [isAuthenticated, isLoading, user, router]);
+  }, [queryClient, router]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
