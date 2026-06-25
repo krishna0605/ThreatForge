@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiUpload } from '@/lib/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 
 const SCAN_OPTIONS = [
   { id: 'ml', label: 'Malware Detection (ML)', default: true },
@@ -43,6 +45,7 @@ export default function NewScanPage() {
   const [highPriority, setHighPriority] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const addFiles = useCallback((newFiles: FileList | File[]) => {
     const arr = Array.from(newFiles);
@@ -69,8 +72,7 @@ export default function NewScanPage() {
     setIsScanning(true);
 
     try {
-      // Upload each file as a separate scan
-      for (const file of files) {
+      const uploadFile = async (file: File) => {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('scan_type', 'full');
@@ -82,8 +84,15 @@ export default function NewScanPage() {
         formData.append('enable_pe', String(scanOptions.pe));
         formData.append('yara_ruleset', yaraRuleset);
         formData.append('priority', highPriority ? 'high' : 'normal');
-        await apiUpload('/scans', formData);
+        return apiUpload('/scans', formData);
+      };
+
+      const concurrency = 3;
+      for (let i = 0; i < files.length; i += concurrency) {
+        await Promise.all(files.slice(i, i + concurrency).map(uploadFile));
       }
+      await queryClient.invalidateQueries({ queryKey: queryKeys.scans(1, '', 'desc') });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSummary });
       router.push('/scans');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Scan failed';
