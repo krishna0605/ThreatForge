@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { apiGet, apiPost } from '@/lib/api';
+import { apiPost, getScan } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
-import { generatePdfReport } from '@/lib/generatePdfReport';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface Finding {
   id: string; finding_type: string; severity: string; title: string;
@@ -90,20 +91,29 @@ function getSeverityBadge(s: string) {
 export default function ScanDetailPage() {
   const params = useParams();
   const scanId = params.id as string;
-  const [scan, setScan] = useState<ScanDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('Overview');
   const [exporting, setExporting] = useState(false);
   const [shareModal, setShareModal] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [shareLoading, setShareLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => queryKeys.scan(scanId), [scanId]);
+  const { data, isLoading, error } = useQuery({
+    queryKey,
+    queryFn: () => getScan(scanId),
+    refetchInterval: (query) => {
+      const current = query.state.data as ScanDetail | undefined;
+      return current?.status === 'running' || current?.status === 'queued' ? 7000 : false;
+    },
+  });
+  const scan = data as ScanDetail | undefined;
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     if (!scan) return;
     setExporting(true);
     try {
+      const { generatePdfReport } = await import('@/lib/generatePdfReport');
       generatePdfReport(scan);
     } catch (e) {
       console.error('PDF export failed:', e);
@@ -133,53 +143,23 @@ export default function ScanDetailPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const fetchScan = useCallback(async (silent = false) => {
-    if (!silent) {
-      setLoading(true);
-    }
-
-    try {
-      const data = await apiGet(`/scans/${scanId}`);
-      setScan(data as ScanDetail);
-      setError('');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load scan';
-      setError(msg);
-    } finally {
-      if (!silent) {
-        setLoading(false);
-      }
-    }
-  }, [scanId]);
-
   useEffect(() => {
-    void fetchScan();
     const subscription = supabase
       .channel(`scan-${scanId}`)
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'scans', filter: `id=eq.${scanId}`,
       }, (payload) => {
         if (payload.new.status === 'completed' || payload.new.status === 'failed') {
-          void fetchScan(true);
+          queryClient.invalidateQueries({ queryKey });
         } else {
-          setScan((prev) => prev ? { ...prev, status: payload.new.status } : null);
+          queryClient.setQueryData(queryKey, (prev: ScanDetail | undefined) => (
+            prev ? { ...prev, status: payload.new.status } : prev
+          ));
         }
       })
       .subscribe();
     return () => { supabase.removeChannel(subscription); };
-  }, [scanId, fetchScan]);
-
-  useEffect(() => {
-    if (scan?.status !== 'running') {
-      return;
-    }
-
-    const pollId = window.setInterval(() => {
-      void fetchScan(true);
-    }, 3000);
-
-    return () => window.clearInterval(pollId);
-  }, [fetchScan, scan?.status]);
+  }, [queryClient, queryKey, scanId]);
 
   const file = scan?.files?.[0];
   const opts = useMemo(() => (scan?.options || {}) as ScanOptions, [scan?.options]);
@@ -196,13 +176,27 @@ export default function ScanDetailPage() {
   const threatLevel = getThreatLevel(threatScore);
 
   // Derived categories — using CORRECT finding_type values from the backend
-  const mlFindings = scan?.findings.filter(f => f.finding_type === 'malware') || [];
-  const yaraFindings = scan?.findings.filter(f => f.finding_type === 'yara') || [];
-  const entropyFindings = scan?.findings.filter(f => f.finding_type === 'entropy') || [];
-  const peFindings = scan?.findings.filter(f => f.finding_type === 'pe_header') || [];
-  const stegoFindings = scan?.findings.filter(f => f.finding_type === 'steganography') || [];
-  const networkFindings = scan?.findings.filter(f => f.finding_type === 'network') || [];
-  const highSeverityFindings = scan?.findings.filter(f => f.severity === 'critical' || f.severity === 'high') || [];
+  const categorizedFindings = useMemo(() => {
+    const findings = scan?.findings || [];
+    return {
+      mlFindings: findings.filter(f => f.finding_type === 'malware'),
+      yaraFindings: findings.filter(f => f.finding_type === 'yara'),
+      entropyFindings: findings.filter(f => f.finding_type === 'entropy'),
+      peFindings: findings.filter(f => f.finding_type === 'pe_header'),
+      stegoFindings: findings.filter(f => f.finding_type === 'steganography'),
+      networkFindings: findings.filter(f => f.finding_type === 'network'),
+      highSeverityFindings: findings.filter(f => f.severity === 'critical' || f.severity === 'high'),
+    };
+  }, [scan?.findings]);
+  const {
+    mlFindings,
+    yaraFindings,
+    entropyFindings,
+    peFindings,
+    stegoFindings,
+    networkFindings,
+    highSeverityFindings,
+  } = categorizedFindings;
 
   // Build dynamic tabs based on which options were enabled
   // Fix: Ensure opts is typed correctly or casted if necessary, though ScanOptions interface should help.
@@ -223,7 +217,7 @@ export default function ScanDetailPage() {
     return tabs;
   }, [opts]);
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-3">
@@ -236,7 +230,7 @@ export default function ScanDetailPage() {
 
   if (error) return (
     <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm font-mono">
-      <span className="material-icons text-sm mr-2 align-middle">error</span>{error}
+      <span className="material-icons text-sm mr-2 align-middle">error</span>{error instanceof Error ? error.message : 'Failed to load scan'}
     </div>
   );
 
