@@ -2,11 +2,13 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import LoginPage from '@/app/(auth)/login/page';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Mock mocks
 const mockLogin = jest.fn();
 const mockVerifyMFA = jest.fn();
 const mockPush = jest.fn();
+const mockPrefetch = jest.fn();
 
 jest.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({
@@ -17,7 +19,7 @@ jest.mock('@/lib/AuthContext', () => ({
 }));
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, prefetch: mockPrefetch }),
   usePathname: () => '/login',
 }));
 
@@ -28,12 +30,19 @@ jest.mock('@/components/ThemeToggle', () => {
 });
 
 describe('LoginPage', () => {
+  const renderWithQuery = (ui: React.ReactElement) => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('renders login form', () => {
-    render(<LoginPage />);
+    renderWithQuery(<LoginPage />);
     expect(screen.getByText(/THREAT/)).toBeInTheDocument(); // Logo text
     expect(screen.getByLabelText(/Username \/ System ID/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Access Key/i)).toBeInTheDocument();
@@ -44,7 +53,7 @@ describe('LoginPage', () => {
     const user = userEvent.setup();
     mockLogin.mockResolvedValueOnce({ success: true });
 
-    render(<LoginPage />);
+    renderWithQuery(<LoginPage />);
 
     await user.type(screen.getByLabelText(/Username \/ System ID/i), 'test@test.com');
     await user.type(screen.getByLabelText(/Access Key/i), 'password');
@@ -60,7 +69,7 @@ describe('LoginPage', () => {
     const user = userEvent.setup();
     mockLogin.mockResolvedValueOnce({ success: false, error: 'Invalid credentials' });
 
-    render(<LoginPage />);
+    renderWithQuery(<LoginPage />);
 
     await user.type(screen.getByLabelText(/Username \/ System ID/i), 'test@test.com');
     await user.type(screen.getByLabelText(/Access Key/i), 'wrong');
@@ -80,7 +89,7 @@ describe('LoginPage', () => {
     // Simulate token setting that would happen in a real login
     sessionStorage.setItem('mfa_temp_token', 'temp-token-123');
 
-    render(<LoginPage />);
+    renderWithQuery(<LoginPage />);
 
     // Step 1: Enter creds
     await user.type(screen.getByLabelText(/Username \/ System ID/i), 'test@test.com');
