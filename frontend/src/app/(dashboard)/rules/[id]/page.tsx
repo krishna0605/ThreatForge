@@ -1,9 +1,14 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
+import { apiPost, apiPut, apiDelete, getRule } from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
+import dynamic from 'next/dynamic';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
+
+const CodeMirror = dynamic(() => import('@uiw/react-codemirror'), { ssr: false });
 
 const CATEGORIES = ['Malware', 'Ransomware', 'Trojan', 'Exploit', 'Network', 'Steganography', 'Custom'];
 const SEVERITIES = ['critical', 'high', 'medium', 'low'];
@@ -17,6 +22,19 @@ const DEFAULT_RULE = `rule ExampleRule {
   condition:
     $s1
 }`;
+
+interface RuleResponse {
+  rule?: {
+    name: string;
+    rule_content: string;
+    category?: string;
+    severity?: string;
+    is_enabled?: boolean;
+    updated_at?: string;
+    created_at?: string;
+    tags?: string[];
+  };
+}
 
 function getSeverityStyle(s: string) {
   switch (s) {
@@ -32,6 +50,7 @@ export default function RuleEditorPage() {
   const router = useRouter();
   const ruleId = params.id as string;
   const isNew = ruleId === 'new';
+  const queryClient = useQueryClient();
 
   const [name, setName] = useState('');
   const [content, setContent] = useState(DEFAULT_RULE);
@@ -41,7 +60,6 @@ export default function RuleEditorPage() {
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
 
-  const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [lastModified, setLastModified] = useState('');
@@ -53,40 +71,35 @@ export default function RuleEditorPage() {
   const [testing, setTesting] = useState(false);
 
   // Editor cursor
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [cursorLine, setCursorLine] = useState(1);
   const [cursorCol, setCursorCol] = useState(1);
 
-  useEffect(() => {
-    if (!isNew) {
-      apiGet(`/rules/${ruleId}`)
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .then((data: any) => {
-          const r = data.rule || data;
-          setName(r.name);
-          setContent(r.rule_content);
-          setCategory(r.category || 'Custom');
-          setSeverity(r.severity || 'medium');
-          setIsEnabled(r.is_enabled !== false);
-          setLastModified(r.updated_at || r.created_at || '');
-          if (r.tags) setTags(r.tags);
-        })
-        .catch((err: unknown) => {
-          const msg = err instanceof Error ? err.message : 'Failed to load rule';
-          setError(msg);
-        })
-        .finally(() => setLoading(false));
-    }
-  }, [ruleId, isNew]);
+  const { data, isLoading } = useQuery({
+    queryKey: queryKeys.rule(ruleId),
+    queryFn: () => getRule(ruleId),
+    enabled: !isNew,
+  });
 
-  const updateCursor = useCallback(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    const text = el.value.substring(0, el.selectionStart);
+  useEffect(() => {
+    if (!isNew && data) {
+      const r = (data as RuleResponse).rule;
+      if (!r) return;
+      setName(r.name);
+      setContent(r.rule_content);
+      setCategory(r.category || 'Custom');
+      setSeverity(r.severity || 'medium');
+      setIsEnabled(r.is_enabled !== false);
+      setLastModified(r.updated_at || r.created_at || '');
+      if (r.tags) setTags(r.tags);
+    }
+  }, [data, isNew]);
+
+  const updateCursor = useCallback((position: number, value = content) => {
+    const text = value.substring(0, position);
     const lines = text.split('\n');
-    setCursorLine(lines.length);
+    setCursorLine(lines.length || 1);
     setCursorCol((lines[lines.length - 1]?.length || 0) + 1);
-  }, []);
+  }, [content]);
 
   const handleSave = async () => {
     if (!name.trim()) { setError('Rule name is required'); return; }
@@ -101,6 +114,7 @@ export default function RuleEditorPage() {
       } else {
         await apiPut(`/rules/${ruleId}`, payload);
       }
+      queryClient.invalidateQueries({ queryKey: ['rules'] });
       router.push('/rules');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Save failed';
@@ -121,12 +135,7 @@ export default function RuleEditorPage() {
       if (!result.valid) {
         setTestError(result.errors?.join(', ') || 'Syntax error');
       }
-      // Mock test results against sample files
-      setTestResults([
-        { name: 'test.exe', match: result.valid && Math.random() > 0.3 },
-        { name: 'clean.exe', match: false },
-        { name: 'doc.pdf', match: false },
-      ]);
+      setTestResults(result.valid ? [{ name: 'Syntax validation', match: true }] : []);
     } catch (err: unknown) {
       setTestValid(false);
       const msg = err instanceof Error ? err.message : 'Validation failed';
@@ -139,6 +148,7 @@ export default function RuleEditorPage() {
     if (!confirm('Permanently delete this rule?')) return;
     try {
       await apiDelete(`/rules/${ruleId}`);
+      queryClient.invalidateQueries({ queryKey: ['rules'] });
       router.push('/rules');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Delete failed';
@@ -156,9 +166,7 @@ export default function RuleEditorPage() {
     setTags(prev => prev.filter(t => t !== tag));
   };
 
-  const lineCount = content.split('\n').length;
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="flex flex-col items-center gap-3">
@@ -231,26 +239,16 @@ export default function RuleEditorPage() {
           </div>
         </div>
 
-        {/* Editor Body with Line Numbers */}
-        <div className="flex min-h-[320px] max-h-[480px] overflow-auto bg-white dark:bg-gray-900">
-          {/* Line Numbers */}
-          <div className="py-3 px-3 text-right select-none border-r border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30 shrink-0">
-            {Array.from({ length: lineCount }, (_, i) => (
-              <div key={i} className="font-mono text-[11px] text-gray-400 dark:text-gray-600 leading-[1.65rem]">
-                {i + 1}
-              </div>
-            ))}
-          </div>
-          {/* Textarea */}
-          <textarea
-            ref={textareaRef}
+        <div className="min-h-[320px] max-h-[520px] overflow-auto bg-white dark:bg-gray-900">
+          <CodeMirror
             value={content}
-            onChange={(e) => { setContent(e.target.value); updateCursor(); }}
-            onClick={updateCursor}
-            onKeyUp={updateCursor}
-            spellCheck={false}
-            className="flex-1 p-3 bg-transparent font-mono text-sm text-text-main dark:text-green-400 leading-[1.65rem] resize-none outline-none"
-            style={{ tabSize: 2 }}
+            height="420px"
+            basicSetup={{ lineNumbers: true, foldGutter: true }}
+            onChange={(value, viewUpdate) => {
+              setContent(value);
+              updateCursor(viewUpdate.state.selection.main.head, value);
+            }}
+            theme="dark"
           />
         </div>
       </motion.div>
