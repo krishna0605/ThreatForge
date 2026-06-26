@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { apiGet, apiDelete } from '@/lib/api';
+import { deleteReports, getReports } from '@/lib/api';
 import { motion } from 'framer-motion';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface Scan {
   id: string;
@@ -13,6 +15,7 @@ interface Scan {
   duration_seconds: number | null;
   created_at: string;
   scan_type: string;
+  confidence?: number;
 }
 
 function getFileIcon(name: string) {
@@ -33,52 +36,43 @@ function getThreatLevel(threats: number): { label: string; color: string; barCol
   return { label: 'CLEAN', color: 'text-green-500', barColor: 'bg-green-500' };
 }
 
-interface ScanResponse {
-  scans: Scan[];
+interface ReportsResponse {
+  reports: Scan[];
+  stats: { total: number; critical: number; storage: string };
   pagination: { pages: number; total: number };
 }
 
 export default function ReportsPage() {
-  const [scans, setScans] = useState<Scan[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const [threatFilter, setThreatFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
   const perPage = 5;
+  const queryClient = useQueryClient();
 
-  // Stats
-  const [stats, setStats] = useState({ total: 0, critical: 0, storage: '0 MB' });
+  const queryKey = queryKeys.reports(page, search, threatFilter, dateFilter);
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey,
+    queryFn: () => getReports(page, perPage, search, threatFilter, dateFilter),
+    placeholderData: (previousData) => previousData,
+  });
+  const reportData = data as ReportsResponse | undefined;
+  const scans = reportData?.reports || [];
+  const totalPages = reportData?.pagination?.pages || 1;
+  const totalCount = reportData?.pagination?.total || 0;
+  const stats = reportData?.stats || { total: 0, critical: 0, storage: '0 GB' };
 
-  const fetchScans = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({ page: String(page), per_page: String(perPage), order: 'desc' });
-      const data = await apiGet(`/scans?${params}`) as ScanResponse;
-      setScans(data.scans || []);
-      setTotalPages(data.pagination?.pages || 1);
-      setTotalCount(data.pagination?.total || 0);
-
-      // Compute stats
-      const allScans = data.scans || [];
-      const critCount = allScans.filter((s: Scan) => s.threats_found >= 3).length;
-      const totalSize = allScans.reduce((acc: number, s: Scan) => acc + (s.duration_seconds || 0) * 50000, 0); // approximation
-      setStats({
-        total: data.pagination?.total || allScans.length,
-        critical: critCount,
-        storage: `${(totalSize / (1024 * 1024 * 1024)).toFixed(1)} GB`,
-      });
-    } catch (err: unknown) {
-      if (err instanceof Error) setError(err.message);
-      else setError('An unknown error occurred');
-    } finally { setLoading(false); }
-  }, [page, perPage]);
-
-  useEffect(() => { fetchScans(); }, [page, fetchScans]);
+  const deleteMutation = useMutation({
+    mutationFn: (ids: string[]) => deleteReports(ids),
+    onSuccess: () => {
+      setSelected(new Set());
+      queryClient.invalidateQueries({ queryKey: ['reports'] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboardSummary });
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : 'Delete failed'),
+  });
 
   const toggleSelect = (id: string) => {
     setSelected(prev => {
@@ -96,14 +90,7 @@ export default function ReportsPage() {
 
   const handleBulkDelete = async () => {
     if (!confirm(`Delete ${selected.size} report(s)?`)) return;
-    try {
-      for (const id of selected) { await apiDelete(`/scans/${id}`); }
-      setSelected(new Set());
-      fetchScans();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Delete failed';
-      setError(msg);
-    }
+    deleteMutation.mutate(Array.from(selected));
   };
 
   const startIdx = (page - 1) * perPage + 1;
@@ -133,7 +120,7 @@ export default function ReportsPage() {
           </div>
         </motion.div>
         <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }} className="flex items-center gap-3">
-          <button onClick={fetchScans}
+          <button onClick={() => queryClient.invalidateQueries({ queryKey })}
             className="inline-flex items-center gap-2 px-4 py-2.5 border border-gray-300 dark:border-gray-600 font-display font-bold uppercase tracking-[0.1em] text-xs text-text-main dark:text-white hover:border-primary hover:text-primary transition-all">
             <span className="material-symbols-outlined text-sm">refresh</span>Refresh
           </button>
@@ -198,7 +185,7 @@ export default function ReportsPage() {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search by filename or ID..."
             className="w-full pl-10 pr-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 font-mono text-xs text-text-main dark:text-white placeholder-gray-400 focus:border-primary outline-none"
           />
@@ -207,7 +194,7 @@ export default function ReportsPage() {
         {/* Threat Level Filter */}
         <select
           value={threatFilter}
-          onChange={(e) => setThreatFilter(e.target.value)}
+          onChange={(e) => { setThreatFilter(e.target.value); setPage(1); }}
           className="px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 font-mono text-xs text-text-main dark:text-white focus:border-primary outline-none"
         >
           <option value="all">Threat Level: All</option>
@@ -220,7 +207,7 @@ export default function ReportsPage() {
         {/* Date Filter */}
         <select
           value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
+          onChange={(e) => { setDateFilter(e.target.value); setPage(1); }}
           className="px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 font-mono text-xs text-text-main dark:text-white focus:border-primary outline-none"
         >
           <option value="all">Date: All Time</option>
@@ -253,7 +240,7 @@ export default function ReportsPage() {
         transition={{ delay: 0.2 }}
         className="glass-panel border border-gray-200 dark:border-gray-700 overflow-hidden"
       >
-        {loading ? (
+        {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}
               className="material-icons text-primary text-3xl">sync</motion.span>
@@ -266,6 +253,11 @@ export default function ReportsPage() {
           </div>
         ) : (
           <>
+            {isFetching && (
+              <div className="h-0.5 bg-primary/20">
+                <div className="h-full w-1/3 bg-primary animate-pulse" />
+              </div>
+            )}
             {/* Table Header */}
             <div className="grid grid-cols-12 gap-2 px-5 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-white/[0.02] items-center">
               <div className="col-span-1">
@@ -283,7 +275,7 @@ export default function ReportsPage() {
             {scans.map((scan, i) => {
               const threat = getThreatLevel(scan.threats_found);
               const isSelected = selected.has(scan.id);
-              const confidence = Math.max(60, Math.min(99.9, 100 - scan.threats_found * 12 + Math.random() * 5));
+              const confidence = scan.confidence ?? Math.max(60, Math.min(99.9, 100 - scan.threats_found * 12));
               return (
                 <motion.div
                   key={scan.id}
@@ -306,7 +298,7 @@ export default function ReportsPage() {
                       {getFileIcon(scan.filename || '')}
                     </span>
                     <div className="min-w-0">
-                      <Link href={`/scans/${scan.id}`} className="font-mono text-xs text-text-main dark:text-white truncate block no-underline hover:text-primary transition-colors">
+                      <Link href={`/reports/${scan.id}`} className="font-mono text-xs text-text-main dark:text-white truncate block no-underline hover:text-primary transition-colors">
                         {scan.filename || 'Unknown'}
                       </Link>
                       <span className="inline-block mt-0.5 px-1.5 py-0 text-[9px] font-mono text-gray-400 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
@@ -337,7 +329,7 @@ export default function ReportsPage() {
 
                   {/* Actions */}
                   <div className="col-span-2 flex items-center justify-end gap-1.5">
-                    <Link href={`/scans/${scan.id}`} className="p-1 text-gray-400 hover:text-primary transition-colors" title="View">
+                    <Link href={`/reports/${scan.id}`} className="p-1 text-gray-400 hover:text-primary transition-colors" title="View">
                       <span className="material-symbols-outlined text-base">visibility</span>
                     </Link>
                     <button className="p-1 text-gray-400 hover:text-blue-500 transition-colors" title="Export"
@@ -345,7 +337,7 @@ export default function ReportsPage() {
                       <span className="material-symbols-outlined text-base">content_copy</span>
                     </button>
                     <button className="p-1 text-gray-400 hover:text-red-500 transition-colors" title="Delete"
-                      onClick={async () => { if (confirm('Delete?')) { await apiDelete(`/scans/${scan.id}`); fetchScans(); } }}>
+                      onClick={() => { if (confirm('Delete?')) deleteMutation.mutate([scan.id]); }}>
                       <span className="material-symbols-outlined text-base">delete</span>
                     </button>
                   </div>
