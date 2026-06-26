@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { apiGet, apiDelete } from '@/lib/api';
+import { apiDelete, getRules } from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 
 interface YaraRule {
   id: string; name: string; category: string; severity: string;
-  rule_content: string; is_enabled: boolean; is_builtin: boolean;
+  rule_content?: string; rule_preview?: string; is_enabled: boolean; is_builtin: boolean;
   created_at: string;
 }
 
@@ -22,31 +24,31 @@ function getSeverityStyle(s: string) {
 }
 
 export default function RulesPage() {
-  const [rules, setRules] = useState<YaraRule[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [category, setCategory] = useState('');
+  const [severity, setSeverity] = useState('');
+  const queryClient = useQueryClient();
 
-  const fetchRules = async () => {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = await apiGet('/rules') as any;
-      setRules(data.rules);
-      setRules(data.rules);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load rules';
-      setError(msg);
-    } finally { setLoading(false); }
-  };
+  const queryKey = queryKeys.rules(category, severity);
+  const { data, isLoading } = useQuery({
+    queryKey,
+    queryFn: () => getRules(category, severity),
+    placeholderData: (previousData) => previousData,
+  });
+  const rulesData = data as { rules?: YaraRule[] } | undefined;
+  const rules = rulesData?.rules || [];
 
-  useEffect(() => { fetchRules(); }, []);
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiDelete(`/rules/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['rules'] });
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : 'Failed to delete rule'),
+  });
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this rule?')) return;
-    try { await apiDelete(`/rules/${id}`); fetchRules(); }
-    catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete rule';
-      setError(msg);
-    }
+    deleteMutation.mutate(id);
   };
 
   return (
@@ -72,6 +74,25 @@ export default function RulesPage() {
         </motion.div>
       </div>
 
+      <div className="flex items-center gap-3 flex-wrap">
+        <span className="text-[10px] font-mono text-text-muted dark:text-gray-500 uppercase tracking-wider">Filter:</span>
+        <select value={category} onChange={(e) => setCategory(e.target.value)}
+          className="px-3 py-1.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 font-mono text-xs">
+          <option value="">All categories</option>
+          <option value="malware">Malware</option>
+          <option value="network">Network</option>
+          <option value="custom">Custom</option>
+        </select>
+        <select value={severity} onChange={(e) => setSeverity(e.target.value)}
+          className="px-3 py-1.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 font-mono text-xs">
+          <option value="">All severities</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+
       {/* Error */}
       <AnimatePresence>
         {error && (
@@ -83,7 +104,7 @@ export default function RulesPage() {
       </AnimatePresence>
 
       {/* Rules Grid */}
-      {loading ? (
+      {isLoading ? (
         <div className="flex items-center justify-center py-16">
           <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}
             className="material-icons text-primary text-3xl">sync</motion.span>
@@ -138,7 +159,7 @@ export default function RulesPage() {
 
               {/* Code Preview */}
               <div className="bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-3 mb-3 overflow-auto max-h-24">
-                <pre className="font-mono text-[11px] text-text-muted dark:text-gray-400 whitespace-pre-wrap m-0">{rule.rule_content}</pre>
+                <pre className="font-mono text-[11px] text-text-muted dark:text-gray-400 whitespace-pre-wrap m-0">{rule.rule_preview || rule.rule_content || ''}</pre>
               </div>
 
               {/* Actions */}
