@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/lib/AuthContext';
 import { QRCodeSVG } from 'qrcode.react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 import {
   changePassword, enrollMFA, verifyMFA, disableMFA,
   getSecuritySessions, revokeSession,
@@ -269,6 +271,7 @@ function GeneralTab() {
    ═══════════════════════════════════════════════════════════ */
 function SecurityTab() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   // ── Change Password ──
   const [currentPw, setCurrentPw] = useState('');
@@ -351,18 +354,26 @@ function SecurityTab() {
 
 
 
+  const { data: securityPrefsData } = useQuery({
+    queryKey: queryKeys.securityPreferences,
+    queryFn: getSecurityPreferences,
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
-    getSecurityPreferences().then((p: unknown) => {
-      const prefs = p as SecurityPreferences;
-      setSessionTimeout(prefs.session_timeout_enabled ?? true);
-      setIpWhitelistEnabled(prefs.ip_whitelist_enabled ?? false);
-      setAuditLog(prefs.audit_logging_enabled ?? false);
-    }).catch(() => {});
-  }, []);
+    if (!securityPrefsData) return;
+    const prefs = securityPrefsData as SecurityPreferences;
+    setSessionTimeout(prefs.session_timeout_enabled ?? true);
+    setIpWhitelistEnabled(prefs.ip_whitelist_enabled ?? false);
+    setAuditLog(prefs.audit_logging_enabled ?? false);
+  }, [securityPrefsData]);
 
   const handlePrefChange = async (key: string, value: boolean, setter: (v: boolean) => void) => {
     setter(value);
-    try { await updateSecurityPreferences({ [key]: value }); } catch { setter(!value); }
+    try {
+      await updateSecurityPreferences({ [key]: value });
+      queryClient.invalidateQueries({ queryKey: queryKeys.securityPreferences });
+    } catch { setter(!value); }
   };
 
   // ── IP Whitelist ──
@@ -372,11 +383,16 @@ function SecurityTab() {
   const [newLabel, setNewLabel] = useState('');
   const [ipMsg, setIpMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const { data: ipData } = useQuery({
+    queryKey: queryKeys.ipWhitelist,
+    queryFn: getIpWhitelist,
+    enabled: ipWhitelistEnabled,
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
-    if (ipWhitelistEnabled) {
-      getIpWhitelist().then((d: unknown) => setIpEntries((d as IpListResponse).entries || [])).catch(() => {});
-    }
-  }, [ipWhitelistEnabled]);
+    if (ipData) setIpEntries((ipData as IpListResponse).entries || []);
+  }, [ipData]);
 
   const handleAddIp = async () => {
     setIpMsg(null);
@@ -384,6 +400,7 @@ function SecurityTab() {
     try {
       const res = await addIpWhitelist(newCidr.trim(), newLabel.trim()) as { entry: IpEntry };
       setIpEntries(prev => [res.entry, ...prev]);
+      queryClient.invalidateQueries({ queryKey: queryKeys.ipWhitelist });
       setNewCidr(''); setNewLabel('');
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Failed to add IP';
@@ -395,23 +412,26 @@ function SecurityTab() {
     try {
       await removeIpWhitelist(id);
       setIpEntries(prev => prev.filter(e => e.id !== id));
+      queryClient.invalidateQueries({ queryKey: queryKeys.ipWhitelist });
     } catch { /* silent */ }
   };
 
   // ── Active Sessions ──
   // ── Active Sessions ──
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const { data: sessionsData, isLoading: sessionsLoading } = useQuery({
+    queryKey: queryKeys.securitySessions,
+    queryFn: getSecuritySessions,
+    staleTime: 60_000,
+  });
+  const sessions = (sessionsData as SessionListResponse | undefined)?.sessions || [];
 
-  useEffect(() => {
-    getSecuritySessions().then((d: unknown) => { setSessions((d as SessionListResponse).sessions || []); setSessionsLoading(false); }).catch(() => setSessionsLoading(false));
-  }, []);
+  const revokeMutation = useMutation({
+    mutationFn: revokeSession,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.securitySessions }),
+  });
 
   const handleRevoke = async (id: string) => {
-    try {
-      await revokeSession(id);
-      setSessions(prev => prev.filter(s => s.id !== id));
-    } catch { /* silent */ }
+    revokeMutation.mutate(id);
   };
 
   const timeAgo = (iso: string) => {
@@ -660,6 +680,7 @@ function SecurityTab() {
    NOTIFICATIONS TAB
    ═══════════════════════════════════════════════════════════ */
 function NotificationsTab() {
+  const queryClient = useQueryClient();
   const [prefs, setPrefs] = useState({
     email_threat_alerts: true,
     email_scan_completions: true,
@@ -667,30 +688,34 @@ function NotificationsTab() {
     push_critical_alerts: true,
     push_scan_updates: false,
   });
-  const [loading, setLoading] = useState(true);
   const [testStatus, setTestStatus] = useState<string | null>(null);
   const [testLoading, setTestLoading] = useState(false);
 
-  // Load preferences on mount
+  const { data: notificationPrefsData, isLoading } = useQuery({
+    queryKey: queryKeys.notificationPreferences,
+    queryFn: getNotificationPrefs,
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
-    getNotificationPrefs()
-      .then((data: unknown) => {
-        setPrefs(p => ({ ...p, ...(data as Partial<NotificationPrefs>) }));
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+    if (notificationPrefsData) {
+      setTimeout(() => {
+        setPrefs(p => ({ ...p, ...(notificationPrefsData as Partial<NotificationPrefs>) }));
+      }, 0);
+    }
+  }, [notificationPrefsData]);
 
   // Toggle handler — updates state + persists to API
   const handleToggle = useCallback(async (key: string, value: boolean) => {
     setPrefs(p => ({ ...p, [key]: value }));
     try {
       await updateNotificationPrefs({ [key]: value });
+      queryClient.invalidateQueries({ queryKey: queryKeys.notificationPreferences });
     } catch {
       // Revert on error
       setPrefs(p => ({ ...p, [key]: !value }));
     }
-  }, []);
+  }, [queryClient]);
 
   // Send test notification
   const handleTest = async () => {
@@ -718,7 +743,7 @@ function NotificationsTab() {
     { key: 'push_scan_updates', label: 'Scan Updates', desc: 'Push when scans start or complete.', id: 'n-pushScans' },
   ];
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
         <span className="material-symbols-outlined animate-spin text-primary text-2xl">progress_activity</span>
