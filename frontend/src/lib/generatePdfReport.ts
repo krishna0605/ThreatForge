@@ -15,13 +15,57 @@ interface Finding {
   rule_matches?: { rule_name: string; matched_strings: string[] }[];
 }
 
-interface ScanDetail {
+interface ResearchTopFeature {
+  feature: string;
+  value?: string | number | boolean | null;
+  impact?: number | null;
+  direction?: string;
+  method?: string;
+}
+
+interface ResearchRuleMatch {
+  rule_name?: string;
+  severity?: string;
+  matched_evidence?: string[];
+  matched_strings?: string[];
+  category?: string;
+}
+
+interface MitreAttackMapping {
+  technique_id?: string;
+  technique_name?: string;
+  tactic?: string;
+  source?: string;
+}
+
+interface ResearchEvidence {
+  enabled?: boolean;
+  source?: string;
+  task?: string | null;
+  dataset_id?: string | null;
+  model_name?: string | null;
+  model_stage?: string | null;
+  prediction?: number | null;
+  prediction_label?: string | null;
+  risk_score?: number | null;
+  confidence?: number | null;
+  top_features?: ResearchTopFeature[];
+  rule_matches?: ResearchRuleMatch[];
+  analyst_explanation?: string | null;
+  recommended_action?: string | null;
+  mitre_attack?: MitreAttackMapping[];
+  limitations?: string[];
+  artifact_references?: string[];
+}
+
+export interface ScanDetail {
   id: string; status: string; scan_type: string; total_files: number;
   threats_found: number; duration_seconds: number;
   created_at: string; completed_at: string;
   options?: Record<string, unknown>;
   files: { filename: string; file_hash_sha256: string; mime_type: string; file_size: number; entropy: number }[];
   findings: Finding[];
+  research_evidence?: ResearchEvidence;
 }
 
 // ── Colors ─────────────────────────────────────────────
@@ -115,6 +159,58 @@ function checkPageBreak(doc: jsPDF, y: number, needed: number): number {
     return 30;
   }
   return y;
+}
+
+function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return 'N/A';
+  const numeric = Number(value);
+  return `${(numeric <= 1 ? numeric * 100 : numeric).toFixed(1)}%`;
+}
+
+function formatScore(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return 'N/A';
+  const numeric = Number(value);
+  return numeric <= 1 ? numeric.toFixed(3) : numeric.toFixed(1);
+}
+
+function safeText(value: unknown, fallback = 'N/A'): string {
+  if (value === null || value === undefined || value === '') return fallback;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return JSON.stringify(value);
+}
+
+function paragraph(doc: jsPDF, text: string, x: number, y: number, maxWidth: number): number {
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...COLORS.textDark);
+  const lines = doc.splitTextToSize(text, maxWidth);
+  doc.text(lines, x, y);
+  return y + lines.length * 4 + 4;
+}
+
+function drawNotice(doc: jsPDF, y: number, title: string, lines: string[], color: [number, number, number] = COLORS.yellow): number {
+  const pageW = doc.internal.pageSize.getWidth();
+  const boxHeight = 12 + lines.length * 5;
+  y = checkPageBreak(doc, y, boxHeight + 6);
+  doc.setFillColor(255, 251, 235);
+  doc.roundedRect(25, y, pageW - 50, boxHeight, 2, 2, 'F');
+  doc.setDrawColor(...color);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(25, y, pageW - 50, boxHeight, 2, 2, 'S');
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...COLORS.textDark);
+  doc.text(title, 30, y + 7);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...COLORS.textMuted);
+  lines.forEach((line, index) => doc.text(line, 30, y + 13 + index * 5));
+  return y + boxHeight + 8;
+}
+
+function normalizeRuleEvidence(rule: ResearchRuleMatch): string {
+  const evidence = rule.matched_evidence || rule.matched_strings || [];
+  return evidence.length > 0 ? evidence.slice(0, 4).join(', ') : 'Metadata/rule evidence recorded';
 }
 
 // ══════════════════════════════════════════════════════
@@ -588,6 +684,165 @@ export function generatePdfReport(scan: ScanDetail) {
     doc.text(file?.filename?.match(/\.(pcap|pcapng|cap)$/i) ? '[OK] No network anomalies detected' : '[OK] Network analysis skipped (non-PCAP file)', 30, y + 3);
     y += 12;
   }
+
+  // ┌─────────────────────────────────────────────────
+  // │ RESEARCH-MODE EVIDENCE
+  // └─────────────────────────────────────────────────
+  const evidence = scan.research_evidence;
+  doc.addPage();
+  y = 25;
+  y = sectionHeader(doc, y, 'Research Evidence and Explanation');
+
+  if (!evidence?.enabled) {
+    y = drawNotice(doc, y, 'Research evidence unavailable', [
+      'Detection details are included above, but indexed Phase 7 explanation artifacts were not available.',
+      'This report can still be reviewed using scan findings, matched rules, and file metadata.',
+    ]);
+  } else {
+    autoTable(doc, {
+      startY: y,
+      margin: { left: 25, right: 25 },
+      head: [['Field', 'Value']],
+      body: [
+        ['Evidence Source', safeText(evidence.source)],
+        ['Task', safeText(evidence.task)],
+        ['Dataset', safeText(evidence.dataset_id, 'Runtime scan evidence')],
+        ['Model', safeText(evidence.model_name)],
+        ['Model Stage', safeText(evidence.model_stage)],
+        ['Prediction', safeText(evidence.prediction_label || evidence.prediction)],
+        ['Risk Score', formatScore(evidence.risk_score)],
+        ['Confidence', formatPercent(evidence.confidence)],
+      ],
+      theme: 'grid',
+      headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontSize: 8, fontStyle: 'bold' },
+      bodyStyles: { fontSize: 8, textColor: COLORS.textDark },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: { 0: { cellWidth: 45, fontStyle: 'bold' } },
+    });
+    y = doc.lastAutoTable.finalY + 10;
+
+    y = checkPageBreak(doc, y, 50);
+    y = sectionHeader(doc, y, 'Top Feature Evidence');
+    const features = evidence.top_features || [];
+    if (features.length > 0) {
+      autoTable(doc, {
+        startY: y,
+        margin: { left: 25, right: 25 },
+        head: [['Feature', 'Value', 'Impact', 'Direction', 'Method']],
+        body: features.map(feature => [
+          feature.feature,
+          safeText(feature.value),
+          formatScore(feature.impact),
+          safeText(feature.direction),
+          safeText(feature.method),
+        ]),
+        theme: 'grid',
+        headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontSize: 7, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 6.5, textColor: COLORS.textDark },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: 28 }, 2: { cellWidth: 20 }, 3: { cellWidth: 28 } },
+      });
+      y = doc.lastAutoTable.finalY + 10;
+    } else {
+      y = paragraph(doc, 'No top-feature evidence was indexed for this report.', 30, y + 3, pageW - 60);
+    }
+
+    y = checkPageBreak(doc, y, 45);
+    y = sectionHeader(doc, y, 'Matched Rules and Evidence');
+    const evidenceRules = evidence.rule_matches || [];
+    if (evidenceRules.length > 0) {
+      autoTable(doc, {
+        startY: y,
+        margin: { left: 25, right: 25 },
+        head: [['Rule', 'Severity', 'Category', 'Matched Evidence']],
+        body: evidenceRules.map(rule => [
+          safeText(rule.rule_name),
+          safeText(rule.severity),
+          safeText(rule.category),
+          normalizeRuleEvidence(rule),
+        ]),
+        theme: 'grid',
+        headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontSize: 7, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 6.5, textColor: COLORS.textDark },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: 22 }, 2: { cellWidth: 30 } },
+      });
+      y = doc.lastAutoTable.finalY + 10;
+    } else {
+      y = paragraph(doc, 'No rule evidence was linked to this research explanation.', 30, y + 3, pageW - 60);
+    }
+
+    y = checkPageBreak(doc, y, 42);
+    y = sectionHeader(doc, y, 'Analyst Explanation');
+    y = paragraph(
+      doc,
+      evidence.analyst_explanation || 'No analyst explanation was indexed for this report.',
+      30,
+      y + 3,
+      pageW - 60,
+    );
+
+    y = checkPageBreak(doc, y, 36);
+    y = sectionHeader(doc, y, 'Recommended Action');
+    y = paragraph(
+      doc,
+      evidence.recommended_action || 'Review the supporting scan findings before deciding on escalation.',
+      30,
+      y + 3,
+      pageW - 60,
+    );
+
+    y = checkPageBreak(doc, y, 42);
+    y = sectionHeader(doc, y, 'MITRE ATT&CK Mapping');
+    const mappings = evidence.mitre_attack || [];
+    if (mappings.length > 0) {
+      autoTable(doc, {
+        startY: y,
+        margin: { left: 25, right: 25 },
+        head: [['Technique ID', 'Technique', 'Tactic', 'Source']],
+        body: mappings.map(mapping => [
+          safeText(mapping.technique_id),
+          safeText(mapping.technique_name),
+          safeText(mapping.tactic),
+          safeText(mapping.source),
+        ]),
+        theme: 'grid',
+        headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontSize: 7, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 6.5, textColor: COLORS.textDark },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: { 0: { cellWidth: 25 }, 1: { cellWidth: 55 }, 2: { cellWidth: 38 } },
+      });
+      y = doc.lastAutoTable.finalY + 10;
+    } else {
+      y = paragraph(doc, 'No MITRE ATT&CK mapping available for the recorded evidence.', 30, y + 3, pageW - 60);
+    }
+
+    const references = (evidence.artifact_references || []).filter(Boolean);
+    if (references.length > 0) {
+      y = checkPageBreak(doc, y, 34);
+      y = sectionHeader(doc, y, 'Appendix: Research Artifact References');
+      autoTable(doc, {
+        startY: y,
+        margin: { left: 25, right: 25 },
+        head: [['Repo-relative artifact reference']],
+        body: references.map(reference => [reference]),
+        theme: 'grid',
+        headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontSize: 7, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 6.5, textColor: COLORS.textDark },
+      });
+      y = doc.lastAutoTable.finalY + 10;
+    }
+  }
+
+  const limitationLines = (evidence?.limitations && evidence.limitations.length > 0
+    ? evidence.limitations
+    : ['Research evidence is a decision-support aid and should not be treated as proof of malicious activity.']
+  ).slice(0, 5);
+  y = drawNotice(doc, y, 'Limitations and Safety Notice', [
+    ...limitationLines,
+    'Models may produce false positives or false negatives; review context before taking action.',
+    'Do not execute suspicious samples outside a controlled analysis environment.',
+  ]);
 
   // ┌─────────────────────────────────────────────────
   // │ PAGE 5 — STRING ANALYSIS
