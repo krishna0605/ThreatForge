@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { generatePdfReport } from '@/lib/generatePdfReport';
 
 interface Finding {
   id: string; finding_type: string; severity: string; title: string;
@@ -90,10 +89,13 @@ export default function SharedReportPage() {
       .finally(() => setLoading(false));
   }, [token, sharedUrl]);
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     if (!scan) return;
     setExporting(true);
-    try { generatePdfReport(scan); } catch (e) { console.error(e); }
+    try {
+      const { generatePdfReport } = await import('@/lib/generatePdfReport');
+      generatePdfReport(scan);
+    } catch (e) { console.error(e); }
     setTimeout(() => setExporting(false), 1500);
   };
 
@@ -145,11 +147,6 @@ export default function SharedReportPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Top bar */}
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-      <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
       <div className="bg-[#1a1a2e] text-white">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
