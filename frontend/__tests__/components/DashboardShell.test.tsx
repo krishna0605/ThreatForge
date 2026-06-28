@@ -2,14 +2,16 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import DashboardShell from '@/components/layout/DashboardShell';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Mock dependencies
 const mockPush = jest.fn();
+const mockPrefetch = jest.fn();
 const mockLogout = jest.fn();
 const mockUsePathname = jest.fn();
 
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, prefetch: mockPrefetch }),
   usePathname: () => mockUsePathname(),
 }));
 
@@ -35,13 +37,20 @@ jest.mock('@/components/ThemeToggle', () => {
 });
 
 describe('DashboardShell', () => {
+  const renderWithQuery = (ui: React.ReactElement) => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockUsePathname.mockReturnValue('/dashboard');
   });
 
   it('renders navigation items', async () => {
-    render(
+    renderWithQuery(
       <DashboardShell>
         <div>Content</div>
       </DashboardShell>
@@ -52,12 +61,13 @@ describe('DashboardShell', () => {
     expect(screen.getByText(/THREAT/)).toBeInTheDocument();
     expect(screen.getByText(/\[Dashboard\]/i)).toBeInTheDocument();
     expect(screen.getByText(/\[Scans\]/i)).toBeInTheDocument();
+    expect(screen.getByText(/\[Research\]/i)).toBeInTheDocument();
     expect(screen.getByText(/\[Settings\]/i)).toBeInTheDocument();
   });
 
   it('highlights active nav item', async () => {
     mockUsePathname.mockReturnValue('/scans');
-    render(
+    renderWithQuery(
       <DashboardShell>
         <div>Content</div>
       </DashboardShell>
@@ -70,8 +80,23 @@ describe('DashboardShell', () => {
     expect(scansLink).toHaveClass('text-primary');
   });
 
+  it('highlights research section for nested routes', async () => {
+    mockUsePathname.mockReturnValue('/research/results');
+    renderWithQuery(
+      <DashboardShell>
+        <div>Content</div>
+      </DashboardShell>
+    );
+
+    await screen.findByText('5');
+
+    const researchLink = screen.getByText(/\[Research\]/i);
+    expect(researchLink).toHaveClass('border-primary/30');
+    expect(researchLink).toHaveClass('text-primary');
+  });
+
   it('renders children content', async () => {
-    render(
+    renderWithQuery(
       <DashboardShell>
         <div data-testid="child-content">Child Page Content</div>
       </DashboardShell>
@@ -84,7 +109,7 @@ describe('DashboardShell', () => {
 
   it('displays user profile info in dropdown', async () => {
 
-    render(
+    renderWithQuery(
       <DashboardShell>
         <div>Content</div>
       </DashboardShell>
@@ -103,7 +128,7 @@ describe('DashboardShell', () => {
 
   it('handles logout', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQuery(
       <DashboardShell>
         <div>Content</div>
       </DashboardShell>
