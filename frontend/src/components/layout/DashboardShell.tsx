@@ -7,46 +7,51 @@ import { useAuth } from '@/lib/AuthContext';
 import { motion } from 'framer-motion';
 import ThemeToggle from '@/components/ThemeToggle';
 import { getUnreadCount, getNotifications, markAllRead, markNotificationRead } from '@/lib/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 
 const navItems = [
   { name: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
   { name: 'Scans', path: '/scans', icon: 'radar' },
   { name: 'Rules', path: '/rules', icon: 'gavel' },
   { name: 'Reports', path: '/reports', icon: 'assessment' },
+  { name: 'Research', path: '/research', icon: 'science' },
   { name: 'Settings', path: '/settings', icon: 'settings' },
+];
+
+const researchPrefetchRoutes = [
+  '/research',
+  '/research/datasets',
+  '/research/experiments',
+  '/research/results',
+  '/research/explainability',
+  '/research/error-analysis',
 ];
 
 export default function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [unread, setUnread] = useState(0);
   const [bellOpen, setBellOpen] = useState(false);
-  const [notifications, setNotifications] = useState<{ id: string; type: string; title: string; message: string; created_at: string; is_read: boolean; metadata?: { scan_id?: string } }[]>([]);
   const bellRef = useRef<HTMLDivElement>(null);
 
-  // Fetch unread count + recent notifications
-  useEffect(() => {
-    const fetchUnread = async () => {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const data = await getUnreadCount() as any;
-        setUnread(data.count || 0);
-      } catch { /* not logged in */ }
-    };
-    fetchUnread();
-    const interval = setInterval(fetchUnread, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Fetch notifications when bell opens
-  useEffect(() => {
-    if (bellOpen) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      getNotifications(1, 8).then((data: any) => setNotifications(data.notifications || [])).catch(() => {});
-    }
-  }, [bellOpen]);
+  const { data: unreadData } = useQuery({
+    queryKey: queryKeys.unreadCount,
+    queryFn: getUnreadCount,
+    enabled: !!user,
+    staleTime: 30_000,
+    refetchInterval: 30_000,
+  });
+  const { data: notificationsData } = useQuery({
+    queryKey: queryKeys.notifications(1, 8),
+    queryFn: () => getNotifications(1, 8),
+    enabled: !!user && bellOpen,
+    staleTime: 30_000,
+  });
+  const unread = ((unreadData as { count?: number } | undefined)?.count || 0);
+  const notifications = ((notificationsData as { notifications?: { id: string; type: string; title: string; message: string; created_at: string; is_read: boolean; metadata?: { scan_id?: string } }[] } | undefined)?.notifications || []);
 
   // Close bell dropdown on outside click
   useEffect(() => {
@@ -60,8 +65,10 @@ export default function DashboardShell({ children }: { children: React.ReactNode
   const handleMarkAllRead = async () => {
     try {
       await markAllRead();
-      setUnread(0);
-      setNotifications(n => n.map(x => ({ ...x, is_read: true })));
+      queryClient.setQueryData(queryKeys.unreadCount, { count: 0 });
+      queryClient.setQueryData(queryKeys.notifications(1, 8), {
+        notifications: notifications.map(x => ({ ...x, is_read: true })),
+      });
     } catch {}
   };
 
@@ -101,10 +108,19 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
                 const isActive = pathname === item.path || pathname.startsWith(`${item.path}/`);
+                const prefetchRoute = () => {
+                  if (item.path === '/research') {
+                    researchPrefetchRoutes.forEach((path) => router.prefetch(path));
+                    return;
+                  }
+                  router.prefetch(item.path);
+                };
                 return (
                   <Link
                     key={item.path}
                     href={item.path}
+                    onMouseEnter={prefetchRoute}
+                    onFocus={prefetchRoute}
                     className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-xs uppercase tracking-wider no-underline transition-all duration-200 border ${
                       isActive
                         ? 'border-primary/30 bg-primary/5 text-primary font-bold'
@@ -165,7 +181,13 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                           className={`px-4 py-3 border-b border-gray-100 dark:border-gray-800 last:border-0 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${!n.is_read ? 'bg-primary/5' : ''}`}
                           onClick={async () => {
                             if (!n.is_read) {
-                              try { await markNotificationRead(n.id); setUnread(u => Math.max(0, u - 1)); setNotifications(ns => ns.map(x => x.id === n.id ? { ...x, is_read: true } : x)); } catch {}
+                              try {
+                                await markNotificationRead(n.id);
+                                queryClient.setQueryData(queryKeys.unreadCount, { count: Math.max(0, unread - 1) });
+                                queryClient.setQueryData(queryKeys.notifications(1, 8), {
+                                  notifications: notifications.map(x => x.id === n.id ? { ...x, is_read: true } : x),
+                                });
+                              } catch {}
                             }
                             if (n.metadata?.scan_id) router.push(`/scans/${n.metadata.scan_id}`);
                             setBellOpen(false);
