@@ -4,10 +4,12 @@ import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function Header() {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
+  const router = useRouter();
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     setScrolled(latest > 40);
@@ -72,6 +74,8 @@ export default function Header() {
         <ThemeToggle />
         <Link
           href="/login"
+          onMouseEnter={() => router.prefetch('/login')}
+          onFocus={() => router.prefetch('/login')}
           className="group relative px-6 py-2 overflow-hidden border border-primary/50 text-primary font-bold tracking-widest uppercase text-xs hover:text-white transition-colors duration-300 no-underline"
         >
           <span className="absolute inset-0 w-full h-full bg-primary transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out" />
