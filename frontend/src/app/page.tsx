@@ -1,18 +1,18 @@
-
-
-import AdvancedModules from "@/components/landing/AdvancedModules";
 import CTA from "@/components/landing/CTA";
-import FeaturesGrid from "@/components/landing/FeaturesGrid";
 import Footer from "@/components/landing/Footer";
 import Header from "@/components/landing/Header";
 import Hero from "@/components/landing/Hero";
-import IntegrationEcosystem from "@/components/landing/IntegrationEcosystem";
-import OperationalWorkflow from "@/components/landing/OperationalWorkflow";
-import StatsSection from "@/components/landing/StatsSection";
-import Testimonial from "@/components/landing/Testimonial";
-import TrustedBy from "@/components/landing/TrustedBy";
+import dynamic from "next/dynamic";
 
 import { Metadata } from "next";
+
+const TrustedBy = dynamic(() => import("@/components/landing/TrustedBy"));
+const OperationalWorkflow = dynamic(() => import("@/components/landing/OperationalWorkflow"));
+const StatsSection = dynamic(() => import("@/components/landing/StatsSection"));
+const FeaturesGrid = dynamic(() => import("@/components/landing/FeaturesGrid"));
+const AdvancedModules = dynamic(() => import("@/components/landing/AdvancedModules"));
+const IntegrationEcosystem = dynamic(() => import("@/components/landing/IntegrationEcosystem"));
+const Testimonial = dynamic(() => import("@/components/landing/Testimonial"));
 
 export const metadata: Metadata = {
   title: "ThreatForge - Next-Gen AI Threat Detection",
@@ -43,13 +43,6 @@ export default function LandingPage() {
           backgroundSize: "10px 10px",
         }}
       />
-
-      {/* ── Ambient Glow Orbs ─── */}
-      <div className="fixed inset-0 overflow-hidden -z-10 pointer-events-none">
-        <div className="absolute top-[-15%] left-[5%] w-[700px] h-[700px] bg-primary/[0.04] rounded-full blur-[160px]" />
-        <div className="absolute bottom-[-15%] right-[5%] w-[800px] h-[800px] bg-secondary/[0.03] rounded-full blur-[180px]" />
-        <div className="absolute top-[40%] left-[50%] w-[500px] h-[500px] bg-primary/[0.02] rounded-full blur-[200px]" />
-      </div>
 
       {/* ── CRT Scanline ─── */}
       <div className="fixed inset-0 crt-overlay z-50 opacity-20 pointer-events-none" />
