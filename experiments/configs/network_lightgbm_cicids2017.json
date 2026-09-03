@@ -1,0 +1,27 @@
+{
+  "experiment_id": "network_lightgbm_cicids2017",
+  "dataset_id": "cicids2017",
+  "task": "network_anomaly_detection",
+  "processed_dir": "datasets/processed/cicids2017",
+  "output_dir": "experiments/runs",
+  "seed": 42,
+  "target": "target_binary",
+  "model_stage": "phase_6_improved",
+  "models": [
+    "lightgbm_classifier"
+  ],
+  "params": {
+    "lightgbm_classifier": {}
+  },
+  "metrics": [
+    "accuracy",
+    "precision",
+    "recall",
+    "f1",
+    "roc_auc",
+    "pr_auc",
+    "false_positive_rate",
+    "false_negative_rate",
+    "latency_ms_per_sample"
+  ]
+}
