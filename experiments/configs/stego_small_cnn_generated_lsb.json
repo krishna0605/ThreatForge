@@ -1,0 +1,27 @@
+{
+  "experiment_id": "stego_small_cnn_generated_lsb",
+  "dataset_id": "generated_lsb_stego",
+  "task": "steganography_detection",
+  "processed_dir": "datasets/processed/generated_lsb_stego",
+  "output_dir": "experiments/runs",
+  "seed": 42,
+  "target": "target_binary",
+  "model_stage": "phase_6_improved",
+  "models": [
+    "stego_small_cnn"
+  ],
+  "params": {
+    "stego_small_cnn": {}
+  },
+  "metrics": [
+    "accuracy",
+    "precision",
+    "recall",
+    "f1",
+    "roc_auc",
+    "pr_auc",
+    "false_positive_rate",
+    "false_negative_rate",
+    "latency_ms_per_sample"
+  ]
+}
