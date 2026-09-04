@@ -1,0 +1,5 @@
+run_id,model,dataset,task,false_positives,false_negatives,high_confidence_errors,notes
+network_xgboost_cicids2017_20260608T165149227451Z,xgboost_classifier,cicids2017,network_anomaly_detection,25,25,25,"Primary reproducible Phase 9 run; counts are exported top-k analysis rows, not total confusion-matrix counts."
+network_baselines_cicids2017_20260608T162505159861Z,random_forest,cicids2017,network_anomaly_detection,25,25,25,"Phase 5 baseline reference run; counts are exported top-k analysis rows, not total confusion-matrix counts."
+malware_hybrid_yara_ml_ember_20260608T163050636573Z,hybrid_yara_ml_risk,ember,malware_feature_classification,0,25,0,"Secondary EMBER feature-vector run; threshold behavior needs review before any performance claim."
+stego_statistical_ensemble_generated_lsb_20260608T163153108174Z,stego_statistical_ensemble,generated_lsb_stego,steganography_detection,0,0,0,"Secondary generated safe LSB statistical-feature run."
