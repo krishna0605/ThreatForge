@@ -5,7 +5,6 @@
 ### AI-Powered Threat Detection Platform
 
 [![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-threat--forge.vercel.app-00C853?style=for-the-badge&logo=vercel&logoColor=white)](https://threat-forge.vercel.app/)
-[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-threat--forge.vercel.app-00C853?style=for-the-badge&logo=vercel&logoColor=white)](https://threat-forge.vercel.app/)
 
 <br/>
 
@@ -23,6 +22,32 @@
 [🚀 Live Demo](https://threat-forge.vercel.app/) • [📖 Documentation](https://threatforge.notion.site/) • [🐛 Report Bug](../../issues) • [💡 Request Feature](../../issues)
 
 </div>
+
+---
+
+## Research Conversion Status
+
+ThreatForge is being converted into an applied cybersecurity research prototype focused on explainable network anomaly detection for SOC-style workflows, with malware feature classification and steganography detection retained as secondary research tracks. Experimental results, dataset documentation, reproducibility artifacts, and explainability outputs are being added progressively; no final research performance claims are made yet.
+
+Research foundation:
+
+- [Research Overview](RESEARCH.md)
+- [Dataset Plan](DATASETS.md)
+- [Reproducibility Plan](REPRODUCIBILITY.md)
+- [Limitations](LIMITATIONS.md)
+- [Ethics and Safety](ETHICS_AND_SAFETY.md)
+- [Results](RESULTS.md)
+
+## Responsible Use
+
+ThreatForge is a defensive, educational, and research-only prototype. It must not be used for unauthorized scanning, malware execution, exploitation, surveillance, credential theft, or production incident response. Detection scores and explanations are decision-support evidence for authorized environments, not proof of malicious activity.
+
+Safety and boundary documents:
+
+- [Limitations](LIMITATIONS.md)
+- [Ethics and Safety](ETHICS_AND_SAFETY.md)
+- [Dataset Safety Checklist](datasets/SAFETY_CHECKLIST.md)
+- [Research Safety Register](research/safety/README.md)
 
 ---
 

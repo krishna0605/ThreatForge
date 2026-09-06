@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use ThreatForge as a research artifact, please cite it using this metadata."
+title: "ThreatForge: Explainable AI for Malware, Steganography, and Network Anomaly Detection in SOC Workflows"
+authors:
+  - family-names: "Kapoor"
+    given-names: "Krishna"
+keywords:
+  - cybersecurity
+  - explainable-ai
+  - network-anomaly-detection
+  - malware-detection
+  - steganography-detection
+  - security-analytics
+  - soc-workflows
+repository-code: "https://github.com/krishna0605/ThreatForge"
+version: "0.1.0-research-phase-1"
+date-released: "2026-06-07"
+license: "NOASSERTION"
