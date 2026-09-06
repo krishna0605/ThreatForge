@@ -2,11 +2,21 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
+import os
+import uuid
+from functools import lru_cache
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from ..supabase_client import supabase
+
+logger = logging.getLogger("threatforge.research")
+
+MANIFEST_RELATIVE_PATH = Path("datasets") / "dataset_manifest.json"
+# Docker images are built from backend/ only, so a copy of the manifest ships there.
+BUNDLED_RESEARCH_ROOT = Path(__file__).resolve().parents[2] / "research_bundle"
 
 
 RESEARCH_TITLE = (
@@ -16,8 +26,23 @@ RESEARCH_TITLE = (
 PRIMARY_TASK = "network_anomaly_detection"
 
 
+@lru_cache(maxsize=1)
 def repo_root() -> Path:
-    return Path(__file__).resolve().parents[3]
+    """Locate the directory holding datasets/dataset_manifest.json.
+
+    Order: RESEARCH_ROOT env var, the nearest ancestor of this file (a source
+    checkout), then the research bundle copied into the backend image.
+    """
+    override = os.getenv("RESEARCH_ROOT")
+    if override:
+        return Path(override).resolve()
+    here = Path(__file__).resolve()
+    for ancestor in here.parents:
+        if (ancestor / MANIFEST_RELATIVE_PATH).is_file():
+            return ancestor
+    if (BUNDLED_RESEARCH_ROOT / MANIFEST_RELATIVE_PATH).is_file():
+        return BUNDLED_RESEARCH_ROOT
+    return here.parents[3] if len(here.parents) > 3 else here.parents[-1]
 
 
 def safe_repo_relative(path: str | None) -> str | None:
@@ -37,8 +62,38 @@ def safe_repo_relative(path: str | None) -> str | None:
 
 
 def load_dataset_manifest() -> dict[str, Any]:
-    path = repo_root() / "datasets" / "dataset_manifest.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    path = repo_root() / MANIFEST_RELATIVE_PATH
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        logger.warning("research dataset manifest not found under %s", repo_root())
+        return {"datasets": []}
+
+
+def _owner_filter(user_id: str | None) -> str:
+    """PostgREST `or` filter mirroring the RLS policy: shared rows or the caller's own."""
+    try:
+        safe_id = str(uuid.UUID(str(user_id)))
+    except (TypeError, ValueError):
+        return "user_id.is.null"
+    return f"user_id.is.null,user_id.eq.{safe_id}"
+
+
+def _visible_experiment_ids(user_id: str | None) -> list[str]:
+    rows = (
+        supabase.table("research_experiments")
+        .select("id")
+        .or_(_owner_filter(user_id))
+        .execute()
+        .data
+        or []
+    )
+    return [row["id"] for row in rows if row.get("id")]
+
+
+def _is_visible(row: dict[str, Any], user_id: str | None) -> bool:
+    owner = row.get("user_id")
+    return owner is None or (user_id is not None and str(owner) == str(user_id))
 
 
 def list_datasets(filters: dict[str, str | None]) -> list[dict[str, Any]]:
@@ -69,12 +124,16 @@ def list_datasets(filters: dict[str, str | None]) -> list[dict[str, Any]]:
     return datasets
 
 
-def overview() -> dict[str, Any]:
+def overview(user_id: str | None = None) -> dict[str, Any]:
     datasets_count = len(load_dataset_manifest().get("datasets", []))
-    experiments_count = _count("research_experiments")
-    models_count = _count("model_versions")
-    outputs_count = _count("model_outputs")
-    latest = _latest_experiment()
+    try:
+        visible_ids = _visible_experiment_ids(user_id)
+    except Exception:
+        visible_ids = []
+    experiments_count = len(visible_ids)
+    models_count = _count("model_versions", visible_ids)
+    outputs_count = _count("model_outputs", visible_ids)
+    latest = _latest_experiment(user_id)
     questions = _research_questions()
     return {
         "title": RESEARCH_TITLE,
@@ -92,16 +151,18 @@ def overview() -> dict[str, Any]:
             "datasets_documented": datasets_count > 0,
             "experiments_indexed": experiments_count > 0,
             "results_available": models_count > 0,
-            "explanations_available": _has_outputs_with_explanations(),
-            "error_analysis_available": _has_error_outputs(),
+            "explanations_available": _has_outputs_with_explanations(visible_ids),
+            "error_analysis_available": _has_error_outputs(visible_ids),
         },
     }
 
 
-def list_experiments(filters: dict[str, str | None], page: int, per_page: int) -> dict[str, Any]:
+def list_experiments(
+    filters: dict[str, str | None], page: int, per_page: int, user_id: str | None = None
+) -> dict[str, Any]:
     page = max(page, 1)
     per_page = min(max(per_page, 1), 100)
-    query = supabase.table("research_experiments").select("*", count="exact")
+    query = supabase.table("research_experiments").select("*", count="exact").or_(_owner_filter(user_id))
     if filters.get("model"):
         model_rows = (
             supabase.table("model_versions")
@@ -139,11 +200,11 @@ def list_experiments(filters: dict[str, str | None], page: int, per_page: int) -
     }
 
 
-def get_experiment(identifier: str) -> dict[str, Any] | None:
+def get_experiment(identifier: str, user_id: str | None = None) -> dict[str, Any] | None:
     row = _single_by("research_experiments", "id", identifier)
     if not row:
         row = _single_by("research_experiments", "run_id", identifier)
-    if not row:
+    if not row or not _is_visible(row, user_id):
         return None
     models = (
         supabase.table("model_versions")
@@ -164,8 +225,15 @@ def get_experiment(identifier: str) -> dict[str, Any] | None:
     return payload
 
 
-def results(filters: dict[str, str | None]) -> dict[str, Any]:
-    query = supabase.table("model_versions").select("*, research_experiments(run_id, experiment_id, limitations)")
+def results(filters: dict[str, str | None], user_id: str | None = None) -> dict[str, Any]:
+    visible_ids = _visible_experiment_ids(user_id)
+    if not visible_ids:
+        return {"filters": {k: v for k, v in filters.items() if v}, "metrics": [], "limitations": []}
+    query = (
+        supabase.table("model_versions")
+        .select("*, research_experiments(run_id, experiment_id, limitations)")
+        .in_("experiment_id", visible_ids)
+    )
     for key in ("dataset_id", "task"):
         if filters.get(key):
             query = query.eq(key, filters[key])
@@ -199,9 +267,14 @@ def results(filters: dict[str, str | None]) -> dict[str, Any]:
     return {"filters": {k: v for k, v in filters.items() if v}, "metrics": metrics, "limitations": limitations}
 
 
-def explainability(sample_id: str, filters: dict[str, str | None]) -> dict[str, Any] | None:
+def explainability(
+    sample_id: str, filters: dict[str, str | None], user_id: str | None = None
+) -> dict[str, Any] | None:
+    visible_ids = _visible_experiment_ids(user_id)
+    if not visible_ids:
+        return None
     query = supabase.table("model_outputs").select("*, research_experiments(run_id, experiment_id)")
-    query = query.eq("sample_id", sample_id)
+    query = query.eq("sample_id", sample_id).in_("experiment_id", visible_ids)
     if filters.get("model"):
         query = query.eq("model_name", filters["model"])
     rows = query.limit(20).execute().data or []
@@ -234,9 +307,26 @@ def explainability(sample_id: str, filters: dict[str, str | None]) -> dict[str, 
     }
 
 
-def error_analysis(filters: dict[str, str | None], limit: int) -> dict[str, Any]:
+def error_analysis(filters: dict[str, str | None], limit: int, user_id: str | None = None) -> dict[str, Any]:
     limit = min(max(limit, 1), 100)
-    query = supabase.table("model_outputs").select("*, research_experiments(run_id, experiment_id)")
+    visible_ids = _visible_experiment_ids(user_id)
+    if not visible_ids:
+        return {
+            "summary": {
+                "false_positive_count": 0,
+                "false_negative_count": 0,
+                "high_confidence_error_count": 0,
+                "case_study_count": 0,
+            },
+            "errors": [],
+            "threshold_tradeoffs": [],
+            "limitations": ["No indexed error-analysis outputs are available yet."],
+        }
+    query = (
+        supabase.table("model_outputs")
+        .select("*, research_experiments(run_id, experiment_id)")
+        .in_("experiment_id", visible_ids)
+    )
     if filters.get("model"):
         query = query.eq("model_name", filters["model"])
     if filters.get("error_type"):
@@ -265,19 +355,27 @@ def error_analysis(filters: dict[str, str | None], limit: int) -> dict[str, Any]
     }
 
 
-def _count(table: str) -> int:
+def _count(table: str, experiment_ids: list[str]) -> int:
+    if not experiment_ids:
+        return 0
     try:
-        result = supabase.table(table).select("id", count="exact", head=True).execute()
+        result = (
+            supabase.table(table)
+            .select("id", count="exact", head=True)
+            .in_("experiment_id", experiment_ids)
+            .execute()
+        )
         return int(result.count or 0)
     except Exception:
         return 0
 
 
-def _latest_experiment() -> dict[str, Any] | None:
+def _latest_experiment(user_id: str | None = None) -> dict[str, Any] | None:
     try:
         rows = (
             supabase.table("research_experiments")
             .select("*")
+            .or_(_owner_filter(user_id))
             .order("created_at", desc=True)
             .limit(1)
             .execute()
@@ -289,17 +387,29 @@ def _latest_experiment() -> dict[str, Any] | None:
         return None
 
 
-def _has_outputs_with_explanations() -> bool:
+def _has_outputs_with_explanations(experiment_ids: list[str]) -> bool:
+    if not experiment_ids:
+        return False
     try:
-        rows = supabase.table("model_outputs").select("id").neq("explanation", {}).limit(1).execute().data or []
+        rows = (
+            supabase.table("model_outputs").select("id").in_("experiment_id", experiment_ids)
+            .neq("explanation", {}).limit(1).execute().data
+            or []
+        )
         return bool(rows)
     except Exception:
         return False
 
 
-def _has_error_outputs() -> bool:
+def _has_error_outputs(experiment_ids: list[str]) -> bool:
+    if not experiment_ids:
+        return False
     try:
-        rows = supabase.table("model_outputs").select("id").not_.is_("error_type", "null").limit(1).execute().data or []
+        rows = (
+            supabase.table("model_outputs").select("id").in_("experiment_id", experiment_ids)
+            .not_.is_("error_type", "null").limit(1).execute().data
+            or []
+        )
         return bool(rows)
     except Exception:
         return False
