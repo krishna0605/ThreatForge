@@ -13,7 +13,7 @@ def test_research_overview_returns_pending_state(client, auth_headers, monkeypat
     monkeypatch.setattr(
         research_service,
         "overview",
-        lambda: {
+        lambda user_id=None: {
             "title": "ThreatForge Research",
             "primary_task": "network_anomaly_detection",
             "summary": "Pending indexed runs.",
@@ -74,7 +74,7 @@ def test_research_experiments_pagination_shape(client, auth_headers, monkeypatch
     monkeypatch.setattr(
         research_service,
         "list_experiments",
-        lambda filters, page, per_page: {
+        lambda filters, page, per_page, user_id=None: {
             "experiments": [],
             "pagination": {"page": page, "per_page": per_page, "total": 0, "pages": 0},
         },
@@ -88,7 +88,7 @@ def test_research_experiments_pagination_shape(client, auth_headers, monkeypatch
 def test_research_experiment_detail_404(client, auth_headers, monkeypatch):
     from app.services import research_service
 
-    monkeypatch.setattr(research_service, "get_experiment", lambda identifier: None)
+    monkeypatch.setattr(research_service, "get_experiment", lambda identifier, user_id=None: None)
     response = client.get('/api/research/experiments/missing', headers=auth_headers)
     assert response.status_code == 404
     assert response.get_json()["code"] == "research_experiment_not_found"
@@ -100,7 +100,7 @@ def test_research_results_flattened_shape(client, auth_headers, monkeypatch):
     monkeypatch.setattr(
         research_service,
         "results",
-        lambda filters: {
+        lambda filters, user_id=None: {
             "filters": filters,
             "metrics": [
                 {
@@ -133,7 +133,7 @@ def test_research_explainability_returns_indexed_fields(client, auth_headers, mo
     monkeypatch.setattr(
         research_service,
         "explainability",
-        lambda sample_id, filters: {
+        lambda sample_id, filters, user_id=None: {
             "sample_id": sample_id,
             "model": "xgboost_classifier",
             "dataset_id": "cicids2017",
@@ -159,7 +159,7 @@ def test_research_error_analysis_returns_summary(client, auth_headers, monkeypat
     monkeypatch.setattr(
         research_service,
         "error_analysis",
-        lambda filters, limit: {
+        lambda filters, limit, user_id=None: {
             "summary": {
                 "false_positive_count": 1,
                 "false_negative_count": 0,

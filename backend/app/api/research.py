@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from flask import jsonify, request
-from flask_jwt_extended import jwt_required
+from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from . import api_bp
 from ..services import research_service
@@ -23,7 +23,7 @@ def _int_arg(name: str, default: int, maximum: int | None = None) -> int:
 def research_overview():
     """Return the research landing payload for future frontend pages."""
     try:
-        return jsonify(research_service.overview()), 200
+        return jsonify(research_service.overview(user_id=get_jwt_identity())), 200
     except Exception:
         return _error("Failed to load research overview", "research_overview_failed", 500)
 
@@ -59,6 +59,7 @@ def research_experiments():
             filters=filters,
             page=_int_arg("page", 1),
             per_page=_int_arg("per_page", 20, maximum=100),
+            user_id=get_jwt_identity(),
         )
         return jsonify(payload), 200
     except Exception:
@@ -70,7 +71,7 @@ def research_experiments():
 def research_experiment_detail(experiment_id):
     """Return one indexed research run by UUID or run_id."""
     try:
-        payload = research_service.get_experiment(experiment_id)
+        payload = research_service.get_experiment(experiment_id, user_id=get_jwt_identity())
         if not payload:
             return _error("Research experiment not found", "research_experiment_not_found", 404)
         return jsonify(payload), 200
@@ -89,7 +90,7 @@ def research_results():
             "model": request.args.get("model"),
             "stage": request.args.get("stage"),
         }
-        return jsonify(research_service.results(filters)), 200
+        return jsonify(research_service.results(filters, user_id=get_jwt_identity())), 200
     except Exception:
         return _error("Failed to load research results", "research_results_failed", 500)
 
@@ -104,7 +105,7 @@ def research_explainability(sample_id):
             "run_id": request.args.get("run_id"),
             "model": request.args.get("model"),
         }
-        payload = research_service.explainability(sample_id, filters)
+        payload = research_service.explainability(sample_id, filters, user_id=get_jwt_identity())
         if not payload:
             return _error("Research explanation not found", "research_explanation_not_found", 404)
         return jsonify(payload), 200
@@ -123,6 +124,8 @@ def research_error_analysis():
             "model": request.args.get("model"),
             "error_type": request.args.get("error_type"),
         }
-        return jsonify(research_service.error_analysis(filters, _int_arg("limit", 25, maximum=100))), 200
+        return jsonify(research_service.error_analysis(
+            filters, _int_arg("limit", 25, maximum=100), user_id=get_jwt_identity()
+        )), 200
     except Exception:
         return _error("Failed to load research error analysis", "research_error_analysis_failed", 500)
