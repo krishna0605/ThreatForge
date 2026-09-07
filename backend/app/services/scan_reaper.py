@@ -1,0 +1,63 @@
+"""Fail scans that were orphaned in `queued` or `running`.
+
+A scan job is removed from the queue before it runs, so a deploy, an
+out-of-memory kill or a crash mid-scan leaves its row stuck forever.
+The queue worker calls `reap_stale_scans` at boot and then periodically.
+"""
+import logging
+import os
+from datetime import datetime, timedelta, timezone
+
+from ..supabase_client import supabase
+from .scan_runner import remove_upload
+
+logger = logging.getLogger('threatforge.scan_reaper')
+
+DEFAULT_STALE_MINUTES = 30
+
+
+def stale_after_minutes() -> int:
+    try:
+        return max(int(os.getenv('SCAN_STALE_MINUTES', DEFAULT_STALE_MINUTES)), 1)
+    except ValueError:
+        return DEFAULT_STALE_MINUTES
+
+
+def reap_stale_scans(now: datetime | None = None) -> int:
+    """Mark scans older than the stale window that never finished as failed.
+
+    Returns how many scans were reaped. Safe to run from several workers at
+    once: the update only touches rows still in queued/running.
+    """
+    now = now or datetime.now(timezone.utc)
+    cutoff = (now - timedelta(minutes=stale_after_minutes())).isoformat()
+    try:
+        stale = (
+            supabase.table('scans')
+            .select('id')
+            .in_('status', ['queued', 'running'])
+            .lt('created_at', cutoff)
+            .execute()
+            .data
+            or []
+        )
+        scan_ids = [row['id'] for row in stale if row.get('id')]
+        if not scan_ids:
+            return 0
+
+        supabase.table('scans').update({
+            'status': 'failed',
+            'completed_at': now.isoformat(),
+        }).in_('id', scan_ids).in_('status', ['queued', 'running']).execute()
+
+        files = (
+            supabase.table('scan_files').select('storage_path').in_('scan_id', scan_ids).execute().data or []
+        )
+        for row in files:
+            remove_upload(row.get('storage_path'))
+
+        logger.warning("Marked %d stale scan(s) as failed", len(scan_ids))
+        return len(scan_ids)
+    except Exception:
+        logger.exception("Stale scan reaper failed")
+        return 0
