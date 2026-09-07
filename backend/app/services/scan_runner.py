@@ -1,5 +1,6 @@
 """Background scan execution helpers."""
 import logging
+import os
 import uuid
 from datetime import datetime, timezone
 
@@ -12,16 +13,60 @@ from ..supabase_client import supabase
 logger = logging.getLogger('threatforge.scan_runner')
 
 
+REQUIRED_JOB_FIELDS = ('scan_id', 'scan_file_id', 'user_id', 'file_path', 'filename')
+
+
+def _mark_failed(scan_id: str):
+    try:
+        supabase.table('scans').update({
+            'status': 'failed',
+            'completed_at': datetime.now(timezone.utc).isoformat(),
+        }).eq('id', scan_id).execute()
+    except Exception:
+        logger.exception("Could not mark scan %s as failed", scan_id)
+
+
+def remove_upload(file_path: str | None):
+    """Delete an uploaded sample once it is no longer needed."""
+    if not file_path:
+        return
+    try:
+        os.remove(file_path)
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        logger.warning("Could not remove upload %s: %s", file_path, e)
+
+
 def perform_scan_job(job: dict):
     """Run a queued scan and persist its results."""
+    if not isinstance(job, dict):
+        logger.error("Discarding scan job that is not a dict: %r", job)
+        return
+    missing = [field for field in REQUIRED_JOB_FIELDS if not job.get(field)]
+    if missing:
+        logger.error("Discarding scan job missing %s", ", ".join(missing))
+        if job.get('scan_id'):
+            _mark_failed(job['scan_id'])
+        remove_upload(job.get('file_path'))
+        return
+
     scan_id = job['scan_id']
     scan_file_id = job['scan_file_id']
     user_id = job['user_id']
     file_path = job['file_path']
     safe_name = job['filename']
-    options = job.get('options', {})
+    options = job.get('options') or {}
     request_ip = job.get('ip_address')
 
+    try:
+        _run_scan(scan_id, scan_file_id, user_id, file_path, safe_name, options, request_ip)
+    finally:
+        # The sample is only needed while scanning; results live in the database.
+        remove_upload(file_path)
+
+
+def _run_scan(scan_id, scan_file_id, user_id, file_path, safe_name, options, request_ip):
     try:
         supabase.table('scans').update({'status': 'running'}).eq('id', scan_id).execute()
 
@@ -148,10 +193,4 @@ def perform_scan_job(job: dict):
 
     except Exception as e:
         logger.error("Scan job failed for %s: %s", scan_id, e)
-        try:
-            supabase.table('scans').update({
-                'status': 'failed',
-                'completed_at': datetime.now(timezone.utc).isoformat(),
-            }).eq('id', scan_id).execute()
-        except Exception:
-            pass
+        _mark_failed(scan_id)
