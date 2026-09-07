@@ -12,6 +12,7 @@ logger = logging.getLogger('threatforge.scan_queue')
 QUEUE_NAME = 'threatforge:scan_jobs'
 BLOCK_TIMEOUT_SECONDS = 2
 REDIS_RETRY_DELAY_SECONDS = 5
+REAP_INTERVAL_SECONDS = 300
 
 _local_queue: queue.Queue[dict] = queue.Queue()
 _worker_lock = threading.Lock()
@@ -30,6 +31,11 @@ def enqueue_scan_job(job: dict, app):
     else:
         _local_queue.put(job)
 
+    _ensure_worker(app)
+
+
+def start_worker(app):
+    """Start the worker at app boot so jobs left in Redis and stale scans are handled."""
     _ensure_worker(app)
 
 
@@ -67,11 +73,26 @@ def _run_job(app, job: dict):
         logger.exception("Scan job failed: %s", job.get('scan_id') if isinstance(job, dict) else job)
 
 
+def _reap(app):
+    from .scan_reaper import reap_stale_scans
+
+    try:
+        with app.app_context():
+            reap_stale_scans()
+    except Exception:
+        logger.exception("Stale scan reaping failed")
+
+
 def _worker_loop(app):
     redis_client = get_blocking_redis_client(BLOCK_TIMEOUT_SECONDS)
     redis_retry_at = 0.0
+    next_reap_at = 0.0
 
     while True:
+        if time.monotonic() >= next_reap_at:
+            _reap(app)
+            next_reap_at = time.monotonic() + REAP_INTERVAL_SECONDS
+
         # Jobs land in the local queue only when Redis is absent or rpush failed.
         try:
             local_job = _local_queue.get_nowait()
