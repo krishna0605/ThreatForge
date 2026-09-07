@@ -15,6 +15,7 @@ from ..utils.responses import success_response
 from ..utils.auth import get_current_user_id
 from ..services.report_research_evidence import assemble_research_evidence
 from ..services.scan_queue import enqueue_scan_job
+from ..services.scan_runner import remove_upload
 
 logger = logging.getLogger('threatforge.scans')
 
@@ -131,6 +132,7 @@ def create_scan():
 
     except Exception as e:
         logger.error("Scan failed: %s", e)
+        remove_upload(file_path)
         # Update scan status to failed
         try:
             supabase.table('scans').update({'status': 'failed'}).eq('id', scan_id).execute()
