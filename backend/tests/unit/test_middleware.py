@@ -93,11 +93,13 @@ class TestHealthEndpoint:
         assert response.get_json()['components']['database'] == 'not_ready'
 
     @patch('app.api.auth.requests.get')
-    @patch('app.services.ml_client.MLClient.health_check', return_value=True)
-    def test_legacy_health_aliases_readiness(
-        self, _mock_ml_health, mock_supabase_get, client
+    @patch('app.services.ml_client.MLClient.health_check', return_value=False)
+    def test_legacy_health_is_liveness_only(
+        self, mock_ml_health, mock_supabase_get, client
     ):
-        mock_supabase_get.return_value.raise_for_status.return_value = None
         response = client.get('/api/health')
         assert response.status_code == 200
-        assert response.get_json()['status'] == 'ready'
+        assert response.get_json()['status'] == 'alive'
+        mock_ml_health.assert_not_called()
+        mock_supabase_get.assert_not_called()
+

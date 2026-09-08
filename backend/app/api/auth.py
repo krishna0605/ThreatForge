@@ -653,5 +653,10 @@ def health_ready():
 
 @api_bp.route('/health', methods=['GET'])
 def health_check():
-    """Backward-compatible readiness endpoint."""
-    return health_ready()
+    """Liveness alias for uptime pings and the frontend proxy check.
+
+    Readiness (database + ML) lives at /api/health/ready; keeping this cheap
+    means a sleeping ML Space or a cold database cannot fail a deploy gate
+    that only asks whether the API process is reachable.
+    """
+    return health_live()
