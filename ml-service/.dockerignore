@@ -8,3 +8,8 @@ tests/
 .pytest_cache
 .coverage
 .vscode
+
+# Local virtual environments and experiment outputs
+venv/
+.venv/
+experiments/runs/
