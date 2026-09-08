@@ -1,0 +1,123 @@
+"""Scan job validation, upload cleanup and the stale-scan reaper."""
+from datetime import datetime, timezone
+from unittest.mock import MagicMock
+
+import pytest
+
+from app.services import scan_reaper, scan_runner
+
+
+def _job(tmp_path, **overrides):
+    sample = tmp_path / "sample.bin"
+    sample.write_bytes(b"MZ\x90\x00")
+    job = {
+        'scan_id': 'scan-1',
+        'scan_file_id': 'file-1',
+        'user_id': 'user-1',
+        'file_path': str(sample),
+        'filename': 'sample.bin',
+    }
+    job.update(overrides)
+    return job
+
+
+def test_upload_removed_after_successful_scan(monkeypatch, tmp_path):
+    job = _job(tmp_path)
+    monkeypatch.setattr(scan_runner, '_run_scan', lambda *args: None)
+
+    scan_runner.perform_scan_job(job)
+
+    assert not (tmp_path / "sample.bin").exists()
+
+
+def test_upload_removed_even_when_scan_raises(monkeypatch, tmp_path):
+    job = _job(tmp_path)
+
+    def boom(*args):
+        raise RuntimeError("scanner crashed")
+
+    monkeypatch.setattr(scan_runner, '_run_scan', boom)
+
+    with pytest.raises(RuntimeError):
+        scan_runner.perform_scan_job(job)
+    assert not (tmp_path / "sample.bin").exists()
+
+
+def test_job_missing_fields_is_failed_not_run(monkeypatch, tmp_path):
+    job = _job(tmp_path, scan_file_id=None)
+    ran, failed = [], []
+    monkeypatch.setattr(scan_runner, '_run_scan', lambda *args: ran.append(args))
+    monkeypatch.setattr(scan_runner, '_mark_failed', lambda scan_id: failed.append(scan_id))
+
+    scan_runner.perform_scan_job(job)
+
+    assert ran == []
+    assert failed == ['scan-1']
+    assert not (tmp_path / "sample.bin").exists()
+
+
+@pytest.mark.parametrize("job", [None, "not a dict", 42])
+def test_non_dict_job_is_ignored(job):
+    scan_runner.perform_scan_job(job)  # must not raise
+
+
+def test_remove_upload_tolerates_missing_file(tmp_path):
+    scan_runner.remove_upload(str(tmp_path / "gone.bin"))
+    scan_runner.remove_upload(None)
+
+
+def _reaper_supabase(stale_ids, files):
+    tables = {}
+
+    def table(name):
+        if name not in tables:
+            q = MagicMock()
+            for method in ("select", "in_", "lt", "update", "eq"):
+                getattr(q, method).return_value = q
+            data = [{'id': i} for i in stale_ids] if name == 'scans' else files
+            q.execute.return_value = MagicMock(data=data)
+            tables[name] = q
+        return tables[name]
+
+    fake = MagicMock()
+    fake.table.side_effect = table
+    return fake, tables
+
+
+def test_reaper_fails_stale_scans_and_removes_files(monkeypatch, tmp_path):
+    leftover = tmp_path / "scan-old_sample.bin"
+    leftover.write_bytes(b"x")
+    fake, tables = _reaper_supabase(['scan-old'], [{'storage_path': str(leftover)}])
+    monkeypatch.setattr(scan_reaper, 'supabase', fake)
+    monkeypatch.setenv('SCAN_STALE_MINUTES', '30')
+    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+
+    assert scan_reaper.reap_stale_scans(now=now) == 1
+
+    scans = tables['scans']
+    scans.lt.assert_called_once_with('created_at', '2026-12-12T11:30:00+00:00')
+    update_payload = scans.update.call_args.args[0]
+    assert update_payload['status'] == 'failed'
+    assert not leftover.exists()
+
+
+def test_reaper_noop_when_nothing_stale(monkeypatch):
+    fake, tables = _reaper_supabase([], [])
+    monkeypatch.setattr(scan_reaper, 'supabase', fake)
+
+    assert scan_reaper.reap_stale_scans() == 0
+    tables['scans'].update.assert_not_called()
+
+
+def test_reaper_swallows_database_errors(monkeypatch):
+    fake = MagicMock()
+    fake.table.side_effect = RuntimeError("supabase down")
+    monkeypatch.setattr(scan_reaper, 'supabase', fake)
+
+    assert scan_reaper.reap_stale_scans() == 0
+
+
+@pytest.mark.parametrize("value,expected", [("15", 15), ("0", 1), ("junk", 30)])
+def test_stale_window_from_env(monkeypatch, value, expected):
+    monkeypatch.setenv('SCAN_STALE_MINUTES', value)
+    assert scan_reaper.stale_after_minutes() == expected
