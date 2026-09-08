@@ -118,4 +118,10 @@ def create_app(config_class=Config):
     app.cli.add_command(seed_db_command)
     app.cli.add_command(index_research_artifacts_command)
 
+    # Background scan worker: drains Redis jobs left by a previous deploy and
+    # fails scans orphaned in queued/running. Off in tests; SCAN_WORKER_AUTOSTART=false disables it.
+    if not app.config.get('TESTING') and os.getenv('SCAN_WORKER_AUTOSTART', 'true').lower() == 'true':
+        from .services.scan_queue import start_worker
+        start_worker(app)
+
     return app
