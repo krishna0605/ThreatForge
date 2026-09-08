@@ -17,7 +17,10 @@ class Config:
 
     # Rate Limiting
     RATELIMIT_DEFAULT = '100/minute'
-    RATELIMIT_STORAGE_URI = 'memory://'
+    # Share counters across gunicorn workers when Redis is available; fall back
+    # to per-process memory if Redis is unset or goes away at runtime.
+    RATELIMIT_STORAGE_URI = os.environ.get('RATELIMIT_STORAGE_URI') or os.environ.get('REDIS_URL') or 'memory://'
+    RATELIMIT_IN_MEMORY_FALLBACK_ENABLED = True
     SLOW_REQUEST_MS = int(os.environ.get('SLOW_REQUEST_MS', '500'))
     TOKEN_REVOCATION_NEGATIVE_TTL = int(os.environ.get('TOKEN_REVOCATION_NEGATIVE_TTL', '60'))
 
@@ -64,6 +67,7 @@ class TestingConfig(Config):
     SUPABASE_URL = 'http://localhost:54321'
     SUPABASE_KEY = 'test-anon-key'
     RATELIMIT_ENABLED = False
+    RATELIMIT_STORAGE_URI = 'memory://'
     ML_SERVICE_URL = 'http://localhost:7860'
     MAX_CONTENT_LENGTH = 1 * 1024 * 1024  # 1MB for tests
 
