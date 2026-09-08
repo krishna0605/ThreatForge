@@ -34,22 +34,27 @@ const localStorageMock = (() => {
     clear: jest.fn(() => { store = {}; }),
   };
 })();
-Object.defineProperty(window, 'localStorage', { value: localStorageMock });
+// Browser-only mocks: skipped for server code tested with @jest-environment node.
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'localStorage', { value: localStorageMock });
+}
 
 // Mock fetch globally
 global.fetch = jest.fn();
 
 // Mock window.location
-Object.defineProperty(window, 'location', {
-  value: {
-    href: '',
-    assign: jest.fn(),
-    replace: jest.fn(),
-    reload: jest.fn(),
-    origin: 'http://localhost',
-    pathname: '/',
-  },
-});
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'location', {
+    value: {
+      href: '',
+      assign: jest.fn(),
+      replace: jest.fn(),
+      reload: jest.fn(),
+      origin: 'http://localhost',
+      pathname: '/',
+    },
+  });
+}
 
 // Enable manual mock for framer-motion
 jest.mock('framer-motion');
