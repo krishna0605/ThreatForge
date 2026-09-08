@@ -103,3 +103,29 @@ class TestHealthEndpoint:
         mock_ml_health.assert_not_called()
         mock_supabase_get.assert_not_called()
 
+
+class TestRateLimitStorage:
+    def _reload_config(self, monkeypatch, **env):
+        import importlib
+        from app import config
+        for key in ('RATELIMIT_STORAGE_URI', 'REDIS_URL'):
+            monkeypatch.delenv(key, raising=False)
+        for key, value in env.items():
+            monkeypatch.setenv(key, value)
+        return importlib.reload(config)
+
+    def test_uses_redis_when_configured(self, monkeypatch):
+        config = self._reload_config(monkeypatch, REDIS_URL='redis://cache:6379/0')
+        assert config.Config.RATELIMIT_STORAGE_URI == 'redis://cache:6379/0'
+        assert config.Config.RATELIMIT_IN_MEMORY_FALLBACK_ENABLED is True
+
+    def test_explicit_storage_uri_wins(self, monkeypatch):
+        config = self._reload_config(
+            monkeypatch, REDIS_URL='redis://cache:6379/0', RATELIMIT_STORAGE_URI='redis://limits:6379/1'
+        )
+        assert config.Config.RATELIMIT_STORAGE_URI == 'redis://limits:6379/1'
+
+    def test_memory_without_redis(self, monkeypatch):
+        config = self._reload_config(monkeypatch)
+        assert config.Config.RATELIMIT_STORAGE_URI == 'memory://'
+        assert config.TestingConfig.RATELIMIT_STORAGE_URI == 'memory://'
