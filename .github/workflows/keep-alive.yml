@@ -1,0 +1,62 @@
+name: Keep Services Awake
+
+# Free tiers sleep when idle: Supabase pauses a project after ~7 days without
+# activity, Render spins the backend down, and the Hugging Face Space sleeps.
+# Every 3 days this wakes the backend through its readiness check, which also
+# queries Supabase, and pings the ML Space. A failed run means something is
+# down, and GitHub emails the repository owner.
+#
+# Note: GitHub disables scheduled workflows after 60 days without commits to
+# the repository; re-enable it from the Actions tab if that happens.
+
+on:
+  schedule:
+    - cron: '17 3 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Wake backend, database and ML service
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wake backend and Supabase (readiness check)
+        env:
+          BACKEND_URL: ${{ secrets.RENDER_PRODUCTION_URL }}
+        run: |
+          test -n "$BACKEND_URL" || { echo "RENDER_PRODUCTION_URL secret is not set"; exit 1; }
+          # Render cold starts take 30-60s; retry for up to ~4 minutes.
+          for attempt in $(seq 1 8); do
+            if curl --fail --silent --show-error --max-time 30 "$BACKEND_URL/api/health/ready"; then
+              echo
+              echo "Backend ready on attempt $attempt"
+              exit 0
+            fi
+            echo "Attempt $attempt: not ready yet"
+            sleep 20
+          done
+          echo "Backend did not become ready"
+          exit 1
+
+      - name: Ping ML service
+        env:
+          HF_URL: ${{ secrets.HF_PRODUCTION_URL }}
+        run: |
+          test -n "$HF_URL" || { echo "HF_PRODUCTION_URL secret is not set"; exit 1; }
+          for attempt in $(seq 1 6); do
+            if curl --fail --silent --show-error --max-time 30 "$HF_URL/health" > /dev/null; then
+              echo "ML service healthy on attempt $attempt"
+              exit 0
+            fi
+            echo "Attempt $attempt: ML service not healthy yet"
+            sleep 20
+          done
+          echo "ML service did not respond"
+          exit 1
