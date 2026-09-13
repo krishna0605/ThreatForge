@@ -5,9 +5,13 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
+
+
+SCAN_TIMEOUT_SECONDS = 180
 
 
 def request_json(
@@ -86,8 +90,20 @@ def run(base_url: str, email: str, password: str, include_scan: bool) -> None:
         content_type=content_type,
     )
     scan_id = scan.get('scan_id')
-    if status != 201 or not scan_id or scan.get('status') != 'completed':
-        raise RuntimeError('Synthetic scan smoke check failed')
+    # Uploads are queued (202) and scanned by the background worker; poll
+    # until the scan finishes. Render cold starts can add a minute.
+    if status not in (201, 202) or not scan_id:
+        raise RuntimeError('Synthetic scan upload failed')
+    final_status = scan.get('status')
+    deadline = time.monotonic() + SCAN_TIMEOUT_SECONDS
+    while final_status not in ('completed', 'failed') and time.monotonic() < deadline:
+        time.sleep(5)
+        status, detail = request_json('GET', f'{api_root}/scans/{scan_id}', token=token)
+        if status == 200:
+            final_status = detail.get('status')
+    if final_status != 'completed':
+        request_json('DELETE', f'{api_root}/scans/{scan_id}', token=token)
+        raise RuntimeError(f'Synthetic scan did not complete (last status: {final_status})')
 
     cleanup_status, _ = request_json(
         'DELETE',
