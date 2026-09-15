@@ -1,5 +1,5 @@
 import os
-from supabase import create_client, Client
+from supabase import Client, ClientOptions, create_client
 
 url: str = os.environ.get("SUPABASE_URL", "")
 key: str = os.environ.get("SUPABASE_SERVICE_KEY", "")
@@ -9,3 +9,14 @@ key: str = os.environ.get("SUPABASE_SERVICE_KEY", "")
 # we should rely on RLS and potentially pass user tokens if we were using
 # Supabase Auth on frontend fully. For now, backend acts as trusted admin.
 supabase: Client = create_client(url, key)
+
+
+def user_auth():
+    """Auth calls that sign a person in, on a client of their own.
+
+    Signing in replaces the client's credentials with that person's token. On
+    the shared client above, every later query from every account would then run
+    as whoever signed in last.
+    """
+    options = ClientOptions(auto_refresh_token=False, persist_session=False)
+    return create_client(url, key, options=options).auth
