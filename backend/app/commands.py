@@ -4,7 +4,7 @@ import click
 from datetime import datetime, timezone, timedelta
 from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
-from .supabase_client import supabase
+from .supabase_client import supabase, user_auth
 
 
 @click.command('seed-db')
@@ -34,7 +34,7 @@ def seed_db_command():
 
         try:
             print(f"   Attempting to create Auth user: {email}")
-            auth_res = supabase.auth.sign_up({
+            auth_res = user_auth().sign_up({
                 "email": email,
                 "password": "password123",
                 "options": {
