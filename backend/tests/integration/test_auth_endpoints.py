@@ -93,9 +93,10 @@ class TestLogin:
         response = client.post('/api/auth/login', json={})
         assert response.status_code == 400
 
+    @patch('app.api.auth.user_auth')
     @patch('app.api.auth.supabase')
-    def test_login_wrong_password(self, mock_sb, client):
-        mock_sb.auth.sign_in_with_password.side_effect = Exception("Invalid login credentials")
+    def test_login_wrong_password(self, mock_sb, mock_user_auth, client):
+        mock_user_auth.return_value.sign_in_with_password.side_effect = Exception("Invalid login credentials")
         response = client.post('/api/auth/login', json={
             'email': 'test@example.com',
             'password': 'wrongpass123',
@@ -131,6 +132,7 @@ class TestLogout:
         assert response.status_code == 200
         data = response.get_json()
         assert data['status'] == 'success'
+        mock_sb.auth.sign_out.assert_not_called()
 
 
 class TestRefresh:
