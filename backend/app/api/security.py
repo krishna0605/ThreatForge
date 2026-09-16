@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import logging
 
+from ..services.auth_service import token_session
 from ..supabase_client import supabase, user_auth
 from ..extensions import limiter
 from ..utils.auth import get_current_user_id
@@ -197,7 +198,7 @@ def mfa_disable():
 def get_sessions():
     """List active sessions for the authenticated user."""
     user_id = get_current_user_id()
-    current_jti = get_jwt().get('jti', '')
+    current_jti = token_session(get_jwt())
 
     try:
         response = supabase.table('user_sessions') \
@@ -232,7 +233,7 @@ def get_sessions():
 def revoke_session(session_id):
     """Revoke a specific session."""
     user_id = get_current_user_id()
-    current_jti = get_jwt().get('jti', '')
+    current_jti = token_session(get_jwt())
 
     try:
         # Fetch the session
