@@ -167,6 +167,54 @@ def signup():
         return error_response('Internal server error', 500)
 
 
+def record_sign_in(user_id, session, action, device, ip_address):
+    """Save the session and the activity entry for a sign-in."""
+    records = {
+        'user_sessions': {
+            'user_id': user_id,
+            'token_jti': session,
+            'browser': device['browser'],
+            'os': device['os'],
+            'ip_address': ip_address,
+        },
+        'activity_logs': {'user_id': user_id, 'action': action, 'ip_address': ip_address},
+    }
+    for table, record in records.items():
+        try:
+            supabase.table(table).insert(record).execute()
+        except Exception as e:
+            logger.error("Could not save %s for sign-in: %s", table, e)
+
+
+def start_session(user, action):
+    """Issue tokens for a completed sign-in and record it."""
+    session = str(uuid.uuid4())
+    identity = str(user.id)
+    claims = {'sid': session}
+
+    # Recording needs two database round trips; the person should not wait for it.
+    threading.Thread(target=record_sign_in, daemon=True, args=(
+        identity,
+        session,
+        action,
+        parse_user_agent(request.headers.get('User-Agent', '')),
+        request.remote_addr,
+    )).start()
+
+    return {
+        'user': {
+            'id': user.id,
+            'email': user.email,
+            'display_name': user.display_name,
+            'role': user.role,
+            'avatar_url': user.avatar_url,
+            'mfa_enabled': user.mfa_enabled,
+        },
+        'access_token': create_access_token(identity=identity, additional_claims=claims),
+        'refresh_token': create_refresh_token(identity=identity, additional_claims=claims),
+    }
+
+
 @api_bp.route('/auth/login', methods=['POST'])
 @limiter.limit("10/minute")
 @validate_json(LoginSchema)
