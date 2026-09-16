@@ -562,33 +562,7 @@ def google_auth():
                 'temp_token': temp_token
             }, message='MFA verification required')
 
-        # Generate Backend Tokens
-        access_token = create_access_token(identity=str(user.id))
-        refresh_token = create_refresh_token(identity=str(user.id))
-
-        # Session & Activity Log
-        try:
-            # Basic session tracking
-            supabase.table('activity_logs').insert({
-                'user_id': str(user.id),
-                'action': 'login_google',
-                'ip_address': request.remote_addr
-            }).execute()
-        except Exception:
-            pass
-
-        return success_response({
-            'user': {
-                'id': user.id,
-                'email': user.email,
-                'display_name': user.display_name,
-                'role': user.role,
-                'avatar_url': user.avatar_url,
-                'mfa_enabled': user.mfa_enabled,
-            },
-            'access_token': access_token,
-            'refresh_token': refresh_token,
-        })
+        return success_response(start_session(user, 'login_google'))
 
     except Exception as e:
         logger.error("Google Auth Error: %s", e)
