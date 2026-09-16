@@ -1,0 +1,41 @@
+import Link from 'next/link';
+import { Wordmark } from './Logo';
+
+export const USER_GUIDE =
+  'https://threatforge.notion.site/user_guide-307c54ff4fff807485b9e2b5f522cfaa?source=copy_link';
+
+const LINKS = [
+  { href: '/vision', label: 'Vision' },
+  { href: '/about', label: 'About us' },
+  { href: '/documentation', label: 'Documentation' },
+  { href: '/documentation/api', label: 'API reference' },
+];
+
+export default function SiteFooter() {
+  return (
+    <footer className="border-t border-line">
+      <div className="wrap flex flex-col gap-6 py-10 text-[0.9375rem] md:flex-row md:items-center">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link href="/" aria-label="ThreatForge home">
+            <Wordmark small />
+          </Link>
+          <span className="text-mute">© 2026 Krishna Kapoor</span>
+        </div>
+        <ul className="flex flex-wrap gap-x-7 gap-y-3 md:ml-auto">
+          {LINKS.map(({ href, label }) => (
+            <li key={href}>
+              <Link href={href} className="hover:text-accent">
+                {label}
+              </Link>
+            </li>
+          ))}
+          <li>
+            <a href={USER_GUIDE} target="_blank" rel="noopener" className="hover:text-accent">
+              User guide
+            </a>
+          </li>
+        </ul>
+      </div>
+    </footer>
+  );
+}
