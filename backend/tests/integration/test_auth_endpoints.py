@@ -9,8 +9,9 @@ class TestSignup:
 
     @patch('app.api.auth.get_user_by_id')
     @patch('app.api.auth.get_user_by_email')
+    @patch('app.api.auth.user_auth')
     @patch('app.api.auth.supabase')
-    def test_signup_success(self, mock_sb, mock_get_email, mock_get_id, client):
+    def test_signup_success(self, mock_sb, mock_user_auth, mock_get_email, mock_get_id, client):
         # get_user_by_email returns None (user doesn't exist yet)
         mock_get_email.return_value = None
 
@@ -19,7 +20,7 @@ class TestSignup:
         mock_auth.sign_up.return_value = MagicMock(
             user=MagicMock(id=TEST_USER_ID, email=TEST_USER_EMAIL)
         )
-        mock_sb.auth = mock_auth
+        mock_user_auth.return_value = mock_auth
 
         # .update() and .insert() calls succeed
         mock_sb.table.return_value.update.return_value.eq.return_value.execute.return_value = MagicMock()
