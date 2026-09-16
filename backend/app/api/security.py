@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 import logging
 
-from ..supabase_client import supabase
+from ..supabase_client import supabase, user_auth
 from ..extensions import limiter
 from ..utils.auth import get_current_user_id
 from ..utils.crypto import decrypt_data
@@ -118,7 +118,7 @@ def change_password():
         email = profile.data[0]['email']
 
         try:
-            supabase.auth.sign_in_with_password({
+            user_auth().sign_in_with_password({
                 "email": email,
                 "password": current_password
             })
