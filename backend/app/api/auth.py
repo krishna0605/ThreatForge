@@ -5,20 +5,24 @@ import os
 from flask import g, jsonify, request
 from flask_jwt_extended import (
     create_access_token, create_refresh_token,
-    jwt_required, get_jwt_identity, get_jwt, decode_token
+    jwt_required, get_jwt_identity, get_jwt
 )
 from werkzeug.security import generate_password_hash
 import pyotp
 import requests
 import uuid
 import logging
+import threading
 from datetime import timedelta
+
+from supabase import AuthApiError
 
 from . import api_bp
 from ..extensions import limiter
 from ..supabase_client import supabase, user_auth
 from ..models.user import UserModel
 from .security import parse_user_agent
+from ..services.auth_service import revoke_token, token_session
 from ..utils.responses import success_response, error_response
 from ..utils.auth import get_current_user_id
 from ..utils.crypto import (
@@ -36,6 +40,7 @@ MFA_LOGIN_TOKEN_TTL = timedelta(minutes=5)
 MFA_UNAVAILABLE_MESSAGE = (
     'MFA verification is temporarily unavailable. Retry shortly or contact support.'
 )
+SIGN_IN_UNAVAILABLE_MESSAGE = 'Sign-in is temporarily unavailable. Please try again shortly.'
 
 
 def create_mfa_login_token(user_id: str) -> str:
@@ -154,27 +159,8 @@ def signup():
         # Fetch fresh profile
         user = get_user_by_id(user_id)
 
-        # Generate tokens
-        access_token = create_access_token(identity=str(user_id))
-        refresh_token = create_refresh_token(identity=str(user_id))
-
-        # Log activity
-        supabase.table('activity_logs').insert({
-            'user_id': str(user_id),
-            'action': 'signup',
-            'ip_address': request.remote_addr
-        }).execute()
-
-        return success_response({
-            'user': {
-                'id': user.id,
-                'email': user.email,
-                'display_name': user.display_name,
-                'role': user.role,
-            },
-            'access_token': access_token,
-            'refresh_token': refresh_token,
-        }, message='Account created successfully', status_code=201)
+        return success_response(
+            start_session(user, 'signup'), message='Account created successfully', status_code=201)
 
     except Exception as e:
         logger.error("Signup error: %s", e)
