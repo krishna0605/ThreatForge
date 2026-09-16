@@ -178,6 +178,47 @@ class TestRefresh:
         assert response.status_code == 401
 
 
+class TestSessionLifetime:
+    """Both tokens of a sign-in belong to one session and end with it."""
+
+    @staticmethod
+    def sign_in(app):
+        from app.api.auth import start_session
+        user = MagicMock(id=TEST_USER_ID, email=TEST_USER_EMAIL, display_name='A', role='analyst',
+                         avatar_url=None, mfa_enabled=False)
+        with app.test_request_context(), patch('app.api.auth.record_sign_in') as record:
+            tokens = start_session(user, 'login_google')
+        return tokens, record
+
+    @staticmethod
+    def bearer(token):
+        return {'Authorization': f'Bearer {token}'}
+
+    def test_every_sign_in_is_recorded_under_its_session(self, app):
+        from flask_jwt_extended import decode_token
+        tokens, record = self.sign_in(app)
+        with app.app_context():
+            session = decode_token(tokens['access_token'])['sid']
+            assert decode_token(tokens['refresh_token'])['sid'] == session
+        assert record.call_args.args[:3] == (TEST_USER_ID, session, 'login_google')
+
+    def test_refreshed_token_stays_in_the_session(self, app, client):
+        from flask_jwt_extended import decode_token
+        tokens, _ = self.sign_in(app)
+        response = client.post('/api/auth/refresh', headers=self.bearer(tokens['refresh_token']))
+        renewed = response.get_json()['data']['access_token']
+        with app.app_context():
+            assert decode_token(renewed)['sid'] == decode_token(tokens['access_token'])['sid']
+
+    @patch('app.api.auth.supabase')
+    def test_logout_ends_the_refresh_token_too(self, mock_sb, app, client):
+        tokens, _ = self.sign_in(app)
+        assert client.post('/api/auth/logout', headers=self.bearer(tokens['access_token'])).status_code == 200
+        mock_sb.table.return_value.update.assert_called_once_with({'is_revoked': True})
+        for token, path in ((tokens['refresh_token'], '/api/auth/refresh'), (tokens['access_token'], '/api/auth/logout')):
+            assert client.post(path, headers=self.bearer(token)).status_code == 401
+
+
 class TestLoginMFA:
     """Tests for POST /api/auth/login with MFA enabled."""
 
