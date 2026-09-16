@@ -67,12 +67,13 @@ class TestSignup:
 class TestLogin:
     """Tests for POST /api/auth/login"""
 
+    @patch('app.api.auth.user_auth')
     @patch('app.api.auth.supabase')
-    def test_login_success(self, mock_sb, client):
+    def test_login_success(self, mock_sb, mock_user_auth, client):
         mock_auth = MagicMock()
         mock_user = MagicMock(id=TEST_USER_ID, email=TEST_USER_EMAIL)
         mock_auth.sign_in_with_password.return_value = MagicMock(user=mock_user)
-        mock_sb.auth = mock_auth
+        mock_user_auth.return_value = mock_auth
         user_data = TEST_USER.copy()
         user_data['mfa_enabled'] = False
         mock_sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
@@ -88,6 +89,8 @@ class TestLogin:
         assert data['status'] == 'success'
         assert 'access_token' in data['data']
         assert 'user' in data['data']
+        # Signing in on the shared client would change who its queries run as.
+        mock_sb.auth.sign_in_with_password.assert_not_called()
 
     def test_login_missing_fields(self, client):
         response = client.post('/api/auth/login', json={})
