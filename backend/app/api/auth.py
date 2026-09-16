@@ -240,12 +240,14 @@ def login():
             # Fallback (shouldn't happen if auth succeeds)
             return error_response('Invalid email or password', 401)
 
-    except Exception:
-        # If Supabase Auth fails (e.g. wrong password), it raises exception.
-        # We could implement fallback to check 'password_hash' in profiles table
-        # for migrated users who passworeds aren't in Supabase Auth yet.
-        # For this new setup, we assume new users.
-        return error_response('Invalid email or password', 401)
+    except AuthApiError as e:
+        if e.status < 500:
+            return error_response('Invalid email or password', 401)
+        logger.error("Sign-in service error: %s", e)
+        return error_response(SIGN_IN_UNAVAILABLE_MESSAGE, 503)
+    except Exception as e:
+        logger.error("Sign-in failed: %s", e)
+        return error_response(SIGN_IN_UNAVAILABLE_MESSAGE, 503)
 
     if not user:
         return error_response('User profile not found', 404)
@@ -259,44 +261,7 @@ def login():
             'temp_token': temp_token,
         }, message='MFA verification required')
 
-    # Generate tokens (Flask-JWT-Extended)
-    access_token = create_access_token(identity=str(user.id))
-    refresh_token = create_refresh_token(identity=str(user.id))
-
-    # Create session record with device info
-    try:
-        token_data = decode_token(access_token)
-        jti = token_data.get('jti', str(uuid.uuid4()))
-        ua_info = parse_user_agent(request.headers.get('User-Agent', ''))
-        supabase.table('user_sessions').insert({
-            'user_id': str(user.id),
-            'token_jti': jti,
-            'browser': ua_info['browser'],
-            'os': ua_info['os'],
-            'ip_address': request.remote_addr,
-        }).execute()
-    except Exception as e:
-        logger.error("Session tracking error: %s", e)
-
-    # Log activity
-    supabase.table('activity_logs').insert({
-        'user_id': str(user.id),
-        'action': 'login',
-        'ip_address': request.remote_addr
-    }).execute()
-
-    return success_response({
-        'user': {
-            'id': user.id,
-            'email': user.email,
-            'display_name': user.display_name,
-            'role': user.role,
-            'avatar_url': user.avatar_url,
-            'mfa_enabled': user.mfa_enabled,
-        },
-        'access_token': access_token,
-        'refresh_token': refresh_token,
-    })
+    return success_response(start_session(user, 'login'))
 
 
 @api_bp.route('/auth/me', methods=['GET'])
