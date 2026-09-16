@@ -331,11 +331,11 @@ def logout():
         'ip_address': request.remote_addr
     }).execute()
 
-    # Revoke access token
-    jti = get_jwt().get('jti')
-    if jti:
-        from ..services.auth_service import revoke_token
-        revoke_token(jti)
+    # End the whole session, so its refresh token stops working too.
+    session = token_session(get_jwt())
+    if session:
+        revoke_token(session)
+        supabase.table('user_sessions').update({'is_revoked': True}).eq('token_jti', session).execute()
 
     return success_response(message='Logged out successfully')
 
@@ -345,7 +345,8 @@ def logout():
 def refresh():
     """Refresh JWT token."""
     identity = get_jwt_identity()
-    access_token = create_access_token(identity=identity)
+    claims = {'sid': token_session(get_jwt())}
+    access_token = create_access_token(identity=identity, additional_claims=claims)
     return success_response({'access_token': access_token})
 
 
@@ -506,32 +507,7 @@ def mfa_verify_login():
         if not valid_recovery:
             return error_response('Invalid TOTP or recovery code', 401)
 
-    # Convert temp session to full session
-    access_token = create_access_token(identity=str(user.id))
-    refresh_token = create_refresh_token(identity=str(user.id))
-
-    # Log login success
-    try:
-        supabase.table('activity_logs').insert({
-            'user_id': str(user.id),
-            'action': 'login_mfa',
-            'ip_address': request.remote_addr
-        }).execute()
-    except Exception:
-        pass
-
-    return success_response({
-        'user': {
-            'id': user.id,
-            'email': user.email,
-            'display_name': user.display_name,
-            'role': user.role,
-            'avatar_url': user.avatar_url,
-            'mfa_enabled': user.mfa_enabled,
-        },
-        'access_token': access_token,
-        'refresh_token': refresh_token,
-    })
+    return success_response(start_session(user, 'login_mfa'))
 
 
 @api_bp.route('/auth/google', methods=['POST'])
