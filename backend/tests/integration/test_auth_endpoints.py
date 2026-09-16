@@ -1,6 +1,7 @@
 """Integration Tests — Auth API Endpoints"""
 import pytest
 from unittest.mock import MagicMock, patch
+from supabase import AuthApiError
 from tests.conftest import TEST_USER, TEST_USER_ID, TEST_USER_EMAIL
 
 
@@ -32,6 +33,8 @@ class TestSignup:
         mock_user.email = TEST_USER_EMAIL
         mock_user.display_name = 'New User'
         mock_user.role = 'analyst'
+        mock_user.avatar_url = None
+        mock_user.mfa_enabled = False
         mock_get_id.return_value = mock_user
 
         response = client.post('/api/auth/signup', json={
