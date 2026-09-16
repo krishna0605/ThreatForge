@@ -116,7 +116,20 @@ class TestLogin:
             'email': 'test@example.com',
             'password': 'wrongpass123',
         })
-        assert response.status_code in (401, 500)
+        assert response.status_code == 401
+
+    @pytest.mark.parametrize('error', [
+        ConnectionError('no route'),
+        AuthApiError('Internal error', 500, None),
+    ])
+    @patch('app.api.auth.user_auth')
+    def test_login_outage_is_not_a_wrong_password(self, mock_user_auth, error, client):
+        mock_user_auth.return_value.sign_in_with_password.side_effect = error
+        response = client.post('/api/auth/login', json={
+            'email': 'test@example.com',
+            'password': 'SecurePass123!',
+        })
+        assert response.status_code == 503
 
 
 class TestGetMe:
