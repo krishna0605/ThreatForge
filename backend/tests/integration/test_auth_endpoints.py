@@ -99,10 +99,19 @@ class TestLogin:
         response = client.post('/api/auth/login', json={})
         assert response.status_code == 400
 
+    @patch('app.api.auth.supabase')
+    def test_sign_in_record_saves_session_and_activity(self, mock_sb):
+        from app.api.auth import record_sign_in
+        # A failed first insert must not lose the second one.
+        mock_sb.table.return_value.insert.return_value.execute.side_effect = [Exception('down'), MagicMock()]
+        record_sign_in(TEST_USER_ID, 'session-id', 'login', {'browser': 'Firefox', 'os': 'Linux'}, '203.0.113.5')
+        assert [call.args[0] for call in mock_sb.table.call_args_list] == ['user_sessions', 'activity_logs']
+
     @patch('app.api.auth.user_auth')
     @patch('app.api.auth.supabase')
     def test_login_wrong_password(self, mock_sb, mock_user_auth, client):
-        mock_user_auth.return_value.sign_in_with_password.side_effect = Exception("Invalid login credentials")
+        mock_user_auth.return_value.sign_in_with_password.side_effect = AuthApiError(
+            'Invalid login credentials', 400, 'invalid_credentials')
         response = client.post('/api/auth/login', json={
             'email': 'test@example.com',
             'password': 'wrongpass123',
