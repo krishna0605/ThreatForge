@@ -15,6 +15,14 @@ NEGATIVE_CACHE_TTL = int(os.getenv('TOKEN_REVOCATION_NEGATIVE_TTL', '60'))
 _valid_token_cache: dict[str, float] = {}
 
 
+def token_session(claims: dict) -> str:
+    """The sign-in a token belongs to, shared by its access and refresh tokens.
+
+    Tokens issued before the claim existed only carry their own id.
+    """
+    return claims.get('sid') or claims.get('jti', '')
+
+
 def revoke_token(jti: str, expires_in: int = None):
     """
     Revoke a JWT by adding its JTI to the blocklist (Redis).
