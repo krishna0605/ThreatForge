@@ -73,9 +73,8 @@ def create_app(config_class=Config):
     # JWT blocklist check for revoked sessions
     @jwt.token_in_blocklist_loader
     def check_if_token_revoked(jwt_header, jwt_payload):
-        jti = jwt_payload.get('jti', '')
-        from .services.auth_service import is_token_revoked
-        return is_token_revoked(jti)
+        from .services.auth_service import is_token_revoked, token_session
+        return is_token_revoked(token_session(jwt_payload))
 
     @jwt.token_verification_loader
     def verify_token_purpose(jwt_header, jwt_payload):
