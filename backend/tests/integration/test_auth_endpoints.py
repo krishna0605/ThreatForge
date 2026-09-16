@@ -186,13 +186,14 @@ class TestLoginMFA:
         assert claims['purpose'] == 'mfa_login'
         assert claims['exp'] - claims['iat'] == 300
 
+    @patch('app.api.auth.user_auth')
     @patch('app.api.auth.supabase')
-    def test_login_no_mfa_returns_tokens(self, mock_sb, client):
+    def test_login_no_mfa_returns_tokens(self, mock_sb, mock_user_auth, client):
         """When user has MFA disabled, login should return full tokens directly."""
         mock_auth = MagicMock()
         mock_user = MagicMock(id=TEST_USER_ID, email=TEST_USER_EMAIL)
         mock_auth.sign_in_with_password.return_value = MagicMock(user=mock_user)
-        mock_sb.auth = mock_auth
+        mock_user_auth.return_value = mock_auth
         
         user_data = TEST_USER.copy()
         user_data['mfa_enabled'] = False
