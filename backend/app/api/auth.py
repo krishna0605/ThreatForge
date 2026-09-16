@@ -16,7 +16,7 @@ from datetime import timedelta
 
 from . import api_bp
 from ..extensions import limiter
-from ..supabase_client import supabase
+from ..supabase_client import supabase, user_auth
 from ..models.user import UserModel
 from .security import parse_user_agent
 from ..utils.responses import success_response, error_response
@@ -118,7 +118,7 @@ def signup():
 
     try:
         # Create Auth User to satisfy FK
-        auth_response = supabase.auth.sign_up({
+        auth_response = user_auth().sign_up({
             "email": email,
             "password": password,
             "options": {
@@ -194,7 +194,7 @@ def login():
 
     try:
         # 1. Try Supabase Auth Sign In
-        auth_response = supabase.auth.sign_in_with_password({
+        auth_response = user_auth().sign_in_with_password({
             "email": email,
             "password": password
         })
@@ -291,8 +291,6 @@ def get_me():
 def logout():
     """Invalidate current session."""
     user_id = get_current_user_id()
-    supabase.auth.sign_out()  # Sign out from Supabase too
-
     supabase.table('activity_logs').insert({
         'user_id': user_id,
         'action': 'logout',
