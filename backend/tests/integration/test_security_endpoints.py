@@ -27,6 +27,21 @@ class TestChangePassword:
         }, headers=auth_headers)
         assert response.status_code == 400
 
+    @patch('app.api.security.user_auth')
+    @patch('app.api.security.supabase')
+    def test_change_password_checks_current_password_apart(self, mock_sb, mock_user_auth, client, auth_headers):
+        mock_sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
+            MagicMock(data=[{'email': 'test@example.com'}])
+        response = client.put('/api/auth/change-password', json={
+            'current_password': 'OldPass123!',
+            'new_password': 'NewPass123!',
+            'confirm_password': 'NewPass123!',
+        }, headers=auth_headers)
+        assert response.status_code == 200
+        mock_user_auth.return_value.sign_in_with_password.assert_called_once()
+        mock_sb.auth.sign_in_with_password.assert_not_called()
+        mock_sb.auth.admin.update_user_by_id.assert_called_once()
+
 
 class TestSessions:
     """Tests for /api/security/sessions"""
