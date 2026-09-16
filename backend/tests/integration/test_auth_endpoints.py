@@ -153,13 +153,14 @@ class TestRefresh:
 class TestLoginMFA:
     """Tests for POST /api/auth/login with MFA enabled."""
 
+    @patch('app.api.auth.user_auth')
     @patch('app.api.auth.supabase')
-    def test_login_mfa_required_returns_temp_token(self, mock_sb, client, app):
+    def test_login_mfa_required_returns_temp_token(self, mock_sb, mock_user_auth, client, app):
         """When user has MFA enabled, login should return mfa_required + temp_token."""
         mock_auth = MagicMock()
         mock_user = MagicMock(id=TEST_USER_ID, email=TEST_USER_EMAIL)
         mock_auth.sign_in_with_password.return_value = MagicMock(user=mock_user)
-        mock_sb.auth = mock_auth
+        mock_user_auth.return_value = mock_auth
         
         mfa_user = TEST_USER.copy()
         mfa_user['mfa_enabled'] = True
