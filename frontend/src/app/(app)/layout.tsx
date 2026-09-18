@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import 'bootstrap/dist/css/bootstrap.min.css';
-import "./globals.css";
+import "../globals.css";
 import { AuthProvider } from "@/lib/AuthContext";
 import ThemeProvider from "@/components/ThemeProvider";
 import QueryProvider from "@/components/QueryProvider";
