@@ -1,114 +1,90 @@
-import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
-import LoginPage from '@/app/(auth)/login/page';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import LoginForm from '@/components/site/account/LoginForm';
 
-// Mock mocks
-const mockLogin = jest.fn();
-const mockVerifyMFA = jest.fn();
-const mockPush = jest.fn();
-const mockPrefetch = jest.fn();
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
-jest.mock('@/lib/AuthContext', () => ({
-  useAuth: () => ({
-    login: mockLogin,
-    verifyMFA: mockVerifyMFA,
-    isLoading: false,
-  }),
-}));
+const user = { id: 'u1', email: 'a@example.com', display_name: 'A', role: 'analyst' };
+const tokens = { user, access_token: 'access', refresh_token: 'refresh' };
+const reply = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body });
+const fetchMock = jest.fn();
 
-jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush, prefetch: mockPrefetch }),
-  usePathname: () => '/login',
-}));
+/** The first call wakes the server; replies here are for the ones after it. */
+const answer = (...replies: ReturnType<typeof reply>[]) => {
+  fetchMock.mockResolvedValueOnce(reply(200, {}));
+  replies.forEach((value) => fetchMock.mockResolvedValueOnce(value));
+};
+const bodyOf = (call: number) => JSON.parse(fetchMock.mock.calls[call][1].body);
 
-jest.mock('@/components/ThemeToggle', () => {
-  const MockThemeToggle = () => <div data-testid="theme-toggle">ThemeToggle</div>;
-  MockThemeToggle.displayName = 'MockThemeToggle';
-  return MockThemeToggle;
+const fillPassword = async (password = 'secret123') => {
+  await userEvent.type(screen.getByLabelText('Email'), 'a@example.com');
+  await userEvent.type(screen.getByLabelText('Password'), password);
+  await userEvent.click(screen.getByRole('button', { name: 'Log in' }));
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  fetchMock.mockReset();
+  global.fetch = fetchMock as unknown as typeof fetch;
+  localStorage.clear();
+  sessionStorage.clear();
+  window.location.search = '';
 });
 
-describe('LoginPage', () => {
-  const renderWithQuery = (ui: React.ReactElement) => {
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
-  };
-
-  beforeEach(() => {
-    jest.clearAllMocks();
+describe('LoginForm', () => {
+  it('wakes the server as soon as the page opens', () => {
+    answer();
+    render(<LoginForm />);
+    expect(fetchMock.mock.calls[0][0]).toContain('/health/live');
   });
 
-  it('renders login form', () => {
-    renderWithQuery(<LoginPage />);
-    expect(screen.getByText(/THREAT/)).toBeInTheDocument(); // Logo text
-    expect(screen.getByLabelText(/Username \/ System ID/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Access Key/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Secure Login/i })).toBeInTheDocument();
+  it('opens the dashboard without waiting for its data', async () => {
+    answer(reply(200, { status: 'success', data: tokens }));
+    render(<LoginForm />);
+    await fillPassword();
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
+    expect(localStorage.getItem('access_token')).toBe('access');
+    expect(JSON.parse(localStorage.getItem('user')!)).toEqual(user);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('handles successful login', async () => {
-    const user = userEvent.setup();
-    mockLogin.mockResolvedValueOnce({ success: true });
-
-    renderWithQuery(<LoginPage />);
-
-    await user.type(screen.getByLabelText(/Username \/ System ID/i), 'test@test.com');
-    await user.type(screen.getByLabelText(/Access Key/i), 'password');
-    await user.click(screen.getByRole('button', { name: /Secure Login/i }));
-
-    await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith('test@test.com', 'password');
-      expect(mockPush).toHaveBeenCalledWith('/dashboard');
-    });
+  it('stays on the page and explains a wrong password', async () => {
+    answer(reply(401, { status: 'error', message: 'Invalid email or password' }));
+    render(<LoginForm />);
+    await fillPassword('wrong-one');
+    expect(await screen.findByText(/do not match/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Email')).toHaveValue('a@example.com');
+    expect(push).not.toHaveBeenCalled();
   });
 
-  it('handles login error', async () => {
-    const user = userEvent.setup();
-    mockLogin.mockResolvedValueOnce({ success: false, error: 'Invalid credentials' });
-
-    renderWithQuery(<LoginPage />);
-
-    await user.type(screen.getByLabelText(/Username \/ System ID/i), 'test@test.com');
-    await user.type(screen.getByLabelText(/Access Key/i), 'wrong');
-    await user.click(screen.getByRole('button', { name: /Secure Login/i }));
-
-    expect(await screen.findByText('Invalid credentials')).toBeInTheDocument();
-    expect(mockPush).not.toHaveBeenCalled();
+  it('explains when the server cannot be reached', async () => {
+    fetchMock.mockResolvedValueOnce(reply(200, {})).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<LoginForm />);
+    await fillPassword();
+    expect(await screen.findByText(/server did not answer/)).toBeInTheDocument();
   });
 
-  it('handles MFA challenge', async () => {
-    const user = userEvent.setup();
-    // First call returns mfa_required
-    mockLogin.mockResolvedValueOnce({ success: false, mfa_required: true });
-    // Verify call returns success
-    mockVerifyMFA.mockResolvedValueOnce({ success: true });
+  it('asks for a second factor and accepts a recovery code', async () => {
+    answer(
+      reply(200, { status: 'success', data: { mfa_required: true, temp_token: 'temp' } }),
+      reply(200, { status: 'success', data: tokens }),
+    );
+    render(<LoginForm />);
+    await fillPassword();
+    await userEvent.type(await screen.findByLabelText('Two-factor code'), 'a1b2c3d4e5f6');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm code' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
+    expect(bodyOf(2)).toEqual({ totp_code: 'a1b2c3d4e5f6' });
+    expect(fetchMock.mock.calls[2][1].headers.Authorization).toBe('Bearer temp');
+    expect(sessionStorage.getItem('mfa_temp_token')).toBeNull();
+  });
 
-    // Simulate token setting that would happen in a real login
-    sessionStorage.setItem('mfa_temp_token', 'temp-token-123');
-
-    renderWithQuery(<LoginPage />);
-
-    // Step 1: Enter creds
-    await user.type(screen.getByLabelText(/Username \/ System ID/i), 'test@test.com');
-    await user.type(screen.getByLabelText(/Access Key/i), 'password');
-    await user.click(screen.getByRole('button', { name: /Secure Login/i }));
-
-    // Step 2: Check for MFA input
-    expect(await screen.findByText(/Enter the 6-digit code/i)).toBeInTheDocument();
-    const totpInput = screen.getByPlaceholderText('000000');
-    expect(totpInput).toBeInTheDocument();
-
-    // Step 3: Enter TOTP
-    await user.type(totpInput, '123456');
-    await user.click(screen.getByRole('button', { name: /Verify Code/i }));
-
-    await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith('test@test.com', 'password');
-      expect(mockVerifyMFA).toHaveBeenCalledWith('temp-token-123', '123456');
-      expect(mockPush).toHaveBeenCalledWith('/dashboard');
-    });
+  it('continues a Google sign-in that needs a second factor', async () => {
+    answer();
+    sessionStorage.setItem('mfa_temp_token', 'temp');
+    window.location.search = '?mfa=google';
+    render(<LoginForm />);
+    expect(await screen.findByLabelText('Two-factor code')).toBeInTheDocument();
   });
 });
