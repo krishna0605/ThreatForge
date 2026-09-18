@@ -1,0 +1,131 @@
+/**
+ * Sign-in calls for the public pages.
+ *
+ * These pages load without the dashboard's code, so this file stays small and
+ * talks to the API directly. It stores the same values the dashboard reads.
+ */
+
+const API = process.env.NEXT_PUBLIC_API_URL || '/api/proxy';
+const endpoint = (path: string) => (API.startsWith('/') ? `${API}${path}` : `${API}/api${path}`);
+
+export type Outcome =
+  | { status: 'signed-in' }
+  | { status: 'code-needed' }
+  | { status: 'done'; message: string }
+  | { status: 'error'; message: string };
+
+const failed = (message: string): Outcome => ({ status: 'error', message });
+const OFFLINE = 'The server did not answer. Wait a moment, then try again.';
+
+interface Reply {
+  ok: boolean;
+  code: number;
+  message: string;
+  data: Record<string, unknown>;
+}
+
+async function send(path: string, body: unknown, token?: string): Promise<Reply> {
+  const response = await fetch(endpoint(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    body: JSON.stringify(body),
+  });
+  const json = await response.json().catch(() => ({}));
+  const details = Array.isArray(json.details) ? json.details.join(', ') : '';
+  return {
+    ok: response.ok,
+    code: response.status,
+    message: details || json.message || json.error || '',
+    data: json.data ?? {},
+  };
+}
+
+/** Turns a reply into something the form can show. */
+function settle({ ok, code, message, data }: Reply, refused: string): Outcome {
+  if (ok && data.access_token && data.user) {
+    localStorage.setItem('access_token', String(data.access_token));
+    localStorage.setItem('refresh_token', String(data.refresh_token ?? ''));
+    localStorage.setItem('user', JSON.stringify(data.user));
+    sessionStorage.removeItem('mfa_temp_token');
+    sessionStorage.removeItem('mfa_source');
+    return { status: 'signed-in' };
+  }
+  if (ok && data.mfa_required && data.temp_token) {
+    sessionStorage.setItem('mfa_temp_token', String(data.temp_token));
+    return { status: 'code-needed' };
+  }
+  if (ok) return { status: 'done', message };
+  if (code === 401) return failed(refused);
+  if (code === 429) return failed('Too many attempts. Wait a minute, then try again.');
+  if (code === 502 || code === 504 || (code === 503 && !message.startsWith('MFA'))) return failed(OFFLINE);
+  return failed(message || 'Something went wrong. Try again.');
+}
+
+async function attempt(call: () => Promise<Outcome>): Promise<Outcome> {
+  try {
+    return await call();
+  } catch {
+    return failed(OFFLINE);
+  }
+}
+
+export const logIn = (email: string, password: string) =>
+  attempt(async () =>
+    settle(await send('/auth/login', { email, password }), 'That email and password do not match. Check both and try again.'),
+  );
+
+export const signUp = (name: string, email: string, password: string) =>
+  attempt(async () => settle(await send('/auth/signup', { email, password, display_name: name }), 'The account was not created.'));
+
+export const hasPendingCode = () => !!sessionStorage.getItem('mfa_temp_token');
+
+export const confirmCode = (code: string) =>
+  attempt(async () => {
+    const token = sessionStorage.getItem('mfa_temp_token');
+    if (!token) return failed('This sign-in took too long. Go back and log in again.');
+    return settle(await send('/auth/mfa/verify-login', { totp_code: code }, token), 'That code is not right, or it has expired.');
+  });
+
+export const requestReset = (email: string) =>
+  attempt(async () => settle(await send('/auth/forgot-password', { email }), 'The email was not sent.'));
+
+/** The email link carries a short-lived token after the # in the address. */
+export function readResetToken() {
+  const values = new URLSearchParams(window.location.hash.slice(1));
+  return values.get('type') === 'recovery' ? values.get('access_token') : null;
+}
+
+export const saveNewPassword = (token: string, password: string) =>
+  attempt(async () => {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/user`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ password }),
+    });
+    if (response.ok) return { status: 'done', message: '' };
+    if (response.status === 401 || response.status === 403) return failed('This link has expired. Ask for a new one.');
+    const json = await response.json().catch(() => ({}));
+    return failed(json.msg || json.message || 'The password was not saved. Try again.');
+  });
+
+/** Google sign-in needs the Supabase library, so it loads on the first click. */
+export async function continueWithGoogle() {
+  const { supabase } = await import('./supabase');
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      queryParams: { access_type: 'offline', prompt: 'consent' },
+    },
+  });
+  if (error) throw error;
+}
+
+/** The free server sleeps when idle. Waking it early hides most of the wait. */
+export function wakeServer() {
+  fetch(endpoint('/health/live'), { cache: 'no-store' }).catch(() => {});
+}
