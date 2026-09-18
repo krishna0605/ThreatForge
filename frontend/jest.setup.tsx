@@ -52,6 +52,8 @@ if (typeof window !== 'undefined') {
       reload: jest.fn(),
       origin: 'http://localhost',
       pathname: '/',
+      search: '',
+      hash: '',
     },
   });
 }
