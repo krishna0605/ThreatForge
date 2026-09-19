@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import ResearchExperimentsPage from '@/app/(dashboard)/research/experiments/page';
+import ResearchExperimentsPage from '@/app/(app)/(dashboard)/research/experiments/page';
 import { getResearchExperiments } from '@/lib/api';
 
 jest.mock('@/lib/api', () => ({
