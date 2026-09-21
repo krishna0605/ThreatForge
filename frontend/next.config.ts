@@ -2,10 +2,16 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  /* config options here */
-  experimental: {
-  },
   reactCompiler: true,
+  // The repository has a second lockfile at its root.
+  turbopack: { root: __dirname },
+  // Artwork is prepared ahead of time, so the image optimizer stays off.
+  images: { unoptimized: true },
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  async redirects() {
+    return [{ source: '/features', destination: '/#scan-types', permanent: true }];
+  },
   async headers() {
     return [
       {
