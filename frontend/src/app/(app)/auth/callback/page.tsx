@@ -71,11 +71,12 @@ export default function AuthCallbackPage() {
         localStorage.setItem('user', JSON.stringify(user));
 
         setStatus('Redirecting to dashboard...');
-        await queryClient.prefetchQuery({
+        // Start loading the dashboard data, but open the page right away.
+        void queryClient.prefetchQuery({
           queryKey: queryKeys.dashboardSummary,
           queryFn: getDashboardSummary,
           staleTime: 20_000,
-        }).catch(() => {});
+        });
         console.debug('OAuth callback total ms', Math.round(performance.now() - startedAt));
         router.replace('/dashboard');
       } catch (error) {
