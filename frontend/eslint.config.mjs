@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
   ]),
   // Screens that predate these React rules. Remove a path once it is rebuilt.
   {
-    files: ["src/app/**/(dashboard)/**", "src/lib/AuthContext.tsx"],
+    files: ["src/app/(app)/(dashboard)/**", "src/lib/AuthContext.tsx"],
     rules: {
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/purity": "warn",
