@@ -4,15 +4,33 @@
 -- Description: Baseline schema snapshot
 -- ============================================
 
--- 1. CLEANUP: Drop tables created by SQLAlchemy to avoid conflicts
-DROP TABLE IF EXISTS public.rule_matches CASCADE;
-DROP TABLE IF EXISTS public.yara_rules CASCADE;
-DROP TABLE IF EXISTS public.findings CASCADE;
-DROP TABLE IF EXISTS public.scan_files CASCADE;
-DROP TABLE IF EXISTS public.scans CASCADE;
-DROP TABLE IF EXISTS public.api_keys CASCADE;
-DROP TABLE IF EXISTS public.activity_logs CASCADE;
-DROP TABLE IF EXISTS public.users CASCADE; -- SQLAlchemy's user table
+-- 1. CLEANUP: Drop empty tables created by SQLAlchemy to avoid conflicts.
+--    This migration is for a new project. If any of these tables holds rows,
+--    it stops before dropping anything, so running it twice cannot erase data.
+DO $$
+DECLARE
+    old_tables CONSTANT TEXT[] := ARRAY[
+        'rule_matches', 'yara_rules', 'findings', 'scan_files',
+        'scans', 'api_keys', 'activity_logs',
+        'users' -- SQLAlchemy's user table
+    ];
+    old_table TEXT;
+    has_rows BOOLEAN;
+BEGIN
+    FOREACH old_table IN ARRAY old_tables LOOP
+        IF to_regclass('public.' || old_table) IS NOT NULL THEN
+            EXECUTE format('SELECT EXISTS (SELECT 1 FROM public.%I)', old_table) INTO has_rows;
+            IF has_rows THEN
+                RAISE EXCEPTION 'Stopped: public.% already holds data and this migration would delete it.', old_table
+                    USING HINT = 'The first migration is only for a new, empty project.';
+            END IF;
+        END IF;
+    END LOOP;
+
+    FOREACH old_table IN ARRAY old_tables LOOP
+        EXECUTE format('DROP TABLE IF EXISTS public.%I CASCADE', old_table);
+    END LOOP;
+END $$;
 -- Note: 'profiles' might exist if you ran previous SQL, we'll ensure it's correct below
 
 -- 2. ENABLE EXTENSIONS
