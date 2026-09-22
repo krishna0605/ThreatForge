@@ -140,6 +140,9 @@ export function createMark(canvas: HTMLCanvasElement): Artwork | null {
       pitch = clamp(pitch + step[1] * 0.16);
       return true;
     },
+    nudge(strength) {
+      nudge = strength;
+    },
     dispose: points.dispose,
   };
 }
