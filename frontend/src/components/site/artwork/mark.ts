@@ -73,6 +73,8 @@ export function createMark(canvas: HTMLCanvasElement): Artwork | null {
   let pitch = 0;
   let velocity = 0;
   let flip = 0;
+  let nudge = 0;
+  let sway = 0;
   let held = false;
   let aim = [0, 0];
   let lean = [0, 0];
@@ -84,6 +86,8 @@ export function createMark(canvas: HTMLCanvasElement): Artwork | null {
       if (dt) {
         const ease = 1 - Math.exp(-dt * 9);
         lean = [lean[0] + (aim[0] - lean[0]) * ease, lean[1] + (aim[1] - lean[1]) * ease];
+        sway += (nudge - sway) * ease;
+        nudge *= Math.exp(-dt * 3);
         if (!held) {
           const turn = flip * (1 - Math.exp(-dt * 6));
           angle += velocity * dt + turn;
@@ -96,7 +100,7 @@ export function createMark(canvas: HTMLCanvasElement): Artwork | null {
       const shared = {
         u_canvas: [canvas.width, canvas.height], u_box: BOX, u_time: time,
         u_angle: [
-          angle + 0.095 * Math.sin(time * 0.69) + lean[0] * 0.24,
+          angle + 0.095 * Math.sin(time * 0.69) + lean[0] * 0.24 + sway * 0.09,
           pitch + 0.056 * Math.sin(time * 0.81) - lean[1] * 0.22,
         ],
         u_color: COLOR[dark ? 'dark' : 'light'],
