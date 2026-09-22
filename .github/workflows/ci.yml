@@ -203,3 +203,20 @@ jobs:
       - run: pytest tests/ -v --tb=short --cov=app --cov-report=term-missing --cov-fail-under=75
     env:
       ML_API_KEY: test-ml-api-key-for-ci
+
+  # ------------------------------------------------------------ Service images
+  start-images:
+    name: Start ${{ matrix.name }} Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Backend, folder: backend, port: 5000, health: /api/health/live }
+          - { name: ML, folder: hf-ml-service, port: 7860, health: /health/ready }
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --tag service "./${{ matrix.folder }}"
+      - name: Start it and wait for a healthy answer
+        run: sh .github/scripts/start_image.sh service "${{ matrix.port }}" "${{ matrix.health }}"
