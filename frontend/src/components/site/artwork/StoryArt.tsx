@@ -1,6 +1,7 @@
 'use client';
 
 import { Move, Pause, Play } from 'lucide-react';
+import { useEffect } from 'react';
 import { createMark } from './mark';
 import { useArtwork } from './useArtwork';
 import { createWave } from './wave';
@@ -20,7 +21,23 @@ const KINDS = {
 
 export default function StoryArt({ kind, className = '' }: { kind: keyof typeof KINDS; className?: string }) {
   const { create, label, hint } = KINDS[kind];
-  const { canvasRef, surface, paused, ready, togglePaused } = useArtwork(create);
+  const { canvasRef, artRef, surface, paused, ready, togglePaused } = useArtwork(create);
+
+  // On the account pages the mark leans a little when a field is used.
+  useEffect(() => {
+    const section = canvasRef.current?.closest('section');
+    if (!section || paused) return;
+    const respond = (event: Event) => {
+      if (event.target instanceof HTMLInputElement) artRef.current?.nudge?.(event.type === 'input' ? 1 : 0.7);
+    };
+    section.addEventListener('focusin', respond);
+    section.addEventListener('input', respond);
+    return () => {
+      section.removeEventListener('focusin', respond);
+      section.removeEventListener('input', respond);
+    };
+  }, [artRef, canvasRef, paused]);
+
   return (
     <div className={`relative ${className}`}>
       <canvas
