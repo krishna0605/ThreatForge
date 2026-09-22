@@ -73,23 +73,24 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
 
+  # ------------------------------------------------------------------- Backend
   lint-backend:
     name: Lint Backend
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./backend
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
-      - run: pip install flake8
+      - run: pip install flake8==7.3.0
       - run: flake8 app/ --max-line-length=120
+        working-directory: ./backend
 
   test-backend:
     name: Test Backend
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lint-backend
     defaults:
       run:
