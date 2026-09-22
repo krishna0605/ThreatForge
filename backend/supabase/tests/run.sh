@@ -1,0 +1,52 @@
+#!/bin/sh
+# Applies every migration to an empty PostgreSQL and checks who can see what.
+# Needs psql and an empty test server, given by the usual PG* variables:
+#
+#   docker run -d --name tf-db -e POSTGRES_PASSWORD=test postgres:17-alpine
+#   docker cp backend/supabase tf-db:/supabase
+#   docker exec -e PGUSER=postgres tf-db sh /supabase/tests/run.sh
+#
+# Never point this at a real project. It stops if the server is not empty.
+set -eu
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+sql() { psql -X -q -v ON_ERROR_STOP=1 -o /dev/null "$@"; }
+value() { psql -X -A -t -v ON_ERROR_STOP=1 -c "$1"; }
+
+export PGOPTIONS='-c client_min_messages=warning'
+
+if [ "$(value "SELECT count(*) FROM pg_namespace WHERE nspname = 'auth'")" != 0 ]; then
+    echo "This server already has an auth schema, so it is not an empty test server." >&2
+    exit 1
+fi
+
+echo "Applying every migration to an empty database"
+sql -f "$root/tests/supabase_stub.sql"
+for migration in "$root"/migrations/*.sql; do
+    echo "  $(basename "$migration")"
+    sql --single-transaction -f "$migration"
+done
+
+echo "Checking who can see and change what"
+sql -f "$root/tests/access_rules.sql"
+
+echo "Rolling the security migration back and applying it again"
+sql --single-transaction -f "$root/rollbacks/0003_security_hardening_rollback.sql"
+sql --single-transaction -f "$root/migrations/0003_security_hardening.sql"
+sql -f "$root/tests/access_rules.sql"
+
+echo "Checking that the first migration never deletes data"
+sql -c "INSERT INTO auth.users (id, email) VALUES ('cccccccc-0000-4000-8000-000000000003', 'cleo@example.test')"
+sql -c "INSERT INTO public.scans (user_id) VALUES ('cccccccc-0000-4000-8000-000000000003')"
+if sql -f "$root/migrations/0000_initial_schema.sql" 2>/dev/null; then
+    echo "FAILED: the first migration ran again on a database that holds data" >&2
+    exit 1
+fi
+# Even a client that carries on after errors must leave the rows alone.
+psql -X -q -v ON_ERROR_STOP=0 -o /dev/null -f "$root/migrations/0000_initial_schema.sql" 2>/dev/null || true
+if [ "$(value 'SELECT count(*) FROM public.scans')" != 1 ]; then
+    echo "FAILED: the first migration deleted existing scans" >&2
+    exit 1
+fi
+
+echo "Database checks passed"
