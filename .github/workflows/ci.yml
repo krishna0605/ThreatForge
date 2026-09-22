@@ -101,7 +101,7 @@ jobs:
 
   # ------------------------------------------------------------------- Backend
   lint-backend:
-    name: Lint Backend
+    name: Lint Python
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -110,8 +110,11 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install flake8==7.3.0
-      - run: flake8 app/ --max-line-length=120
+      - name: Backend, full rules
+        run: flake8 app/ --max-line-length=120
         working-directory: ./backend
+      - name: Everything else, mistakes that would crash
+        run: flake8 backend hf-ml-service ml-service research scripts .github/scripts --select=E9,F63,F7,F82
 
   test-backend:
     name: Test Backend
@@ -129,7 +132,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
-      - run: pytest tests/ -v --tb=short --cov=app --cov-report=term-missing --cov-fail-under=50
+      - run: pytest tests/ -v --tb=short --cov=app --cov-report=term-missing --cov-fail-under=58
     env:
       FLASK_ENV: testing
       PYTHONPATH: .
