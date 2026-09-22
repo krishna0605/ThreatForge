@@ -1,0 +1,46 @@
+name: Audit Packages
+
+# Looks for published security problems in the packages the live services use.
+# CI runs it on every push. It also runs every Monday, because problems are
+# found in packages that have not changed. GitHub emails the owner on failure.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Block on high and critical problems
+        run: npm audit --omit=dev --audit-level=high --package-lock-only
+        working-directory: ./frontend
+
+  python:
+    name: ${{ matrix.service }} Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, hf-ml-service]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install pip-audit==2.10.1
+      # CVE-2026-137940: Pillow crashes in ImageMath division. No fixed version
+      # exists yet and no service here uses ImageMath.
+      - run: pip-audit --requirement "${{ matrix.service }}/requirements.txt" --ignore-vuln CVE-2026-137940
