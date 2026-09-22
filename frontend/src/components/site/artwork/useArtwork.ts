@@ -14,6 +14,8 @@ export interface Artwork {
   /** A tap, click or Enter. */
   activate?(paused: boolean): void;
   key?(key: string): boolean;
+  /** Something nearby changed, such as typing in a form. */
+  nudge?(strength: number): void;
   dispose(): void;
 }
 
