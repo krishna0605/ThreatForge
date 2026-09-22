@@ -75,6 +75,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+      - name: Check how much each page sends
+        run: npm run check:size
 
   test-frontend:
     name: Test Frontend
