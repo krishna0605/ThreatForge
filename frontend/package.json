@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "check:size": "node scripts/check-page-size.mjs",
     "test": "jest",
     "test:coverage": "jest --coverage",
     "analyze": "cross-env ANALYZE=true next build"
