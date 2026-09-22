@@ -140,6 +140,30 @@ jobs:
       SUPABASE_KEY: test-anon-key
       JWT_SECRET_KEY: test-jwt-secret-key-for-ci
 
+  test-database:
+    name: Test Database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply every migration and check who can see what
+        run: sh backend/supabase/tests/run.sh
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: test
+
   # --------------------------------------------------------------- ML services
   test-ml-service:
     name: Test ML Service
