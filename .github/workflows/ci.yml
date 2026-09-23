@@ -220,3 +220,30 @@ jobs:
       - run: docker build --tag service "./${{ matrix.folder }}"
       - name: Start it and wait for a healthy answer
         run: sh .github/scripts/start_image.sh service "${{ matrix.port }}" "${{ matrix.health }}"
+
+  # -------------------------------------------------------------- Final result
+  ci-passed:
+    name: CI passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs:
+      - check-workflows
+      - scan-secrets
+      - audit-packages
+      - lint-frontend
+      - build-frontend
+      - test-frontend
+      - lint-backend
+      - test-backend
+      - test-database
+      - test-ml-service
+      - test-hf-ml-service
+      - start-images
+    steps:
+      - name: Every check above has to succeed
+        run: |
+          echo "$RESULTS"
+          echo "$RESULTS" | jq --exit-status 'all(.[]; .result == "success")' > /dev/null
+        env:
+          RESULTS: ${{ toJSON(needs) }}
