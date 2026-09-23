@@ -8,6 +8,11 @@ hf-ml-service/ are removed in the same commit, so the Space mirrors the repo.
 Usage:
     python .github/scripts/release_hf_space.py            # needs HF_TOKEN, HF_SPACE_NAME
     python .github/scripts/release_hf_space.py --dry-run  # list what would be uploaded
+    python .github/scripts/release_hf_space.py --source ../older-checkout/hf-ml-service
+
+The release workflow passes --source so that this script always comes from the
+current commit while the files come from the version being released. Versions
+from before this script existed can then be released again to roll back.
 """
 from __future__ import annotations
 
@@ -18,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SOURCE_DIR = Path(__file__).resolve().parents[2] / "hf-ml-service"
+DEFAULT_SOURCE = Path(__file__).resolve().parents[2] / "hf-ml-service"
 
 # Local-only files that must never reach the Space.
 IGNORE_PATTERNS = [
