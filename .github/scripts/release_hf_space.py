@@ -58,18 +58,20 @@ def current_commit() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="list files and exit without uploading")
+    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE, help="hf-ml-service folder to release")
     args = parser.parse_args()
 
-    files = files_to_upload()
+    source = args.source.resolve()
+    files = files_to_upload(source)
     total = sum(path.stat().st_size for path in files)
     models = [p for p in files if p.suffix == ".joblib"]
-    print(f"{len(files)} files, {total / 1024:.0f} KiB, {len(models)} model artifacts from {SOURCE_DIR.name}/")
+    print(f"{len(files)} files, {total / 1024:.0f} KiB, {len(models)} model artifacts from {source.name}/")
     if len(models) < 3:
         print("error: expected the 3 bundled .joblib models under app/ml/models/", file=sys.stderr)
         return 1
     if args.dry_run:
         for path in files:
-            print("  " + path.relative_to(SOURCE_DIR).as_posix())
+            print("  " + path.relative_to(source).as_posix())
         return 0
 
     token = os.environ.get("HF_TOKEN")
