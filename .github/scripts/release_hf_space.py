@@ -84,11 +84,11 @@ def main() -> int:
 
     api = HfApi(token=token)
     previous = api.space_info(space).sha
-    release_sha = current_commit()
+    release_sha = current_commit(source)
     result = api.upload_folder(
         repo_id=space,
         repo_type="space",
-        folder_path=str(SOURCE_DIR),
+        folder_path=str(source),
         commit_message=f"Release {release_sha}",
         ignore_patterns=IGNORE_PATTERNS,
         delete_patterns=DELETE_PATTERNS,
