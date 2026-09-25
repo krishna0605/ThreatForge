@@ -6,7 +6,10 @@ name: Release to Production
 # Run this after pushing main: it verifies and uploads hf-ml-service/ to the
 # Space, waits for the models to load, then checks all three services.
 #
-# Roll back the Space: run again with an older commit as `ref`.
+# Roll back the Space: run again with an older commit as `ref`. The files come
+# from that commit and the release steps always come from main, so versions from
+# before these steps existed work too. Tick `without_ci` for a version that is
+# older than the "CI passed" check.
 # Roll back Vercel or Render: redeploy the previous deployment from their dashboards.
 
 on:
@@ -20,6 +23,10 @@ on:
         description: Upload hf-ml-service to the Space (untick to run only the production checks)
         type: boolean
         default: true
+      without_ci:
+        description: Release without a "CI passed" result (only for rolling back to an old version)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
