@@ -47,10 +47,10 @@ jobs:
       run:
         working-directory: ./hf-ml-service
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
-      - uses: actions/setup-python@v5
+          ref: ${{ needs.choose-version.outputs.sha }}
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: pip
