@@ -44,15 +44,15 @@ def _ignored(relative: str) -> bool:
     return any(fnmatch.fnmatch(relative, pattern) for pattern in IGNORE_PATTERNS)
 
 
-def files_to_upload() -> list[Path]:
+def files_to_upload(source: Path) -> list[Path]:
     return sorted(
-        path for path in SOURCE_DIR.rglob("*")
-        if path.is_file() and not _ignored(path.relative_to(SOURCE_DIR).as_posix())
+        path for path in source.rglob("*")
+        if path.is_file() and not _ignored(path.relative_to(source).as_posix())
     )
 
 
-def current_commit() -> str:
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=SOURCE_DIR, text=True).strip()
+def current_commit(source: Path) -> str:
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
 
 
 def main() -> int:
