@@ -105,12 +105,13 @@ jobs:
 
   verify-production:
     name: Check production services
-    needs: deploy-ml
-    if: always() && (needs.deploy-ml.result == 'success' || needs.deploy-ml.result == 'skipped')
+    needs: [choose-version, verify-ml, deploy-ml]
+    # Runs after a release, and on its own when `deploy_ml` is unticked.
+    if: ${{ !cancelled() && (needs.deploy-ml.result == 'success' || !inputs.deploy_ml) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Backend readiness (Render, wakes from sleep)
         env:
           BACKEND_URL: ${{ secrets.RENDER_PRODUCTION_URL }}
