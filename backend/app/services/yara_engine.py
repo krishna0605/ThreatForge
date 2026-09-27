@@ -2,6 +2,7 @@
 
 import re
 
+from itertools import islice
 from typing import List, Dict, Any
 
 try:
@@ -9,6 +10,9 @@ try:
     YARA_AVAILABLE = True
 except ImportError:
     YARA_AVAILABLE = False
+
+MATCH_TIMEOUT_SECONDS = 60
+MAX_PLACES_PER_RULE = 50
 
 
 class YaraEngine:
