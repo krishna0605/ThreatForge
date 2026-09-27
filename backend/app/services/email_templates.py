@@ -1,4 +1,6 @@
 """HTML Email Templates for ThreatForge Notifications"""
+# flake8: noqa: E501
+from html import escape
 
 
 def _base_wrapper(content: str) -> str:
@@ -10,8 +12,8 @@ def _base_wrapper(content: str) -> str:
 <div style="max-width:600px;margin:0 auto;background:#111827;border:1px solid #1f2937;">
   <!-- Header -->
   <div style="padding:24px 32px;border-bottom:1px solid #1f2937;background:#0d1117;">
-    <span style="color:#008f39;font-size:18px;font-weight:bold;letter-spacing:3px;">THREAT</span><span style="color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:3px;">FORGE</span>  # noqa: E501
-    <span style="display:inline-block;margin-left:12px;padding:2px 8px;background:#008f39;color:#fff;font-size:9px;letter-spacing:2px;">SECURITY ALERT</span>  # noqa: E501
+    <span style="color:#008f39;font-size:18px;font-weight:bold;letter-spacing:3px;">THREAT</span><span style="color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:3px;">FORGE</span>
+    <span style="display:inline-block;margin-left:12px;padding:2px 8px;background:#008f39;color:#fff;font-size:9px;letter-spacing:2px;">SECURITY ALERT</span>
   </div>
   <!-- Body -->
   <div style="padding:32px;">
@@ -20,7 +22,7 @@ def _base_wrapper(content: str) -> str:
   <!-- Footer -->
   <div style="padding:16px 32px;border-top:1px solid #1f2937;text-align:center;">
     <p style="color:#6b7280;font-size:10px;margin:0;">© 2026 ThreatForge · Automated Security Notification</p>
-    <p style="color:#4b5563;font-size:9px;margin:4px 0 0;">This email was sent because you enabled notifications in your ThreatForge settings.</p>  # noqa: E501
+    <p style="color:#4b5563;font-size:9px;margin:4px 0 0;">This email was sent because you enabled notifications in your ThreatForge settings.</p>
   </div>
 </div>
 </body>
