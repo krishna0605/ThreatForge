@@ -6,6 +6,8 @@ The queue worker calls `reap_stale_scans` at boot and then periodically.
 """
 import logging
 import os
+import re
+import time
 from datetime import datetime, timedelta, timezone
 
 from ..supabase_client import supabase
@@ -13,7 +15,11 @@ from .scan_runner import remove_upload
 
 logger = logging.getLogger('threatforge.scan_reaper')
 
+# Uploads are named after their scan, so nothing else in the folder is ever touched.
+UPLOAD_NAME = re.compile(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}_')
+
 DEFAULT_STALE_MINUTES = 30
+KEEP_UPLOADS_MINUTES = 60
 
 
 def stale_after_minutes() -> int:
@@ -34,7 +40,7 @@ def reap_stale_scans(now: datetime | None = None) -> int:
     try:
         stale = (
             supabase.table('scans')
-            .select('id')
+            .select('id, options')
             .in_('status', ['queued', 'running'])
             .lt('created_at', cutoff)
             .execute()
