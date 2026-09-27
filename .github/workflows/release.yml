@@ -39,10 +39,45 @@ env:
   FRONTEND_URL: https://threat-forge.vercel.app
 
 jobs:
-  verify-ml:
-    name: Verify ML bundle and tests
+  choose-version:
+    name: Choose the version
     if: inputs.deploy_ml
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Fix the exact commit, so later pushes cannot change this release
+        id: version
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          git log -1 --format='Releasing %h, %ad: %s'
+      - name: Require a passing CI result
+        if: ${{ !inputs.without_ci }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" \
+            -f check_name='CI passed' -f filter=latest --jq '.check_runs[0].conclusion // "missing"')
+          echo "CI passed: $result"
+          if [ "$result" != success ]; then
+            echo "::error::This commit has no passing CI result. Wait for CI, or fix it first."
+            exit 1
+          fi
+
+  verify-ml:
+    name: Verify ML bundle and tests
+    needs: choose-version
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: ./hf-ml-service
