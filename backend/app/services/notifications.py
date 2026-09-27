@@ -6,6 +6,8 @@ from datetime import datetime, timezone, timedelta
 
 from ..supabase_client import supabase
 from .email_templates import threat_alert_email, scan_complete_email, weekly_digest_email
+from .scan_results import list_columns, summary
+from .verdict import threat_level
 import logging
 
 logger = logging.getLogger('threatforge.notifications')
@@ -144,7 +146,10 @@ def notify_scan_complete(user_id: str, scan_id: str, filename: str,
 
     # In-app notification (always)
     title = f'Scan complete: {filename}'
-    message = f'{total_findings} finding(s) detected — {threat_level.upper()}'
+    if threat_level == 'incomplete':
+        message = 'Some checks could not run, so the result is incomplete. Open the scan to see which ones.'
+    else:
+        message = f'{total_findings} finding(s) detected — {threat_level.upper()}'
     _save_notification(user_id, 'scan_complete', 'in_app', title, message,
                        {'scan_id': scan_id, 'threat_level': threat_level})
 
@@ -203,7 +208,7 @@ def send_weekly_digest(user_id: str):
 
     try:
         scans_res = supabase.table('scans') \
-            .select('id, status, threat_level, created_at, scan_files(filename)') \
+            .select(f'{list_columns()},scan_files(filename)') \
             .eq('user_id', user_id) \
             .gte('created_at', cutoff) \
             .order('created_at', desc=True) \
