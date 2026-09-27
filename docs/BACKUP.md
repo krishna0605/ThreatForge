@@ -37,8 +37,8 @@ Redis stores ephemeral data (rate-limit counters, token blocklist). Data loss is
 | Service | Platform | Rollback Method |
 |---------|----------|-----------------|
 | Frontend | Vercel | Dashboard → Deployments → Promote previous |
-| Backend | Railway | Dashboard → Deployments → Rollback |
-| ML Service | HF Spaces | `git revert HEAD && git push space main` |
+| Backend | Render | Dashboard → Events → Rollback to a previous deploy |
+| ML Service | HF Spaces | GitHub → Actions → Release to Production → `ref`: an older commit |
 
 ## Recovery Time Objectives
 
