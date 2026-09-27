@@ -1,155 +1,113 @@
-"""Unit Tests — ML Client Service"""
-import os
+"""The ML client gives an answer, or says in plain words why there is none."""
 import pytest
-import requests as req_lib
+import requests
 import responses
+
+from app.services import ml_client as module
+from app.services.scan_checks import CheckFailed
+
+URL = 'http://ml-test:7860'
 
 
 @pytest.fixture
-def ml_client():
-    from app.services.ml_client import MLClient
-    return MLClient(base_url='http://ml-test:7860')
+def client(monkeypatch):
+    monkeypatch.setattr(module, 'RETRY_PAUSE_SECONDS', 0)
+    monkeypatch.setenv('ML_API_KEY', 'test-key')
+    return module.MLClient(base_url=f'{URL}/')
 
 
-class TestPredictFile:
-    """Tests for MLClient.predict_file()"""
-
-    @responses.activate
-    def test_predict_file_success(self, ml_client, tmp_path):
-        f = tmp_path / "test.bin"
-        f.write_bytes(b'\x00' * 100)
-
-        responses.add(
-            responses.POST, 'http://ml-test:7860/predict',
-            json={'score': 85, 'label': 'malicious', 'features': {'entropy': 7.9}},
-            status=200,
-        )
-
-        result = ml_client.predict_file(str(f))
-        assert result['score'] == 85
-        assert result['label'] == 'malicious'
-        assert 'features' in result
-
-    @responses.activate
-    def test_predict_file_timeout(self, ml_client, tmp_path):
-        f = tmp_path / "test.bin"
-        f.write_bytes(b'\x00' * 100)
-
-        # Use requests.exceptions.ConnectionError (not builtin ConnectionError)
-        responses.add(
-            responses.POST, 'http://ml-test:7860/predict',
-            body=req_lib.exceptions.ConnectionError("Connection timed out"),
-        )
-
-        result = ml_client.predict_file(str(f))
-        assert result['score'] == 0
-        assert 'error' in result
-
-    @responses.activate
-    def test_predict_file_500(self, ml_client, tmp_path):
-        f = tmp_path / "test.bin"
-        f.write_bytes(b'\x00' * 100)
-
-        responses.add(
-            responses.POST, 'http://ml-test:7860/predict',
-            json={'error': 'Internal server error'},
-            status=500,
-        )
-
-        result = ml_client.predict_file(str(f))
-        assert result['score'] == 0
-        assert 'error' in result
-
-    def test_predict_file_not_found(self, ml_client):
-        result = ml_client.predict_file('/nonexistent/path/file.bin')
-        assert result['label'] == 'error'
-        assert 'error' in result
-
-    @responses.activate
-    def test_predict_file_malformed_json(self, ml_client, tmp_path):
-        f = tmp_path / "test.bin"
-        f.write_bytes(b'\x00' * 100)
-
-        responses.add(
-            responses.POST, 'http://ml-test:7860/predict',
-            body='not json',
-            status=200,
-            content_type='text/plain',
-        )
-
-        result = ml_client.predict_file(str(f))
-        assert result['score'] == 0
-        assert 'error' in result
-
-    @responses.activate
-    def test_predict_returns_features_dict(self, ml_client, tmp_path):
-        f = tmp_path / "test.bin"
-        f.write_bytes(b'MZ' + b'\x00' * 100)
-
-        responses.add(
-            responses.POST, 'http://ml-test:7860/predict',
-            json={'score': 10, 'label': 'benign', 'features': {'size': 102}},
-            status=200,
-        )
-
-        result = ml_client.predict_file(str(f))
-        assert isinstance(result['features'], dict)
-
-    @responses.activate
-    def test_predict_low_score_benign(self, ml_client, tmp_path):
-        f = tmp_path / "test.txt"
-        f.write_text("hello world")
-
-        responses.add(
-            responses.POST, 'http://ml-test:7860/predict',
-            json={'score': 5, 'label': 'benign', 'features': {}},
-            status=200,
-        )
-
-        result = ml_client.predict_file(str(f))
-        assert result['score'] == 5
-        assert result['label'] == 'benign'
+@pytest.fixture
+def sample(tmp_path):
+    path = tmp_path / 'private-name.exe'
+    path.write_bytes(b'MZ' + b'\x00' * 100)
+    return str(path)
 
 
-class TestHealthCheck:
-    """Tests for MLClient.health_check()"""
+@pytest.mark.parametrize("method,path", [
+    ('predict_file', '/predict'),
+    ('analyze_image', '/analyze/stego'),
+    ('analyze_capture', '/analyze/network'),
+])
+@responses.activate
+def test_sends_the_file_and_returns_the_answer(client, sample, method, path):
+    responses.add(responses.POST, URL + path, json={'score': 85})
 
-    @responses.activate
-    def test_health_check_healthy(self, ml_client):
-        responses.add(
-            responses.GET, 'http://ml-test:7860/health',
-            json={'status': 'healthy'},
-            status=200,
-        )
-        assert ml_client.health_check() is True
+    assert getattr(client, method)(sample, 'sample.exe') == {'score': 85}
 
-    @responses.activate
-    def test_health_check_unhealthy(self, ml_client):
-        responses.add(
-            responses.GET, 'http://ml-test:7860/health',
-            json={'status': 'unhealthy'},
-            status=503,
-        )
-        assert ml_client.health_check() is False
-
-    @responses.activate
-    def test_health_check_unreachable(self, ml_client):
-        responses.add(
-            responses.GET, 'http://ml-test:7860/health',
-            body=req_lib.exceptions.ConnectionError("Connection refused"),
-        )
-        assert ml_client.health_check() is False
+    request = responses.calls[0].request
+    assert request.headers['X-API-Key'] == 'test-key'
+    assert b'filename="sample.exe"' in request.body
+    assert b'private-name' not in request.body
 
 
-class TestURLConfig:
-    """Tests for MLClient URL configuration."""
+@pytest.mark.parametrize("status,can_retry,words", [
+    (400, False, 'does not accept'),
+    (401, True, 'refused'),
+    (403, True, 'refused'),
+    (413, False, 'too large'),
+    (429, True, 'busy'),
+    (500, True, 'could not finish'),
+])
+@responses.activate
+def test_refusals_are_not_sent_twice(client, sample, status, can_retry, words):
+    responses.add(responses.POST, f'{URL}/predict', json={'error': 'internal detail'}, status=status)
 
-    def test_default_base_url(self):
-        from app.services.ml_client import MLClient
-        c = MLClient()
-        assert 'localhost' in c.base_url or '7860' in c.base_url
+    with pytest.raises(CheckFailed, match=words) as failure:
+        client.predict_file(sample)
 
-    def test_custom_base_url(self):
-        from app.services.ml_client import MLClient
-        c = MLClient(base_url='http://custom:9999')
-        assert c.base_url == 'http://custom:9999'
+    assert failure.value.can_retry is can_retry
+    assert 'internal detail' not in failure.value.reason
+    assert len(responses.calls) == 1
+
+
+@responses.activate
+def test_a_service_that_wakes_up_gets_a_second_try(client, sample):
+    responses.add(responses.POST, f'{URL}/predict', status=503)
+    responses.add(responses.POST, f'{URL}/predict', json={'score': 5})
+    assert client.predict_file(sample) == {'score': 5}
+
+
+@responses.activate
+def test_a_service_that_stays_asleep(client, sample):
+    responses.add(responses.POST, f'{URL}/predict', status=503)
+    with pytest.raises(CheckFailed, match='not ready'):
+        client.predict_file(sample)
+    assert len(responses.calls) == 2
+
+
+@pytest.mark.parametrize("error,tries,words", [
+    (requests.exceptions.ConnectionError('refused'), 2, 'could not be reached'),
+    (requests.exceptions.ReadTimeout('slow'), 1, 'too long'),
+])
+@responses.activate
+def test_no_connection(client, sample, error, tries, words):
+    responses.add(responses.POST, f'{URL}/predict', body=error)
+    with pytest.raises(CheckFailed, match=words):
+        client.predict_file(sample)
+    assert len(responses.calls) == tries
+
+
+@pytest.mark.parametrize("body", ['not json', '[]', '{"error": "Analysis failed"}'])
+@responses.activate
+def test_unreadable_answers(client, sample, body):
+    responses.add(responses.POST, f'{URL}/predict', body=body, status=200)
+    with pytest.raises(CheckFailed):
+        client.predict_file(sample)
+
+
+def test_missing_file(client):
+    with pytest.raises(CheckFailed) as failure:
+        client.predict_file('/nonexistent/file.bin')
+    assert failure.value.can_retry is False
+
+
+@pytest.mark.parametrize("status,healthy", [(200, True), (503, False)])
+@responses.activate
+def test_health(client, status, healthy):
+    responses.add(responses.GET, f'{URL}/health', status=status)
+    assert client.health_check() is healthy
+
+
+@responses.activate
+def test_health_without_a_connection(client):
+    assert client.health_check() is False
