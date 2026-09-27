@@ -38,309 +38,323 @@ class ScanOrchestrator:
         self.file_analyzer = FileAnalyzer()
         self.yara_engine = YaraEngine()
 
-    def run_scan(self, file_path: str, options: Dict[str, Any],
-                 yara_rules: List[Dict[str, str]] = None,
-                 ml_service_url: str = None) -> Dict[str, Any]:
+    def run_scan(self, file_path: str, options: dict[str, Any] | None = None,
+                 load_rules: Callable[[], list[dict]] | None = None,
+                 ml_service_url: str | None = None,
+                 filename: str | None = None) -> dict[str, Any]:
+        """Check a file.
+
+        `load_rules` returns the detection rules to use, and may raise CheckFailed.
         """
-        Execute a full scan on a file.
-
-        Steps (each gated by its option flag):
-        1. Extract file metadata (always runs)
-        2. Calculate entropy (if enable_entropy)
-        3. Parse PE headers (if enable_pe)
-        4. Run YARA rules (if enable_yara)
-        5. Send to ML models (if enable_ml)
-        6. Steganography analysis (if enable_stego)
-        7. Network/PCAP analysis (if enable_pcap)
-        8. String extraction (always runs for enrichment)
-        9. Combine results and determine severity
-        """
-        start_time = time.time()
-        findings = []
-
-        # Step 1: File metadata (always runs)
-        metadata = self.file_analyzer.get_file_metadata(file_path)
-        file_hash = self.file_analyzer.calculate_file_hash(file_path)
-
+        started = time.monotonic()
+        options = options or {}
+        filename = filename or os.path.basename(file_path)
         with open(file_path, 'rb') as f:
-            file_data = f.read()
+            data = f.read()
+        kind = file_kind.detect_kind(data, filename)
+        checks = CheckList()
 
-        # Step 2: Entropy Analysis
-        entropy = 0.0
-        if options.get('enable_entropy', True):
-            entropy = self.file_analyzer.calculate_entropy(file_data)
-            if entropy > 7.5:
-                findings.append({
-                    'finding_type': 'entropy',
-                    'severity': 'medium',
-                    'title': f'High entropy detected ({entropy})',
-                    'description': f'File has entropy of {entropy}/8.0, suggesting packed or encrypted content.',
-                    'confidence': min(entropy / 8.0, 1.0),
-                    'details': {'entropy': entropy, 'threshold': 7.5},
-                    'remediation': 'Investigate if the file is packed '
-                    'with UPX or similar. High entropy alone is not malicious.',
-                })
+        details = checks.run('file', lambda: self._check_file(file_path, filename, kind)) or {}
+        entropy = checks.run('entropy', lambda: self._check_entropy(data, kind)) \
+            if options.get('enable_entropy', True) else checks.skip('entropy', OFF, SWITCHED_OFF)
+
+        is_program = kind['kind'] == file_kind.PROGRAM
+        is_windows_program = is_program and data.startswith(b'MZ')
+
+        if not options.get('enable_pe', True):
+            checks.skip('program', OFF, SWITCHED_OFF)
+        elif not is_windows_program:
+            checks.skip('program', NOT_NEEDED, 'Only for Windows programs.')
         else:
-            # Still calculate for metadata but don't flag
-            entropy = self.file_analyzer.calculate_entropy(file_data)
+            checks.run('program', lambda: self._check_program(file_path))
 
-        # Step 3: PE Header Inspection
-        pe_info = {'is_pe': False}
-        if options.get('enable_pe', True):
-            pe_info = self.file_analyzer.parse_pe_headers(file_path)
-            if pe_info.get('is_pe'):
-                # Flag suspicious sections
-                for section in pe_info.get('sections', []):
-                    if section.get('entropy', 0) > 7.2:
-                        findings.append({
-                            'finding_type': 'pe_header',
-                            'severity': 'high',
-                            'title': f'Suspicious PE section: {section["name"]}',
-                            'description': (
-                                f'Section {section["name"]} has entropy '
-                                f'{section["entropy"]}, likely packed.'
-                            ),
-                            'confidence': 0.75,
-                            'details': {'section': section},
-                            'remediation': 'Unpack the executable and re-analyze.',
-                        })
-                # Check for suspicious imports
-                suspicious_imports = self._check_suspicious_imports(pe_info)
-                if suspicious_imports:
-                    findings.append({
-                        'finding_type': 'pe_header',
-                        'severity': 'medium',
-                        'title': 'Suspicious API imports detected',
-                        'description': f'File imports {len(suspicious_imports)} potentially dangerous APIs.',
-                        'confidence': 0.65,
-                        'details': {'suspicious_apis': suspicious_imports},
-                        'remediation': 'Review the imported APIs for potentially malicious behavior.',
-                    })
+        if not options.get('enable_yara', True):
+            checks.skip('rules', OFF, SWITCHED_OFF)
+        else:
+            checks.run('rules', lambda: self._check_rules(file_path, load_rules))
 
-        # Step 4: YARA Rules
-        yara_matches = []
-        if options.get('enable_yara', True) and yara_rules:
-            yara_matches = self.yara_engine.match_file(file_path, yara_rules)
-            for match in yara_matches:
-                if 'error' in match:
-                    continue
+        # The malware model was trained on generated examples and also doubts ordinary programs,
+        # so its doubts only count for more when another check found something too.
+        backed_up = any(finding['severity'] in SERIOUS for finding in checks.findings)
+
+        for check_id, option, wanted, reason, work in (
+            ('malware', 'enable_ml', is_windows_program,
+             'Only for Windows programs.', partial(self._check_malware, backed_up=backed_up)),
+            ('hidden_data', 'enable_stego', kind['kind'] == file_kind.IMAGE,
+             'Only for images.', self._check_image),
+            ('network', 'enable_pcap', kind['kind'] == file_kind.CAPTURE,
+             'Only for network captures.', self._check_capture),
+        ):
+            if not options.get(option, True):
+                checks.skip(check_id, OFF, SWITCHED_OFF)
+            elif not wanted:
+                checks.skip(check_id, NOT_NEEDED, reason)
+            else:
+                checks.run(check_id, lambda work=work: work(file_path, ml_service_url, kind))
+
+        checks.run('strings', lambda: self._check_strings(data))
+
+        findings = tidy(checks.findings)
+        return {
+            'metadata': details,
+            'entropy': entropy['entropy'] if entropy else None,
+            'kind': kind['kind'],
+            'kind_label': kind['label'],
+            'findings': findings,
+            'checks': tidy(checks.checks),
+            'duration_seconds': round(time.monotonic() - started, 2),
+            **decide(findings, checks.checks),
+        }
+
+    # Each check below returns (result, findings, note).
+
+    def _check_file(self, file_path, filename, kind):
+        details = self.file_analyzer.get_file_metadata(file_path)
+        details['filename'] = filename
+        details['sha256'] = self.file_analyzer.calculate_file_hash(file_path)
+        details['kind'] = kind['label']
+        extension = os.path.splitext(filename)[1].lower()
+        if kind['kind'] != file_kind.PROGRAM or extension in PROGRAM_EXTENSIONS:
+            return details, [], f"{kind['label']}, recognized by its contents."
+        return details, [{
+            'finding_type': 'pe_header',
+            'severity': 'high',
+            'title': f'Program with a {extension} name',
+            'description': f'The name ends in {extension}, but the contents are a program.',
+            'details': {'extension': extension, 'kind': kind['label']},
+            'remediation': 'Do not open this file. Ask the sender what it is.',
+        }], 'The name does not match the contents.'
+
+    def _check_entropy(self, data, kind):
+        entropy = self.file_analyzer.calculate_entropy(data)
+        result = {'entropy': entropy, 'limit': HIGH_ENTROPY}
+        if kind['kind'] in file_kind.LOOKS_RANDOM:
+            return result, [], 'Files of this kind normally look random, so the value says little here.'
+        if entropy <= HIGH_ENTROPY:
+            return result, [], 'The contents do not look compressed or encrypted.'
+        return result, [{
+            'finding_type': 'entropy',
+            'severity': 'medium' if kind['kind'] == file_kind.PROGRAM else 'low',
+            'title': f'Contents look packed or encrypted ({entropy:.2f} of 8)',
+            'description': 'Nearly every byte value appears equally often, as in packed or encrypted data.',
+            'details': result,
+            'remediation': 'Find out whether the file was packed on purpose. This alone does not make it harmful.',
+        }], 'The contents look packed or encrypted.'
+
+    def _check_program(self, file_path):
+        program = self.file_analyzer.parse_pe_headers(file_path)
+        if program.get('error'):
+            raise CheckFailed('The structure of this program could not be read.', can_retry=False)
+        if not program.get('is_pe'):
+            return {'is_pe': False}, [], 'Starts like a Windows program, but has no valid program structure.'
+
+        findings = []
+        for section in program['sections']:
+            if section['executable'] and section['entropy'] > PACKED_SECTION_ENTROPY:
                 findings.append({
-                    'finding_type': 'yara',
+                    'finding_type': 'pe_header',
                     'severity': 'high',
-                    'title': f'YARA match: {match["rule_name"]}',
-                    'description': f'File matched YARA rule "{match["rule_name"]}".',
-                    'confidence': 0.9,
-                    'details': {'match': match},
-                    'remediation': 'Review the matched rule and quarantine if necessary.',
+                    'title': f"Packed code in section {section['name'] or '(no name)'}",
+                    'description': 'The program code is packed or encrypted, so its real contents stay hidden '
+                                   'until it runs.',
+                    'details': {'section': section},
+                    'remediation': 'Unpack the program and scan the result.',
                 })
 
-        # Step 5: ML Malware Detection
-        ml_prediction = None
-        logger.info(f"ML Check: enable_ml={options.get('enable_ml')}, url={ml_service_url}")
-        if options.get('enable_ml', True) and ml_service_url:
-            ml_prediction = self._run_ml_analysis(file_path, ml_service_url, findings)
-            logger.info(f"ML Result: {ml_prediction}")
+        groups = self._notable_functions(program['imports'])
+        if len(groups['injection']) >= 2:
+            findings.append(self._function_finding(
+                'medium', 'Can put code into other programs', groups['injection']))
+        if groups['download'] and groups['start']:
+            findings.append(self._function_finding(
+                'low', 'Can download files and start programs', groups['download'] + groups['start']))
 
-        # Step 6: Steganography Analysis
-        stego_result = None
-        if options.get('enable_stego', False) and ml_service_url:
-            stego_result = self._run_stego_analysis(file_path, ml_service_url, findings)
+        result = {
+            **program,
+            'import_count': sum(len(library['functions']) for library in program['imports']),
+            'imports': [{**library, 'functions': library['functions'][:20]} for library in program['imports']],
+        }
+        return result, findings, f"{len(program['sections'])} sections, {len(program['imports'])} libraries."
 
-        # Step 7: Network/PCAP Analysis
-        network_result = None
-        if options.get('enable_pcap', False) and ml_service_url:
-            network_result = self._run_network_analysis(file_path, ml_service_url, findings)
+    @staticmethod
+    def _notable_functions(imports) -> dict[str, list[str]]:
+        groups = {'injection': [], 'download': [], 'start': []}
+        for library in imports:
+            for function in library['functions']:
+                plain = function[:-1] if function[-1:] in ('A', 'W') else function
+                for group, names in (('injection', INJECTION_FUNCTIONS), ('download', DOWNLOAD_FUNCTIONS),
+                                     ('start', START_FUNCTIONS)):
+                    if function in names or plain in names:
+                        groups[group].append(f"{library['dll']}::{function}")
+        return groups
 
-        # Step 8: String Extraction (enrichment — stored as finding for display)
-        strings_result = self.file_analyzer.extract_strings(file_data)
-        if strings_result.get('suspicious_strings'):
-            findings.append({
-                'finding_type': 'entropy',  # Using 'entropy' type (allowed by DB) for string analysis
-                'severity': 'low',
-                'title': f'Suspicious strings found ({len(strings_result["suspicious_strings"])})',
-                'description': 'File contains strings that may indicate malicious behavior (URLs, IPs, registry keys).',
-                'confidence': 0.5,
-                'details': {'strings': strings_result},
-                'remediation': 'Review the extracted strings for indicators of compromise.',
-            })
-
-        # Step 9: Calculate overall threat score
-        duration = round(time.time() - start_time, 2)
-        threat_score = self._calculate_threat_score(findings)
-
+    @staticmethod
+    def _function_finding(severity, title, functions):
         return {
-            'metadata': {**metadata, 'sha256': file_hash},
-            'entropy': entropy,
-            'pe_info': pe_info,
-            'yara_matches': yara_matches,
-            'ml_prediction': ml_prediction,
-            'stego_result': stego_result,
-            'network_result': network_result,
-            'strings_result': strings_result,
-            'findings': findings,
-            'threat_score': threat_score,
-            'duration_seconds': duration,
+            'finding_type': 'pe_header',
+            'severity': severity,
+            'title': title,
+            'description': 'The program uses Windows functions that make this possible. '
+                           'Installers and security tools use them too.',
+            'details': {'suspicious_apis': functions},
+            'remediation': 'Check that the program comes from a source you trust.',
         }
 
-    def _run_ml_analysis(self, file_path: str, ml_service_url: str, findings: list) -> dict:
-        """Run ML malware prediction."""
+    def _check_rules(self, file_path, load_rules):
+        rules = load_rules() if load_rules else []
+        if not rules:
+            raise CheckNotNeeded('No detection rules are switched on.')
+        if not YARA_AVAILABLE:
+            raise CheckFailed('The rule engine is not installed on the server.')
+        unreadable = self.yara_engine.compile_rules_from_sources(rules)
+        if len(unreadable) == len(rules):
+            raise CheckFailed('None of the detection rules can be read.', can_retry=False)
         try:
-            ml_client = MLClient(base_url=ml_service_url)
-            # Skip explicit health check to catch connection errors in predict_file
-            prediction = ml_client.predict_file(file_path)
-            if prediction and not prediction.get('error'):
-                score = prediction.get('score', 0)
-                label = prediction.get('label', 'unknown')
-                if label in ('malicious', 'suspicious') or score > 50:
-                    severity = 'critical' if label == 'malicious' else 'high'
-                    findings.append({
-                        'finding_type': 'malware',
-                        'severity': severity,
-                        'title': f'ML Detection: {label.capitalize()} (Score: {score})',
-                        'description': f'ML model classified this file as {label} with a threat score of {score}.',
-                        'confidence': score / 100.0,
-                        'details': {'ml_response': prediction},
-                        'remediation': 'Quarantine immediately. Do not execute this file.',
-                    })
-            elif prediction and prediction.get('error'):
-                logger.warning(f"ML Prediction failed: {prediction.get('error')}")
-            return prediction
+            matches = self.yara_engine.match_file(file_path)
+        except yara.TimeoutError as error:
+            raise CheckFailed('The detection rules took too long on this file.', can_retry=False) from error
+        except yara.Error as error:
+            raise CheckFailed('The detection rules could not be run on this file.') from error
 
-        except Exception as e:
-            logger.error(f"ML analysis error: {str(e)}")
-            return {'error': f'ML service unreachable: {str(e)}'}
+        used = len(rules) - len(unreadable)
+        note = f"{len(matches)} of {used} rule{'' if used == 1 else 's'} matched."
+        if unreadable:
+            note += f" Left out because they cannot be read: {', '.join(unreadable[:5])}."
+        result = {'rules_used': used, 'unreadable_rules': unreadable, 'matches': matches}
+        return result, [{
+            'finding_type': 'yara',
+            'severity': match['severity'] or 'medium',
+            'title': f"Rule matched: {match['rule_name']}",
+            'description': f"The file matches the detection rule {match['rule_name']}.",
+            'details': {'match': match},
+            'remediation': 'Read what the rule looks for, and keep the file apart until you know what it is.',
+        } for match in matches], note
+
+    def _check_malware(self, file_path, ml_service_url, kind, backed_up=False):
+        answer = self._service(ml_service_url).predict_file(file_path, f"sample{kind['extension']}")
+        answer.pop('filename', None)
+        label, score = answer.get('label'), answer.get('score')
+        if label not in ('safe', 'suspicious', 'malicious') or not isinstance(score, (int, float)):
+            raise CheckFailed('The analysis service sent an answer that could not be read.')
+        note = f'The model rates this program {score:.0f} of 100.'
+        if label == 'safe':
+            return answer, [], note
+        if label == 'malicious':
+            severity = 'high'
+            description = f'{note} The model can be wrong, so compare it with the other checks.'
+        elif backed_up:
+            severity = 'medium'
+            description = f'{note} Another check found something too.'
+        else:
+            severity = 'low'
+            description = f'{note} No other check found a reason for this, and the model also doubts ordinary programs.'
+        return answer, [{
+            'finding_type': 'malware',
+            'severity': severity,
+            'title': f'Malware model: {label}',
+            'description': description,
+            'confidence': min(max(score / 100, 0), 1),
+            'details': {'ml_response': answer},
+            'remediation': 'Do not run this program until you know where it comes from.',
+        }], note
+
+    def _check_image(self, file_path, ml_service_url, kind):
+        answer = self._service(ml_service_url).analyze_image(file_path, f"sample{kind['extension']}")
+        answer.pop('filename', None)
+        if not isinstance(answer.get('has_hidden_data'), bool):
+            raise CheckFailed('The analysis service sent an answer that could not be read.')
+        if not answer['has_hidden_data']:
+            return answer, [], 'No signs of hidden data.'
+
+        confidence = min(max(float(answer.get('confidence') or 0), 0), 1)
+        description = 'The lowest bits of the pixels look more random than in an ordinary picture.'
+        if kind['extension'] == '.jpg':
+            # Saving as JPEG changes the very bits that this check reads.
+            severity = 'low'
+            description += ' JPEG compression often causes the same effect, so this is a weak sign.'
+        else:
+            severity = 'high' if confidence > 0.8 else 'medium'
+        return answer, [{
+            'finding_type': 'steganography',
+            'severity': severity,
+            'title': 'The image may contain hidden data',
+            'description': description,
+            'confidence': confidence,
+            'details': {'stego_analysis': answer},
+            'remediation': 'Compare it with the original picture, or examine it with a dedicated tool.',
+        }], 'There are signs of hidden data.'
+
+    def _check_capture(self, file_path, ml_service_url, kind):
+        if kind['extension'] == '.pcapng':
+            raise CheckFailed(
+                'The analysis service cannot read pcapng captures yet. Save it as .pcap and scan it again.',
+                can_retry=False)
+        answer = self._service(ml_service_url).analyze_capture(file_path, f"sample{kind['extension']}")
+        answer.pop('filename', None)
+        if not isinstance(answer.get('packet_count'), int):
+            raise CheckFailed('The analysis service sent an answer that could not be read.')
+
+        findings = []
+        if answer.get('is_anomalous'):
+            findings.append({
+                'finding_type': 'network',
+                'severity': 'medium',
+                'title': 'Unusual traffic',
+                'description': 'The pattern of connections differs from normal traffic, as in a network scan.',
+                'details': {'network_analysis': answer},
+                'remediation': 'Look at which device made the connections, and why.',
+            })
+        if answer.get('iocs_found'):
+            findings.append({
+                'finding_type': 'network',
+                'severity': 'medium',
+                'title': f"Contact with {len(answer['iocs_found'])} address(es) on the watch list",
+                'description': 'The watch list is a short built-in example list, not a live threat feed.',
+                'details': {'iocs': answer['iocs_found']},
+                'remediation': 'Look the addresses up in a current threat feed.',
+            })
+        if answer.get('suspicious_dns'):
+            findings.append({
+                'finding_type': 'network',
+                'severity': 'low',
+                'title': f"{len(answer['suspicious_dns'])} unusual website name(s)",
+                'description': 'These names look random, or end in a way that is often misused.',
+                'details': {'suspicious_domains': answer['suspicious_dns']},
+                'remediation': 'Check whether you know these names.',
+            })
+        return answer, findings, f"{answer['packet_count']} packets read."
+
+    def _check_strings(self, data):
+        strings = self.file_analyzer.extract_strings(data)
+        note = f"{strings['total_strings']} pieces of text read."
+        if not strings['suspicious_strings']:
+            return strings, [], note
+        # Web addresses are in nearly every file. Commands and registry paths say a little more.
+        telling = bool(strings['commands'] or strings['registry_keys'])
+        return strings, [{
+            'finding_type': 'strings',
+            'severity': 'low' if telling else 'info',
+            'title': 'Commands or registry paths in the text' if telling else 'Addresses in the text',
+            'description': 'Ordinary files contain these too. They help to understand what the file does.',
+            'details': {'strings': strings},
+            'remediation': 'Read the list and check that nothing in it surprises you.',
+        }], note
+
+    @staticmethod
+    def _service(url) -> MLClient:
+        if not url:
+            raise CheckFailed('The analysis service is not set up.', can_retry=False)
+        return MLClient(base_url=url)
+
+
+def tidy(value: Any, items: int = 100, letters: int = 1000) -> Any:
+    """Make a result small enough to store, and free of values the database refuses."""
+    if isinstance(value, dict):
+        return {str(key): tidy(item, items, letters) for key, item in list(value.items())[:items]}
+    if isinstance(value, (list, tuple)):
+        return [tidy(item, items, letters) for item in value[:items]]
+    if isinstance(value, str):
+        return value.replace('\x00', '')[:letters]
+    if isinstance(value, float) and not math.isfinite(value):
         return None
-
-    def _run_stego_analysis(self, file_path: str, ml_service_url: str, findings: list) -> dict:
-        """Run steganography detection on image files."""
-        # Check if file is an image type
-        ext = os.path.splitext(file_path)[1].lower()
-        image_exts = {'.png', '.jpg', '.jpeg', '.gif', '.bmp', '.tiff', '.webp'}
-        if ext not in image_exts:
-            return {'skipped': True, 'reason': f'Not an image file ({ext})'}
-
-        try:
-            ml_api_key = os.environ.get('ML_API_KEY', '')
-            headers = {'X-API-Key': ml_api_key} if ml_api_key else {}
-            with open(file_path, 'rb') as f:
-                response = requests.post(
-                    f'{ml_service_url}/analyze/stego',
-                    files={'file': (os.path.basename(file_path), f)},
-                    headers=headers,
-                    timeout=60
-                )
-            if response.status_code == 200:
-                result = response.json()
-                if result.get('has_hidden_data'):
-                    confidence = result.get('confidence', 0.5)
-                    findings.append({
-                        'finding_type': 'steganography',
-                        'severity': 'high' if confidence > 0.8 else 'medium',
-                        'title': 'Hidden data detected in image',
-                        'description': (
-                            f'Steganographic analysis detected hidden data '
-                            f'with {confidence*100:.0f}% confidence.'
-                        ),
-                        'confidence': confidence,
-                        'details': {'stego_analysis': result},
-                        'remediation': 'Extract and analyze the hidden payload. '
-                        'The image may be used for data exfiltration.',
-                    })
-                return result
-            else:
-                return {'error': f'Stego endpoint returned {response.status_code}'}
-        except requests.RequestException as e:
-            return {'error': f'Stego service unreachable: {str(e)}'}
-
-    def _run_network_analysis(self, file_path: str, ml_service_url: str, findings: list) -> dict:
-        """Run network traffic analysis on PCAP files."""
-        ext = os.path.splitext(file_path)[1].lower()
-        pcap_exts = {'.pcap', '.pcapng', '.cap'}
-        if ext not in pcap_exts:
-            return {'skipped': True, 'reason': f'Not a PCAP file ({ext})'}
-
-        try:
-            ml_api_key = os.environ.get('ML_API_KEY', '')
-            headers = {'X-API-Key': ml_api_key} if ml_api_key else {}
-            with open(file_path, 'rb') as f:
-                response = requests.post(
-                    f'{ml_service_url}/analyze/network',
-                    files={'file': (os.path.basename(file_path), f)},
-                    headers=headers,
-                    timeout=120
-                )
-            if response.status_code == 200:
-                result = response.json()
-                # Flag anomalies
-                if result.get('is_anomalous'):
-                    findings.append({
-                        'finding_type': 'network',
-                        'severity': 'high',
-                        'title': 'Network anomaly detected in PCAP',
-                        'description': f'Anomalous traffic patterns found. Score: {result.get("anomaly_score", 0):.2f}',
-                        'confidence': min(abs(result.get('anomaly_score', 0)) / 10, 1.0),
-                        'details': {'network_analysis': result},
-                        'remediation': 'Investigate the flagged network flows '
-                        'for potential C2 communication or data exfiltration.',
-                    })
-                # Flag suspicious DNS queries
-                suspicious_dns = result.get('suspicious_dns', [])
-                if suspicious_dns:
-                    findings.append({
-                        'finding_type': 'network',
-                        'severity': 'medium',
-                        'title': f'Suspicious DNS queries ({len(suspicious_dns)})',
-                        'description': 'PCAP contains queries to '
-                        'potentially malicious domains.',
-                        'confidence': 0.7,
-                        'details': {'suspicious_domains': suspicious_dns},
-                        'remediation': 'Block the listed domains and investigate affected hosts.',
-                    })
-                # Flag IOCs
-                iocs = result.get('iocs_found', [])
-                if iocs:
-                    findings.append({
-                        'finding_type': 'network',
-                        'severity': 'critical',
-                        'title': f'Known IOCs detected ({len(iocs)})',
-                        'description': f'Traffic to known malicious indicators: {", ".join(iocs[:5])}',
-                        'confidence': 0.95,
-                        'details': {'iocs': iocs},
-                        'remediation': 'Immediately isolate the affected system and perform incident response.',
-                    })
-                return result
-            else:
-                return {'error': f'Network endpoint returned {response.status_code}'}
-        except requests.RequestException as e:
-            return {'error': f'Network service unreachable: {str(e)}'}
-
-    @staticmethod
-    def _check_suspicious_imports(pe_info: dict) -> list:
-        """Check PE imports for potentially dangerous APIs."""
-        suspicious_apis = {
-            'VirtualAlloc', 'VirtualProtect', 'WriteProcessMemory',
-            'CreateRemoteThread', 'NtUnmapViewOfSection', 'QueueUserAPC',
-            'SetWindowsHookEx', 'URLDownloadToFile', 'WinExec',
-            'ShellExecute', 'CreateProcessA', 'CreateProcessW',
-            'RegSetValueEx', 'CryptEncrypt', 'InternetOpen',
-            'HttpSendRequest', 'IsDebuggerPresent', 'GetTickCount',
-        }
-        found = []
-        for imp in pe_info.get('imports', []):
-            for func in imp.get('functions', []):
-                if func in suspicious_apis:
-                    found.append(f'{imp["dll"]}::{func}')
-        return found
-
-    @staticmethod
-    def _calculate_threat_score(findings: List[Dict]) -> int:
-        """0-100 threat score based on findings."""
-        if not findings:
-            return 0
-        severity_weights = {'critical': 40, 'high': 25, 'medium': 10, 'low': 3, 'info': 1}
-        score = 0
-        for f in findings:
-            weight = severity_weights.get(f.get('severity', 'info'), 1)
-            confidence = f.get('confidence', 0.5)
-            score += weight * confidence
-        return min(int(score), 100)
+    return value
