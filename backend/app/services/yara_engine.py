@@ -21,29 +21,46 @@ class YaraEngine:
     def __init__(self, rules_directory: str = None):
         self.rules_directory = rules_directory
         self.compiled_rules = None
+        self.rules_by_namespace = {}
 
-    def compile_rules_from_sources(self, rules_list: List[Dict[str, str]]) -> bool:
+    def compile_rules_from_sources(self, rules_list: List[Dict[str, str]]) -> List[str]:
+        """Compile {name, content, severity} rules and return the names of those that cannot be read.
+
+        One broken rule must not switch the others off, so when the whole set does not
+        compile, each rule is tried on its own and only the readable ones are kept.
         """
-        Compile YARA rules from a list of {name, content} dicts.
-        Returns True if compilation succeeded.
-        """
-        if not YARA_AVAILABLE:
-            return False
-
-        sources = {}
-        for rule in rules_list:
-            namespace = rule.get('name', 'default')
-            # Sanitize namespace to be a valid identifier if needed, mostly yara handles strings ok map keys
-            sources[namespace] = rule['content']
-
+        self.compiled_rules = None
+        self.rules_by_namespace = {f'rule_{number}': rule for number, rule in enumerate(rules_list)}
+        sources = {namespace: rule['content'] for namespace, rule in self.rules_by_namespace.items()}
+        if not sources:
+            return []
         try:
-            self.compiled_rules = yara.compile(sources=sources)
-            return True
-        except yara.SyntaxError:
-            return False
+            self.compiled_rules = self._compile(sources)
+            return []
+        except yara.Error:
+            pass
+
+        readable, unreadable = {}, []
+        for namespace, content in sources.items():
+            try:
+                self._compile({namespace: content})
+                readable[namespace] = content
+            except yara.Error:
+                unreadable.append(self.rules_by_namespace[namespace].get('name') or 'Unnamed rule')
+        if readable:
+            self.compiled_rules = self._compile(readable)
+        return unreadable
+
+    @staticmethod
+    def _compile(sources: Dict[str, str]):
+        # Rules are written by users, so they may not read other files on the server.
+        return yara.compile(sources=sources, includes=False)
 
     def match_file(self, file_path: str, rules_list: List[Dict[str, str]] = None) -> List[Dict[str, Any]]:
-        """Match a file against compiled or provided YARA rules."""
+        """Match a file against the given rules, or against the ones compiled before.
+
+        Raises yara.Error when the file cannot be checked.
+        """
         if not YARA_AVAILABLE:
             return self._fallback_match(file_path, rules_list or [])
 
