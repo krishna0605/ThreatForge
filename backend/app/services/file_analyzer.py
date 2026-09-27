@@ -200,9 +200,10 @@ class FileAnalyzer:
         # Deduplicate and limit
         return {
             'total_strings': len(all_strings),
-            'suspicious_strings': list(set(suspicious))[:50],
-            'urls': list(set(urls))[:20],
-            'ips': list(set(ips))[:20],
-            'emails': list(set(emails))[:10],
-            'registry_keys': list(set(registry_keys))[:10],
+            'suspicious_strings': list(dict.fromkeys(suspicious))[:50],
+            'urls': list(dict.fromkeys(urls))[:20],
+            'ips': list(dict.fromkeys(ips))[:20],
+            'emails': list(dict.fromkeys(emails))[:10],
+            'registry_keys': list(dict.fromkeys(registry_keys))[:10],
+            'commands': list(dict.fromkeys(commands))[:10],
         }
