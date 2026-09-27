@@ -1,7 +1,7 @@
 """Unit Tests — YARA Engine"""
 import os
 import pytest
-from app.services.yara_engine import YaraEngine
+from app.services.yara_engine import MAX_PLACES_PER_RULE, YaraEngine
 
 
 @pytest.fixture
@@ -64,14 +64,42 @@ class TestMatchFile:
         # Should return empty or no positive matches
         assert isinstance(matches, list)
 
-    def test_match_file_invalid_rule(self, engine, tmp_path):
+    def test_one_broken_rule_does_not_switch_the_others_off(self, engine, tmp_path):
+        f = tmp_path / "target.bin"
+        f.write_bytes(b'this contains test_string in it')
+        rules = [
+            {'name': 'Broken', 'content': INVALID_YARA_RULE},
+            {'id': 'rule-1', 'name': 'Good', 'content': VALID_YARA_RULE, 'severity': 'critical'},
+            # Two rules may share a name.
+            {'name': 'Good', 'content': VALID_YARA_RULE, 'severity': 'low'},
+        ]
+
+        assert engine.compile_rules_from_sources(rules) == ['Broken']
+        matches = engine.match_file(str(f))
+
+        assert [(m['rule_id'], m['severity']) for m in matches] == [('rule-1', 'critical'), (None, 'low')]
+        assert matches[0]['namespace'] == 'Good'
+        assert matches[0]['matched_strings'][0]['data'] == b'test_string'.hex()
+
+    def test_only_broken_rules(self, engine, tmp_path):
         f = tmp_path / "target.bin"
         f.write_bytes(b'test data')
+        rules = [{'name': 'Broken', 'content': INVALID_YARA_RULE}]
+        assert engine.compile_rules_from_sources(rules) == ['Broken']
+        assert engine.match_file(str(f), rules) == []
 
-        rules = [{'name': 'BadRule', 'content': INVALID_YARA_RULE}]
-        matches = engine.match_file(str(f), rules)
-        # Should handle gracefully — returns list (possibly with error entries)
-        assert isinstance(matches, list)
+    def test_places_in_the_file_are_limited(self, engine, tmp_path):
+        f = tmp_path / "target.bin"
+        f.write_bytes(b'test_string ' * 200)
+        match = engine.match_file(str(f), [{'name': 'Many', 'content': VALID_YARA_RULE}])[0]
+        assert len(match['matched_strings']) == MAX_PLACES_PER_RULE
+
+    def test_a_rule_cannot_read_other_files(self, engine, tmp_path):
+        other = tmp_path / "other.yar"
+        other.write_text(VALID_YARA_RULE)
+        rule = f'include "{other.as_posix()}"'
+        assert engine.validate_rule(rule)['valid'] is False
+        assert engine.compile_rules_from_sources([{'name': 'Include', 'content': rule}]) == ['Include']
 
 
 class TestConvenienceMethods:
