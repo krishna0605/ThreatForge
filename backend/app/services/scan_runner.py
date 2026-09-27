@@ -56,146 +56,115 @@ def perform_scan_job(job: dict):
         remove_upload(job.get('file_path'))
         return
 
-    scan_id = job['scan_id']
-    scan_file_id = job['scan_file_id']
-    user_id = job['user_id']
-    file_path = job['file_path']
-    safe_name = job['filename']
-    options = job.get('options') or {}
-    request_ip = job.get('ip_address')
-
+    keep_file = False
     try:
-        _run_scan(scan_id, scan_file_id, user_id, file_path, safe_name, options, request_ip)
+        keep_file = _run_scan(job)
     finally:
-        # The sample is only needed while scanning; results live in the database.
-        remove_upload(file_path)
+        # A sample is deleted as soon as it is not needed. When a check failed for a reason
+        # that may pass, it stays for up to an hour so the scan can be tried again.
+        if not keep_file:
+            remove_upload(job['file_path'])
 
 
-def _run_scan(scan_id, scan_file_id, user_id, file_path, safe_name, options, request_ip):
+def _load_rules(user_id: str, ruleset: str | None) -> list[dict]:
+    try:
+        query = supabase.table('yara_rules').select('id, name, rule_content, category, severity') \
+            .eq('is_enabled', True) \
+            .or_(f"user_id.eq.{user_id},is_builtin.eq.true")
+        if ruleset and ruleset != 'all':
+            query = query.eq('category', ruleset)
+        rows = query.execute().data or []
+    except Exception as error:
+        logger.exception("Could not load the detection rules")
+        raise CheckFailed('The detection rules could not be loaded.') from error
+    return [{**row, 'content': row['rule_content']} for row in rows]
+
+
+def _save_findings(scan_id: str, scan_file_id: str, findings: list[dict]):
+    rows, rule_rows = [], []
+    for finding in findings:
+        finding_id = uuid.uuid4()
+        rows.append(FindingModel(
+            id=finding_id,
+            scan_id=uuid.UUID(scan_id),
+            scan_file_id=uuid.UUID(scan_file_id),
+            detected_at=datetime.now(timezone.utc),
+            **{key: finding[key] for key in FINDING_KEYS if key in finding},
+        ).to_dict(exclude={'rule_matches'}))
+        match = finding.get('details', {}).get('match')
+        if finding['finding_type'] == 'yara' and match:
+            rule_rows.append(RuleMatchModel(
+                id=uuid.uuid4(),
+                finding_id=finding_id,
+                rule_id=match.get('rule_id'),
+                rule_name=match['rule_name'],
+                matched_strings=match.get('matched_strings') or [],
+            ).to_dict())
+    if rows:
+        supabase.table('findings').insert(rows).execute()
+    if rule_rows:
+        supabase.table('rule_matches').insert(rule_rows).execute()
+
+
+def _run_scan(job: dict) -> bool:
+    """Scan the file and store the result. Returns whether the file is worth keeping for a retry."""
+    scan_id = job['scan_id']
+    options = job.get('options') or {}
     try:
         supabase.table('scans').update({'status': 'running'}).eq('id', scan_id).execute()
 
-        yara_rules = []
-        if options.get('enable_yara', True):
-            try:
-                rules_query = supabase.table('yara_rules').select('name, rule_content, category') \
-                    .eq('is_enabled', True) \
-                    .or_(f"user_id.eq.{user_id},is_builtin.eq.true")
-
-                yara_ruleset = options.get('yara_ruleset', 'all')
-                if yara_ruleset and yara_ruleset != 'all':
-                    rules_query = rules_query.eq('category', yara_ruleset)
-
-                rules_res = rules_query.execute()
-                if rules_res.data:
-                    yara_rules = [{'name': r['name'], 'content': r['rule_content']} for r in rules_res.data]
-            except Exception as e:
-                logger.error("Error fetching rules: %s", e)
-
-        orchestrator = ScanOrchestrator()
-        results = orchestrator.run_scan(
-            file_path=file_path,
-            options={
-                'enable_ml': options.get('enable_ml', True),
-                'enable_yara': options.get('enable_yara', True),
-                'enable_stego': options.get('enable_stego', True),
-                'enable_pcap': options.get('enable_pcap', False),
-                'enable_entropy': options.get('enable_entropy', True),
-                'enable_pe': options.get('enable_pe', True),
-            },
-            yara_rules=yara_rules if options.get('enable_yara', True) else [],
+        result = ScanOrchestrator().run_scan(
+            file_path=job['file_path'],
+            options=options,
+            load_rules=lambda: _load_rules(job['user_id'], options.get('yara_ruleset')),
             ml_service_url=current_app.config.get('ML_SERVICE_URL'),
+            filename=job['filename'],
         )
+        findings = result['findings']
+        threats = sum(1 for finding in findings if finding['severity'] in SERIOUS)
 
         supabase.table('scan_files').update({
-            'file_hash_sha256': results['metadata'].get('sha256'),
-            'mime_type': results['metadata'].get('mime_type'),
-            'entropy': results.get('entropy'),
-        }).eq('id', scan_file_id).execute()
-
-        threats = 0
-        findings_to_insert = []
-        rule_matches_to_insert = []
-
-        for f_data in results.get('findings', []):
-            finding_id = str(uuid.uuid4())
-            finding_model = FindingModel(
-                id=uuid.UUID(finding_id),
-                scan_id=uuid.UUID(scan_id),
-                scan_file_id=uuid.UUID(scan_file_id),
-                finding_type=f_data['finding_type'],
-                severity=f_data['severity'],
-                title=f_data['title'],
-                description=f_data.get('description'),
-                confidence=f_data.get('confidence'),
-                details=f_data.get('details', {}),
-                remediation=f_data.get('remediation'),
-                detected_at=datetime.now(timezone.utc),
-            )
-            findings_to_insert.append(finding_model.to_dict(exclude={'rule_matches'}))
-
-            if f_data['severity'] in ('critical', 'high', 'medium'):
-                threats += 1
-
-            if f_data['finding_type'] == 'yara' and 'match' in f_data.get('details', {}):
-                match_data = f_data['details']['match']
-                rule_match_model = RuleMatchModel(
-                    id=uuid.uuid4(),
-                    finding_id=uuid.UUID(finding_id),
-                    rule_name=match_data.get('rule_name', 'unknown'),
-                    matched_strings=match_data.get('matched_strings', []),
-                )
-                rule_matches_to_insert.append(rule_match_model.to_dict())
-
-        if findings_to_insert:
-            supabase.table('findings').insert(findings_to_insert).execute()
-        if rule_matches_to_insert:
-            supabase.table('rule_matches').insert(rule_matches_to_insert).execute()
-
+            'file_hash_sha256': result['metadata'].get('sha256'),
+            'mime_type': result['metadata'].get('mime_type'),
+            'entropy': result['entropy'],
+        }).eq('id', job['scan_file_id']).execute()
+        if job.get('retry'):
+            supabase.table('findings').delete().eq('scan_id', scan_id).execute()
+        _save_findings(scan_id, job['scan_file_id'], findings)
         supabase.table('scans').update({
             'status': 'completed',
             'threats_found': threats,
-            'duration_seconds': results.get('duration_seconds', 0),
+            'duration_seconds': result['duration_seconds'],
             'completed_at': datetime.now(timezone.utc).isoformat(),
+            **result_changes(result, options),
         }).eq('id', scan_id).execute()
+    except Exception:
+        logger.exception("Scan %s could not be finished", scan_id)
+        _mark_failed(scan_id)
+        return True
 
+    _tell_the_user(job, result, threats)
+    return any(check['can_retry'] for check in failed_checks(result['checks']))
+
+
+def _tell_the_user(job: dict, result: dict, threats: int):
+    """Add the activity entry and notifications. The scan is already saved if this fails."""
+    try:
         supabase.table('activity_logs').insert({
-            'user_id': user_id,
+            'user_id': job['user_id'],
             'action': 'scan_completed',
             'resource_type': 'scan',
-            'resource_id': scan_id,
-            'metadata': {'filename': safe_name, 'threats': threats},
-            'ip_address': request_ip,
+            'resource_id': job['scan_id'],
+            'metadata': {'filename': job['filename'], 'threats': threats, 'verdict': result['verdict']},
+            'ip_address': job.get('ip_address'),
         }).execute()
 
-        try:
-            from ..services.notifications import notify_scan_complete, notify_threat_detected
-
-            severities = [f.get('severity', 'low') for f in results.get('findings', [])]
-            if 'critical' in severities:
-                threat_level = 'critical'
-            elif 'high' in severities:
-                threat_level = 'high'
-            elif 'medium' in severities:
-                threat_level = 'medium'
-            else:
-                threat_level = 'clean'
-
-            notify_scan_complete(
-                user_id, scan_id, safe_name,
-                len(results.get('findings', [])),
-                threat_level,
-                results.get('duration_seconds', 0),
-            )
-
-            if threat_level in ('critical', 'high'):
-                notify_threat_detected(
-                    user_id, scan_id, safe_name, threat_level, threats,
-                    results.get('findings', [])[:5],
-                )
-        except Exception as notif_err:
-            logger.warning("Notification error (non-fatal): %s", notif_err)
-
-    except Exception as e:
-        logger.error("Scan job failed for %s: %s", scan_id, e)
-        _mark_failed(scan_id)
+        findings = sorted(result['findings'], key=lambda finding: WORST_FIRST.index(finding['severity']))
+        level = threat_level(result)
+        notify_scan_complete(
+            job['user_id'], job['scan_id'], job['filename'], len(findings), level, result['duration_seconds'])
+        if level in ('critical', 'high'):
+            notify_threat_detected(
+                job['user_id'], job['scan_id'], job['filename'], level, threats, findings[:5])
+    except Exception:
+        logger.warning("Could not send the notifications for scan %s", job['scan_id'], exc_info=True)
