@@ -63,7 +63,7 @@ docker compose logs -f backend
 # 1. Generate new secrets
 python -c "import secrets; print(secrets.token_hex(32))"
 
-# 2. Update in deployment platform (Railway/Vercel/HF)
+# 2. Update in deployment platform (Render/Vercel/HF)
 # 3. Redeploy all services
 # 4. Existing JWTs will be invalidated (users must re-login)
 ```
@@ -82,8 +82,9 @@ docker compose build --no-cache backend
 ## Emergency Rollback
 
 1. **Vercel:** Dashboard → Project → Deployments → click "..." → Promote to Production
-2. **Railway:** Dashboard → Project → Deployments → Rollback
-3. **HF Spaces:** `cd ml-service && git revert HEAD && git push space main`
+2. **Render:** Dashboard → Service → Events → Rollback to a previous deploy
+3. **HF Spaces:** GitHub → Actions → Release to Production → Run workflow, with an older commit as `ref`.
+   Tick `without_ci` if that commit is older than the "CI passed" check.
 4. **Docker Compose:** `git checkout HEAD~1 -- docker-compose.yml && docker compose up -d`
 
 ## Monitoring Checklist
