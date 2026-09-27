@@ -101,6 +101,16 @@ class TestExtractStrings:
         assert len(result['urls']) > 0
         assert 'malicious-domain.com' in result['urls'][0]
 
+    def test_extract_strings_finds_commands(self):
+        data = b'\x00run PowerShell -nop\x00\x00then powershell again\x00' + 'cmd.exe /c dir'.encode('utf-16-le')
+        result = FileAnalyzer.extract_strings(data)
+        assert result['commands'] == ['powershell', 'cmd.exe']
+
+    def test_extract_strings_gives_the_same_order_every_time(self):
+        data = b'\x00'.join(b'http://site-%d.test' % number for number in range(9))
+        expected = [f'http://site-{number}.test' for number in range(9)]
+        assert FileAnalyzer.extract_strings(data)['urls'] == expected
+
     def test_extract_strings_empty_data(self):
         result = FileAnalyzer.extract_strings(b'', min_length=6)
         assert result['total_strings'] == 0
