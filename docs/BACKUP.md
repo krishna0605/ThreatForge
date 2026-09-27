@@ -4,9 +4,9 @@
 
 | Item | Strategy | Frequency |
 |------|----------|-----------|
-| PostgreSQL data | Supabase automatic backups (Pro plan: PITR) | Daily / continuous |
-| Schema | Versioned in `supabase-setup.sql` | On every schema change |
-| RLS policies | Included in setup script | On every policy change |
+| PostgreSQL data | Manual export. The free plan has no automatic backups. | Before every migration |
+| Schema | Versioned in `backend/supabase/migrations/` | On every schema change |
+| RLS policies | Included in the migrations, tested by `backend/supabase/tests/run.sh` | On every policy change |
 
 **Manual backup:**
 ```bash
