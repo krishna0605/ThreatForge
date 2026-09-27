@@ -160,7 +160,8 @@ class FileAnalyzer:
         wide_strings = re.findall(wide_pattern, data)
         decoded_wide = [s.decode('utf-16-le', errors='ignore') for s in wide_strings]
 
-        all_strings = list(set(decoded_strings + decoded_wide))
+        # Without repeats, in the order they appear, so the same file always gives the same result
+        all_strings = list(dict.fromkeys(decoded_strings + decoded_wide))
 
         # Classify suspicious strings
         suspicious = []
@@ -168,6 +169,7 @@ class FileAnalyzer:
         ips = []
         emails = []
         registry_keys = []
+        commands = []
 
         url_pattern = re.compile(r'https?://[\w\-._~:/?#\[\]@!$&\'()*+,;=%]+', re.IGNORECASE)
         ip_pattern = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b')
@@ -190,6 +192,7 @@ class FileAnalyzer:
             ips.extend(found_ip)
             emails.extend(found_email)
             registry_keys.extend(found_reg)
+            commands.extend(command.lower() for command in found_exec)
 
             if found_url or found_ip or found_email or found_reg or found_exec or found_b64:
                 suspicious.append(s[:200])
