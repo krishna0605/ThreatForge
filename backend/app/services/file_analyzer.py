@@ -2,6 +2,7 @@
 import os
 import math
 import hashlib
+from collections import Counter
 from typing import Dict, Any
 
 
@@ -13,15 +14,11 @@ class FileAnalyzer:
         """Calculate Shannon entropy of data."""
         if not data:
             return 0.0
-        byte_counts = [0] * 256
-        for byte in data:
-            byte_counts[byte] += 1
         length = len(data)
         entropy = 0.0
-        for count in byte_counts:
-            if count > 0:
-                probability = count / length
-                entropy -= probability * math.log2(probability)
+        for count in Counter(data).values():
+            probability = count / length
+            entropy -= probability * math.log2(probability)
         return round(entropy, 4)
 
     @staticmethod
@@ -89,13 +86,14 @@ class FileAnalyzer:
                     'virtual_size': section.Misc_VirtualSize,
                     'raw_size': section.SizeOfRawData,
                     'entropy': round(section.get_entropy(), 4),
+                    'executable': bool(section.Characteristics & 0x20000000),
                 })
             imports = []
             if hasattr(pe, 'DIRECTORY_ENTRY_IMPORT'):
                 for entry in pe.DIRECTORY_ENTRY_IMPORT:
                     dll_name = entry.dll.decode('utf-8', errors='replace')
                     funcs = [imp.name.decode('utf-8', errors='replace') for imp in entry.imports if imp.name]
-                    imports.append({'dll': dll_name, 'functions': funcs[:20]})
+                    imports.append({'dll': dll_name, 'functions': funcs})
 
             return {
                 'is_pe': True,
