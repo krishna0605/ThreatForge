@@ -49,32 +49,30 @@ class YaraEngine:
 
         if rules_list:
             self.compile_rules_from_sources(rules_list)
-
         if not self.compiled_rules:
-            # If no rules provided and none compiled, return empty
             return []
 
-        try:
-            matches = self.compiled_rules.match(file_path)
-            results = []
-            for match in matches:
-                matched_strings = []
-                for s in match.strings:
-                    for instance in s.instances:
-                        matched_strings.append({
-                            'offset': instance.offset,
-                            'identifier': s.identifier,
-                            'data': instance.matched_data.hex()[:100],
-                        })
-                results.append({
-                    'rule_name': match.rule,
-                    'namespace': match.namespace,
-                    'tags': list(match.tags),
-                    'matched_strings': matched_strings,
-                })
-            return results
-        except Exception as e:
-            return [{'error': str(e)}]
+        results = []
+        for match in self.compiled_rules.match(file_path, timeout=MATCH_TIMEOUT_SECONDS):
+            rule = self.rules_by_namespace.get(match.namespace, {})
+            places = (
+                {
+                    'offset': instance.offset,
+                    'identifier': string.identifier,
+                    'data': instance.matched_data.hex()[:100],
+                }
+                for string in match.strings for instance in string.instances
+            )
+            results.append({
+                'rule_name': match.rule,
+                'rule_id': rule.get('id'),
+                'namespace': rule.get('name', match.namespace),
+                'severity': rule.get('severity'),
+                'category': rule.get('category'),
+                'tags': list(match.tags),
+                'matched_strings': list(islice(places, MAX_PLACES_PER_RULE)),
+            })
+        return results
 
     def validate_rule(self, rule_content: str) -> Dict[str, Any]:
         """Validate YARA rule syntax."""
@@ -82,7 +80,7 @@ class YaraEngine:
             return self._fallback_validate(rule_content)
 
         try:
-            yara.compile(source=rule_content)
+            yara.compile(source=rule_content, includes=False)
             return {'valid': True, 'errors': []}
         except yara.SyntaxError as e:
             return {'valid': False, 'errors': [str(e)]}
