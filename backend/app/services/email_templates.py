@@ -145,20 +145,20 @@ def weekly_digest_email(total_scans: int, total_threats: int,
     """Generate weekly digest email content."""
     scans_html = ''
     for s in recent_scans[:10]:
-        sev = s.get('threat_level', 'clean')
-        color = '#22c55e' if sev == 'clean' else '#f59e0b' if sev in ('low', 'medium') else '#ef4444'
+        sev = s.get('threat_level') or 'not rated'
+        color = level_color(sev)
         scans_html += f"""
         <tr>
-          <td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#d1d5db;font-size:11px;">{s.get('filename', 'Unknown')}</td>  # noqa: E501
+          <td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#d1d5db;font-size:11px;">{escape(s.get('filename') or 'Unknown')}</td>
           <td style="padding:6px 12px;border-bottom:1px solid #1f2937;">
             <span style="color:{color};font-size:10px;font-weight:bold;">{sev.upper()}</span>
           </td>
-          <td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#6b7280;font-size:10px;">{s.get('created_at', '')[:10]}</td>  # noqa: E501
+          <td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#6b7280;font-size:10px;">{s.get('created_at', '')[:10]}</td>
         </tr>"""
 
     content = f"""
     <div style="margin-bottom:24px;">
-      <span style="display:inline-block;padding:4px 12px;background:#3b82f620;color:#3b82f6;font-size:11px;letter-spacing:2px;font-weight:bold;border:1px solid #3b82f640;">  # noqa: E501
+      <span style="display:inline-block;padding:4px 12px;background:#3b82f620;color:#3b82f6;font-size:11px;letter-spacing:2px;font-weight:bold;border:1px solid #3b82f640;">
         📊 WEEKLY SECURITY DIGEST
       </span>
     </div>
