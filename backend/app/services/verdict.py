@@ -50,3 +50,9 @@ def decide(findings: list[dict], checks: list[dict] | None = None) -> dict:
 def level_of(score: int) -> str:
     """The name of the range a score falls in."""
     return next(name for name, (lowest, _) in RANGES.items() if score >= lowest)
+
+
+def threat_level(result: dict) -> str:
+    """The word used in notifications: how serious the score is, or how the scan ended."""
+    level = level_of(result.get('score') or 0)
+    return level if level in SERIOUS else result.get('verdict') or 'not rated'
