@@ -1,14 +1,21 @@
-"""ML Client Service — HTTP client to ML inference service"""
+"""Client for the ML service"""
 import os
+import time
+from typing import Any, Dict
+
 import requests
-from typing import Dict, Any
+
+from .scan_checks import CheckFailed
+
+RETRY_PAUSE_SECONDS = 3
+WAKING_UP = (502, 503, 504)
 
 
 class MLClient:
-    """Client for communicating with the ML inference service."""
+    """Sends files to the ML service. Raises CheckFailed with a readable reason when it cannot."""
 
     def __init__(self, base_url: str = None):
-        self.base_url = base_url or os.environ.get('ML_SERVICE_URL', 'http://localhost:7860')
+        self.base_url = (base_url or os.environ.get('ML_SERVICE_URL', 'http://localhost:7860')).rstrip('/')
         self.api_key = os.environ.get('ML_API_KEY', '')
 
     def _get_headers(self) -> dict:
