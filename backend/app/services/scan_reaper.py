@@ -60,12 +60,6 @@ def reap_stale_scans(now: datetime | None = None) -> int:
             'completed_at': now.isoformat(),
         }).in_('id', scan_ids).in_('status', ['queued', 'running']).execute()
 
-        files = (
-            supabase.table('scan_files').select('storage_path').in_('scan_id', scan_ids).execute().data or []
-        )
-        for row in files:
-            remove_upload(row.get('storage_path'))
-
         logger.warning("Marked %d stale scan(s) as failed", len(scan_ids))
         return len(scan_ids)
     except Exception:
