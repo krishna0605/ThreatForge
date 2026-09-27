@@ -1,20 +1,38 @@
-"""Scan Orchestrator Service"""
+"""Runs every check on one file and works out the result."""
+import math
 import os
 import time
-import requests
-from typing import Dict, Any, List
+from functools import partial
+from typing import Any, Callable
 
-import logging
-
+from . import file_kind
 from .file_analyzer import FileAnalyzer
-from .yara_engine import YaraEngine
 from .ml_client import MLClient
+from .scan_checks import CheckFailed, CheckList, CheckNotNeeded, NOT_NEEDED, OFF
+from .verdict import SERIOUS, decide
+from .yara_engine import YARA_AVAILABLE, YaraEngine
 
-logger = logging.getLogger(__name__)
+if YARA_AVAILABLE:
+    import yara
+
+HIGH_ENTROPY = 7.5
+PACKED_SECTION_ENTROPY = 7.2
+PROGRAM_EXTENSIONS = {'.exe', '.dll', '.bin', ''}
+
+# Functions used to put code into another program, or to fetch and start one. A trailing
+# A or W (the two text versions of a Windows function) is ignored.
+INJECTION_FUNCTIONS = {
+    'VirtualAllocEx', 'WriteProcessMemory', 'CreateRemoteThread', 'NtUnmapViewOfSection',
+    'QueueUserAPC', 'SetThreadContext', 'SetWindowsHookEx',
+}
+DOWNLOAD_FUNCTIONS = {'URLDownloadToFile', 'InternetOpen', 'HttpSendRequest'}
+START_FUNCTIONS = {'WinExec', 'ShellExecute', 'ShellExecuteEx', 'CreateProcess'}
+
+SWITCHED_OFF = 'Switched off for this scan.'
 
 
 class ScanOrchestrator:
-    """Orchestrates the complete scan workflow for a single file."""
+    """Runs the checks one after another. A check that fails never stops the others."""
 
     def __init__(self):
         self.file_analyzer = FileAnalyzer()
