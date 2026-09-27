@@ -7,13 +7,18 @@ from datetime import datetime, timezone
 from flask import current_app
 
 from ..models.finding import FindingModel, RuleMatchModel
-from ..services.scanner import ScanOrchestrator
 from ..supabase_client import supabase
+from .notifications import notify_scan_complete, notify_threat_detected
+from .scan_checks import CheckFailed, failed_checks
+from .scan_results import result_changes
+from .scanner import ScanOrchestrator
+from .verdict import SERIOUS, WORST_FIRST, threat_level
 
 logger = logging.getLogger('threatforge.scan_runner')
 
 
 REQUIRED_JOB_FIELDS = ('scan_id', 'scan_file_id', 'user_id', 'file_path', 'filename')
+FINDING_KEYS = ('finding_type', 'severity', 'title', 'description', 'confidence', 'details', 'remediation')
 
 
 def _mark_failed(scan_id: str):
