@@ -213,14 +213,19 @@ def send_weekly_digest(user_id: str):
             .gte('created_at', cutoff) \
             .order('created_at', desc=True) \
             .execute()
-        scans = scans_res.data or []
+        scans = [
+            {**scan, 'threat_level': threat_level(summary(scan))}
+            for scan in scans_res.data or []
+        ]
     except Exception:
-        scans = []
+        # Better no digest than one that says there were no scans
+        logger.exception("Could not gather the weekly digest")
+        return
 
     total_scans = len(scans)
-    total_threats = sum(1 for s in scans if s.get('threat_level') in ('critical', 'high', 'medium'))
-    critical_count = sum(1 for s in scans if s.get('threat_level') == 'critical')
-    high_count = sum(1 for s in scans if s.get('threat_level') == 'high')
+    total_threats = sum(1 for s in scans if s['threat_level'] in ('critical', 'high', 'medium'))
+    critical_count = sum(1 for s in scans if s['threat_level'] == 'critical')
+    high_count = sum(1 for s in scans if s['threat_level'] == 'high')
 
     recent_scans = []
     for s in scans[:10]:
@@ -228,7 +233,7 @@ def send_weekly_digest(user_id: str):
         fname = files[0]['filename'] if files else 'Unknown'
         recent_scans.append({
             'filename': fname,
-            'threat_level': s.get('threat_level', 'clean'),
+            'threat_level': s['threat_level'],
             'created_at': s.get('created_at', ''),
         })
 
