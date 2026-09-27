@@ -1,0 +1,114 @@
+"""A scan job, from the queue to the stored result."""
+import uuid
+
+import pytest
+
+from app.services import scan_results, scan_runner, scanner
+from app.services.scan_checks import CheckFailed
+from tests.fake_supabase import FakeSupabase
+
+SCAN_ID, FILE_ID, USER_ID = (str(uuid.UUID(int=number)) for number in (1, 2, 3))
+RULE = {
+    'id': str(uuid.UUID(int=4)), 'name': 'Marker', 'severity': 'high', 'category': 'custom', 'is_enabled': True,
+    'rule_content': 'rule Marker { strings: $a = "marker" condition: $a }',
+}
+
+
+@pytest.fixture(params=[True, False], ids=['new columns', 'older database'])
+def setup(request, app, tmp_path, monkeypatch):
+    database = FakeSupabase(
+        result_columns=request.param,
+        scans=[{'id': SCAN_ID, 'user_id': USER_ID, 'status': 'queued', 'options': {'enable_ml': True}}],
+        scan_files=[{'id': FILE_ID, 'scan_id': SCAN_ID}],
+        yara_rules=[RULE, {**RULE, 'id': 'off', 'is_enabled': False}],
+    )
+    told = []
+    monkeypatch.setattr(scan_results, '_columns', {'ready': False, 'checked_at': None})
+    for module in (scan_results, scan_runner):
+        monkeypatch.setattr(module, 'supabase', database)
+    monkeypatch.setattr(scan_runner, 'notify_scan_complete', lambda *args: told.append(('done', *args[2:5])))
+    monkeypatch.setattr(scan_runner, 'notify_threat_detected', lambda *args: told.append(('threat', args[3])))
+
+    def run(contents=b'plain text', **extra):
+        path = tmp_path / 'upload'
+        path.write_bytes(contents)
+        with app.app_context():
+            scan_runner.perform_scan_job({
+                'scan_id': SCAN_ID, 'scan_file_id': FILE_ID, 'user_id': USER_ID, 'file_path': str(path),
+                'filename': extra.pop('filename', 'note.txt'), 'options': {'enable_ml': True}, **extra,
+            })
+        return scan_results.detail(
+            scan_results.load_scan(SCAN_ID), [{'storage_path': str(path)}], scan_results.load_findings(SCAN_ID))
+
+    run.database, run.told, run.upload = database, told, tmp_path / 'upload'
+    return run
+
+
+def test_a_clean_file(setup):
+    scan = setup()
+    assert (scan['status'], scan['verdict'], scan['score'], scan['threats_found']) == ('completed', 'clean', 0, 0)
+    assert len(scan['checks']) == 8 and scan['findings'] == []
+    assert setup.told == [('done', 'note.txt', 0, 'clean')]
+    assert not setup.upload.exists()
+
+
+def test_a_matching_rule(setup):
+    scan = setup(b'a marker in the text')
+    assert (scan['verdict'], scan['threats_found']) == ('suspicious', 1)
+    assert setup.told == [('done', 'note.txt', 1, 'high'), ('threat', 'high')]
+    [match] = setup.database.rows('rule_matches')
+    assert (match['rule_name'], match['rule_id']) == ('Marker', RULE['id'])
+
+
+def test_a_failed_check_can_be_tried_again(setup, monkeypatch):
+    class Asleep:
+        def __init__(self, base_url):
+            pass
+
+        def analyze_image(self, *_):
+            raise CheckFailed('The analysis service could not be reached.')
+
+    class Awake(Asleep):
+        def analyze_image(self, *_):
+            return {'has_hidden_data': False}
+
+    picture = b'\x89PNG\r\n\x1a\n marker'
+    monkeypatch.setattr(scanner, 'MLClient', Asleep)
+    monkeypatch.setitem(RULE, 'severity', 'low')
+    first = setup(picture, filename='photo.png')
+    assert (first['verdict'], first['complete'], first['can_retry']) == ('incomplete', False, True)
+    assert setup.told[-1] == ('done', 'photo.png', 1, 'incomplete')
+
+    monkeypatch.setattr(scanner, 'MLClient', Awake)
+    second = setup(picture, filename='photo.png', retry=True)
+    assert (second['verdict'], second['complete'], second['can_retry']) == ('clean', True, False)
+    assert len(second['findings']) == 1  # replaced, not added
+
+
+def test_rules_that_cannot_be_loaded(setup, monkeypatch):
+    working = setup.database.table
+
+    def table(name):
+        if name == 'yara_rules':
+            raise ConnectionError('database password in this message')
+        return working(name)
+    monkeypatch.setattr(setup.database, 'table', table)
+    scan = setup()
+    assert scan['verdict'] == 'incomplete'
+    assert 'password' not in str(scan)
+
+
+def test_a_crash_marks_the_scan_as_failed(setup, monkeypatch):
+    def crash(*args, **kwargs):
+        raise MemoryError('out of memory')
+    monkeypatch.setattr(scan_runner.ScanOrchestrator, 'run_scan', crash)
+    scan = setup()
+    assert (scan['status'], scan['verdict'], scan['can_retry']) == ('failed', None, True)
+    assert setup.told == []
+
+
+def test_a_notification_problem_does_not_undo_the_scan(setup, monkeypatch):
+    def broken(*args):
+        raise ConnectionError('mail service down')
+    monkeypatch.setattr(scan_runner, 'notify_scan_complete', broken)
+    assert setup()['verdict'] == 'clean'
