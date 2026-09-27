@@ -40,16 +40,16 @@ def threat_alert_email(scan_id: str, filename: str, threat_level: str,
         sev_color = '#ef4444' if sev == 'critical' else '#f59e0b' if sev == 'high' else '#3b82f6'
         findings_html += f"""
         <tr>
-          <td style="padding:8px 12px;border-bottom:1px solid #1f2937;color:#d1d5db;font-size:12px;">{f.get('type', 'Unknown')}</td>  # noqa: E501
+          <td style="padding:8px 12px;border-bottom:1px solid #1f2937;color:#d1d5db;font-size:12px;">{escape(f.get('finding_type') or 'Unknown')}</td>
           <td style="padding:8px 12px;border-bottom:1px solid #1f2937;">
-            <span style="padding:2px 8px;background:{sev_color}20;color:{sev_color};font-size:10px;letter-spacing:1px;">{sev.upper()}</span>  # noqa: E501
+            <span style="padding:2px 8px;background:{sev_color}20;color:{sev_color};font-size:10px;letter-spacing:1px;">{sev.upper()}</span>
           </td>
-          <td style="padding:8px 12px;border-bottom:1px solid #1f2937;color:#9ca3af;font-size:11px;">{f.get('description', '')[:80]}</td>  # noqa: E501
+          <td style="padding:8px 12px;border-bottom:1px solid #1f2937;color:#9ca3af;font-size:11px;">{escape((f.get('title') or '')[:80])}</td>
         </tr>"""
 
     content = f"""
     <div style="margin-bottom:24px;">
-      <span style="display:inline-block;padding:4px 12px;background:{color}20;color:{color};font-size:11px;letter-spacing:2px;font-weight:bold;border:1px solid {color}40;">  # noqa: E501
+      <span style="display:inline-block;padding:4px 12px;background:{color}20;color:{color};font-size:11px;letter-spacing:2px;font-weight:bold;border:1px solid {color}40;">
         ⚠ {threat_level.upper()} THREAT DETECTED
       </span>
     </div>
@@ -61,7 +61,7 @@ def threat_alert_email(scan_id: str, filename: str, threat_level: str,
     <table style="width:100%;border-collapse:collapse;margin:16px 0;">
       <tr style="background:#0d1117;">
         <td style="padding:8px 12px;color:#6b7280;font-size:10px;letter-spacing:1px;">FILE</td>
-        <td style="padding:8px 12px;color:#fff;font-size:12px;">{filename}</td>
+        <td style="padding:8px 12px;color:#fff;font-size:12px;">{escape(filename)}</td>
       </tr>
       <tr>
         <td style="padding:8px 12px;color:#6b7280;font-size:10px;letter-spacing:1px;">SCAN ID</td>
