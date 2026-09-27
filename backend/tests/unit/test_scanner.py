@@ -1,97 +1,210 @@
-"""Unit Tests — ScanOrchestrator"""
-import os
+"""Which checks run on which file, and what each of them reports."""
 import pytest
-from unittest.mock import patch, MagicMock
+
+from app.services import scanner as module
+from app.services.scan_checks import CheckFailed
+
+PNG, JPEG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 64, b'\xff\xd8\xff' + b'\x00' * 64
+PROGRAM, PCAP, PCAPNG = b'MZ' + b'\x00' * 64, b'\xd4\xc3\xb2\xa1' + b'\x00' * 64, b'\x0a\x0d\x0d\x0a' + b'\x00' * 64
+RANDOM = bytes(range(256)) * 16
+RULE = 'rule Marker { strings: $a = "marker" condition: $a }'
+
+SAFE = {'filename': 'sample.exe', 'label': 'safe', 'score': 3.2}
+NO_HIDDEN_DATA = {'has_hidden_data': False, 'confidence': 0.1}
+CALM = {'packet_count': 12, 'is_anomalous': False, 'iocs_found': [], 'suspicious_dns': []}
+
+
+def pe(sections=(), imports=()):
+    return {'is_pe': True, 'sections': list(sections), 'imports': list(imports)}
 
 
 @pytest.fixture
-def scanner():
-    from app.services.scanner import ScanOrchestrator
-    return ScanOrchestrator()
+def scan(tmp_path, monkeypatch):
+    """Scan some bytes with a stand-in for the ML service, and return the result."""
+    def run(data, name, options=None, rules=None, url='http://ml', answer=None, program=None):
+        path = tmp_path / name
+        path.write_bytes(data)
+        sent = []
+
+        class Service:
+            def __init__(self, base_url):
+                assert base_url == 'http://ml'
+
+            def reply(self, default):
+                def send(file_path, sent_name):
+                    sent.append(sent_name)
+                    if isinstance(answer, Exception):
+                        raise answer
+                    return dict(answer or default)
+                return send
+
+            predict_file = property(lambda self: self.reply(SAFE))
+            analyze_image = property(lambda self: self.reply(NO_HIDDEN_DATA))
+            analyze_capture = property(lambda self: self.reply(CALM))
+
+        monkeypatch.setattr(module, 'MLClient', Service)
+        if data.startswith(b'MZ'):
+            monkeypatch.setattr(module.FileAnalyzer, 'parse_pe_headers', staticmethod(lambda _: program or pe()))
+        result = module.ScanOrchestrator().run_scan(
+            str(path), options, rules if callable(rules) else (lambda: rules or []), url)
+        result['states'] = {check['id']: check['state'] for check in result['checks']}
+        result['titles'] = [finding['title'] for finding in result['findings']]
+        result['sent'] = sent
+        return result
+    return run
 
 
-@pytest.fixture
-def sample_file(tmp_path):
-    f = tmp_path / "test.bin"
-    f.write_bytes(b'\x00' * 256)
-    return str(f)
+def check(result, check_id):
+    return next(item for item in result['checks'] if item['id'] == check_id)
 
 
-class TestRunScan:
-    """Tests for ScanOrchestrator.run_scan()"""
-
-    def test_run_scan_basic(self, scanner, sample_file):
-        options = {'enable_yara': False, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(sample_file, options)
-        assert 'metadata' in results
-        assert 'threat_score' in results
-        assert 'findings' in results
-
-    def test_run_scan_returns_duration(self, scanner, sample_file):
-        options = {'enable_yara': False, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(sample_file, options)
-        # Actual key is 'duration_seconds'
-        assert 'duration_seconds' in results
-        assert isinstance(results['duration_seconds'], float)
-
-    def test_run_scan_includes_threat_score(self, scanner, sample_file):
-        options = {'enable_yara': False, 'enable_ml': False}
-        results = scanner.run_scan(sample_file, options)
-        assert 0 <= results['threat_score'] <= 100
-
-    def test_run_scan_with_ml_disabled(self, scanner, sample_file):
-        options = {'enable_ml': False, 'enable_yara': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(sample_file, options)
-        assert results['ml_prediction'] is None
-
-    def test_run_scan_with_yara_disabled(self, scanner, sample_file):
-        options = {'enable_yara': False, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(sample_file, options)
-        assert results['yara_matches'] == []
-
-    def test_run_scan_with_yara_no_rules(self, scanner, sample_file):
-        options = {'enable_yara': True, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(sample_file, options, yara_rules=None)
-        assert results['yara_matches'] == []
+@pytest.mark.parametrize("data,name,ran", [
+    (PROGRAM, 'tool.exe', {'program', 'malware'}),
+    (PNG, 'photo.png', {'hidden_data'}),
+    (PCAP, 'traffic.pcap', {'network'}),
+    (b'%PDF-1.7', 'report.pdf', set()),
+    (b'hello', 'note.txt', set()),
+])
+def test_only_the_checks_that_fit_the_file_run(scan, data, name, ran):
+    result = scan(data, name)
+    always = {'file', 'entropy', 'strings'}
+    assert {key for key, state in result['states'].items() if state != 'not_needed'} == always | ran
+    assert len(result['checks']) == 8
+    assert all(item['reason'] for item in result['checks'])
+    assert (result['verdict'], result['complete'], result['score']) == ('clean', True, 0)
 
 
-class TestThreatScore:
-    """Tests for threat score calculation."""
-
-    def test_clean_file_low_score(self, scanner, sample_file):
-        options = {'enable_yara': False, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(sample_file, options)
-        # A file of all zero bytes with no YARA/ML should have low threat
-        assert results['threat_score'] <= 30
+def test_switched_off_checks_are_named(scan):
+    options = dict.fromkeys(('enable_entropy', 'enable_pe', 'enable_yara', 'enable_ml'), False)
+    states = scan(PROGRAM, 'tool.exe', options)['states']
+    assert [states[key] for key in ('entropy', 'program', 'rules', 'malware')] == ['off'] * 4
 
 
-class TestMetadata:
-    """Tests for file metadata in scan results."""
+@pytest.mark.parametrize("data,name", [(PROGRAM, 'a.exe'), (PNG, 'a.png'), (PCAP, 'a.pcap')])
+def test_a_silent_service_makes_the_result_incomplete(scan, data, name):
+    for result in (
+        scan(data, name, answer=CheckFailed('The analysis service could not be reached.')),
+        scan(data, name, url=None),
+        scan(data, name, answer={'unexpected': True}),
+    ):
+        assert (result['verdict'], result['complete']) == ('incomplete', False)
+        assert list(result['states'].values()).count('failed') == 1
 
-    def test_metadata_includes_sha256(self, scanner, sample_file):
-        options = {'enable_yara': False, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(sample_file, options)
-        assert 'sha256' in results['metadata']
 
-    def test_metadata_includes_filename(self, scanner, sample_file):
-        options = {'enable_yara': False, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(sample_file, options)
-        assert 'filename' in results['metadata']
+def test_the_service_never_gets_the_real_name(scan):
+    assert scan(PNG, 'holiday-anna.jpg')['sent'] == ['sample.png']
 
-    def test_entropy_at_top_level(self, scanner, tmp_path):
-        f = tmp_path / "ent.bin"
-        f.write_bytes(b'\x00' * 256)
-        options = {'enable_yara': False, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(str(f), options)
-        # 'entropy' is a top-level key, not inside metadata
-        assert 'entropy' in results
-        assert isinstance(results['entropy'], float)
 
-    def test_results_structure(self, scanner, tmp_path):
-        f = tmp_path / "struct.bin"
-        f.write_bytes(os.urandom(256))
-        options = {'enable_yara': False, 'enable_ml': False, 'enable_stego': False, 'enable_pcap': False}
-        results = scanner.run_scan(str(f), options)
-        # Match actual return keys from ScanOrchestrator.run_scan
-        expected_keys = {'metadata', 'entropy', 'findings', 'threat_score', 'duration_seconds'}
-        assert expected_keys.issubset(set(results.keys()))
+def test_newer_captures_are_refused_with_a_reason(scan):
+    result = scan(PCAPNG, 'traffic.pcapng')
+    network = check(result, 'network')
+    assert (result['verdict'], network['state'], network['can_retry']) == ('incomplete', 'failed', False)
+    assert 'pcapng' in network['reason']
+    assert result['sent'] == []
+
+
+def test_a_program_with_another_name(scan):
+    result = scan(PROGRAM, 'invoice.pdf')
+    assert result['titles'] == ['Program with a .pdf name']
+    assert result['verdict'] == 'suspicious'
+
+
+@pytest.mark.parametrize("data,name,severity", [
+    (RANDOM, 'data.bin', 'low'),
+    (b'MZ' + RANDOM, 'tool.exe', 'medium'),
+    (b'PK\x03\x04' + RANDOM, 'files.zip', None),
+    (PCAP + RANDOM, 'traffic.pcap', None),
+])
+def test_random_contents_only_count_where_they_are_unusual(scan, data, name, severity):
+    found = [f['severity'] for f in scan(data, name)['findings'] if f['finding_type'] == 'entropy']
+    assert found == ([severity] if severity else [])
+
+
+def test_packed_code_counts_but_packed_pictures_do_not(scan):
+    result = scan(PROGRAM, 'tool.exe', program=pe(sections=[
+        {'name': '.text', 'entropy': 7.9, 'executable': True},
+        {'name': '.rsrc', 'entropy': 7.9, 'executable': False},
+    ]))
+    assert result['titles'] == ['Packed code in section .text']
+
+
+def test_notable_functions(scan):
+    everyday = {'dll': 'KERNEL32.dll', 'functions': ['IsDebuggerPresent', 'GetTickCount', 'CreateProcessW']}
+    injection = {'dll': 'KERNEL32.dll', 'functions': ['x'] * 30 + ['WriteProcessMemory', 'CreateRemoteThread']}
+    download = {'dll': 'urlmon.dll', 'functions': ['URLDownloadToFileA', 'ShellExecuteW']}
+
+    assert scan(PROGRAM, 'a.exe', program=pe(imports=[everyday]))['findings'] == []
+    found = scan(PROGRAM, 'a.exe', program=pe(imports=[injection, download]))
+    assert found['titles'] == ['Can put code into other programs', 'Can download files and start programs']
+    # The stored list is shortened, the check itself sees everything.
+    assert len(check(found, 'program')['result']['imports'][0]['functions']) == 20
+
+
+def test_an_unreadable_program_is_a_failed_check(scan):
+    result = scan(PROGRAM, 'a.exe', program={'is_pe': False, 'error': 'struct error at C:/tmp/x'})
+    assert result['states']['program'] == 'failed'
+    assert 'C:/tmp' not in check(result, 'program')['reason']
+
+
+def test_rules(scan):
+    good = {'id': None, 'name': 'Marker', 'content': RULE, 'severity': 'critical'}
+    broken = {'name': 'Broken', 'content': 'rule {', 'severity': 'low'}
+
+    matched = scan(b'a marker', 'note.txt', rules=[good, broken])
+    assert (matched['verdict'], matched['findings'][0]['severity']) == ('malicious', 'critical')
+    assert 'Broken' in check(matched, 'rules')['reason']
+
+    assert scan(b'nothing', 'note.txt', rules=[good])['states']['rules'] == 'clear'
+    assert scan(b'nothing', 'note.txt', rules=[])['states']['rules'] == 'not_needed'
+    assert scan(b'nothing', 'note.txt', rules=[broken])['verdict'] == 'incomplete'
+
+
+def test_rules_that_cannot_be_loaded(scan):
+    def no_database():
+        raise CheckFailed('The detection rules could not be loaded.')
+    result = scan(b'nothing', 'note.txt', rules=no_database)
+    assert (result['states']['rules'], result['verdict']) == ('failed', 'incomplete')
+
+
+def test_the_malware_model_counts_more_when_another_check_agrees(scan):
+    doubt = {'label': 'suspicious', 'score': 65}
+    packed = pe(sections=[{'name': '.text', 'entropy': 7.9, 'executable': True}])
+
+    alone = scan(PROGRAM, 'a.exe', answer=doubt)
+    backed_up = scan(PROGRAM, 'a.exe', answer=doubt, program=packed)
+
+    assert (alone['findings'][-1]['severity'], alone['verdict']) == ('low', 'clean')
+    assert (backed_up['findings'][-1]['severity'], backed_up['verdict']) == ('medium', 'suspicious')
+    assert scan(PROGRAM, 'a.exe', answer={'label': 'malicious', 'score': 95})['verdict'] == 'suspicious'
+    assert scan(PROGRAM, 'a.exe', answer={'label': 'malicious', 'score': 95},
+                program=packed)['verdict'] == 'malicious'
+
+
+@pytest.mark.parametrize("data,confidence,severity", [
+    (PNG, 0.45, 'medium'), (PNG, 0.9, 'high'), (JPEG, 0.9, 'low'),
+])
+def test_hidden_data(scan, data, confidence, severity):
+    result = scan(data, 'photo.bin', answer={'has_hidden_data': True, 'confidence': confidence})
+    assert [f['severity'] for f in result['findings']] == [severity]
+
+
+def test_network_findings(scan):
+    result = scan(PCAP, 'a.pcap', answer={
+        'packet_count': 405, 'is_anomalous': True, 'iocs_found': ['198.51.100.7'], 'suspicious_dns': ['x.top'],
+    })
+    assert [f['severity'] for f in result['findings']] == ['medium', 'medium', 'low']
+    assert all(f.get('confidence') is None for f in result['findings'])
+    assert check(result, 'network')['reason'] == '405 packets read.'
+
+
+@pytest.mark.parametrize("text,severity", [
+    (b'see https://example.test/page', 'info'), (b'run powershell now', 'low'), (b'an ordinary sentence', None),
+])
+def test_text_in_the_file(scan, text, severity):
+    found = [f['severity'] for f in scan(text, 'note.txt')['findings']]
+    assert found == ([severity] if severity else [])
+
+
+def test_results_are_safe_to_store():
+    tidied = module.tidy({'name': 'a\x00b', 'long': 'x' * 5000, 'many': list(range(500)), 'bad': float('nan')})
+    assert tidied == {'name': 'ab', 'long': 'x' * 1000, 'many': list(range(100)), 'bad': None}
