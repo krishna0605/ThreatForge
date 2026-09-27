@@ -47,7 +47,11 @@ def reap_stale_scans(now: datetime | None = None) -> int:
             .data
             or []
         )
-        scan_ids = [row['id'] for row in stale if row.get('id')]
+        # A scan that was tried again keeps its first date, so look at when it was restarted.
+        scan_ids = [
+            row['id'] for row in stale
+            if row.get('id') and ((row.get('options') or {}).get('restarted_at') or '') < cutoff
+        ]
         if not scan_ids:
             return 0
 
