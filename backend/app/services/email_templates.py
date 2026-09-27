@@ -90,11 +90,21 @@ def threat_alert_email(scan_id: str, filename: str, threat_level: str,
     }
 
 
+def level_color(level: str) -> str:
+    """Green only for a scan that ran completely and found nothing."""
+    if level == 'clean':
+        return '#22c55e'
+    return '#ef4444' if level in ('critical', 'high') else '#f59e0b'
+
+
 def scan_complete_email(scan_id: str, filename: str, total_findings: int,
                         threat_level: str, duration_seconds: float) -> dict:
     """Generate scan completion email content."""
-    color = '#22c55e' if total_findings == 0 else '#f59e0b' if threat_level in ('low', 'medium') else '#ef4444'
-    status = 'CLEAN' if total_findings == 0 else f'{total_findings} FINDING(S)'
+    color = level_color(threat_level)
+    if threat_level == 'incomplete':
+        status = 'INCOMPLETE, SOME CHECKS COULD NOT RUN'
+    else:
+        status = f'{threat_level.upper()}, {total_findings} FINDING(S)'
 
     mins = int(duration_seconds // 60)
     secs = int(duration_seconds % 60)
@@ -102,7 +112,7 @@ def scan_complete_email(scan_id: str, filename: str, total_findings: int,
 
     content = f"""
     <div style="margin-bottom:24px;">
-      <span style="display:inline-block;padding:4px 12px;background:{color}20;color:{color};font-size:11px;letter-spacing:2px;font-weight:bold;border:1px solid {color}40;">  # noqa: E501
+      <span style="display:inline-block;padding:4px 12px;background:{color}20;color:{color};font-size:11px;letter-spacing:2px;font-weight:bold;border:1px solid {color}40;">
         ✓ SCAN COMPLETE
       </span>
     </div>
@@ -114,7 +124,7 @@ def scan_complete_email(scan_id: str, filename: str, total_findings: int,
     <table style="width:100%;border-collapse:collapse;">
       <tr style="background:#0d1117;">
         <td style="padding:10px 12px;color:#6b7280;font-size:10px;letter-spacing:1px;">FILE</td>
-        <td style="padding:10px 12px;color:#fff;font-size:12px;">{filename}</td>
+        <td style="padding:10px 12px;color:#fff;font-size:12px;">{escape(filename)}</td>
       </tr>
       <tr>
         <td style="padding:10px 12px;color:#6b7280;font-size:10px;letter-spacing:1px;">SCAN ID</td>
