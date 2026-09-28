@@ -32,7 +32,9 @@ from ..utils.crypto import (
     encrypt_data,
 )
 from ..utils.validation import validate_json
-from ..schemas.auth import LoginSchema, SignupSchema, ForgotPasswordSchema, MFASchema, GoogleAuthSchema
+from ..schemas.auth import (
+    ForgotPasswordSchema, GoogleAuthSchema, LoginSchema, MFASchema, ProfileSchema, SignupSchema,
+)
 
 logger = logging.getLogger('threatforge.auth')
 MFA_LOGIN_PURPOSE = 'mfa_login'
