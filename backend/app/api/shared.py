@@ -100,73 +100,28 @@ def revoke_share_link(scan_id, link_id):
 
 @shared_bp.route('/shared/<token>', methods=['GET'])
 def get_shared_report(token):
-    """Get scan data via share token (NO auth required)."""
-    # Look up token
-    try:
-        share_res = supabase.table('shared_reports').select('*') \
-            .eq('share_token', token).eq('is_active', True).single().execute()
-    except Exception:
+    """Read a report through its link. No account needed."""
+    links = supabase.table('shared_reports').select('*') \
+        .eq('share_token', token).eq('is_active', True).limit(1).execute().data
+    if not links:
         return jsonify({'error': 'Report not found or link has expired'}), 404
+    link = links[0]
 
-    if not share_res.data:
-        return jsonify({'error': 'Report not found or link has expired'}), 404
-
-    share = share_res.data
-
-    # Check expiration
-    expires_at = datetime.fromisoformat(share['expires_at'].replace('Z', '+00:00'))
+    expires_at = datetime.fromisoformat(link['expires_at'].replace('Z', '+00:00'))
     if datetime.now(timezone.utc) > expires_at:
-        # Deactivate expired token
-        supabase.table('shared_reports').update({'is_active': False}).eq('id', share['id']).execute()
+        supabase.table('shared_reports').update({'is_active': False}).eq('id', link['id']).execute()
         return jsonify({'error': 'This share link has expired'}), 410
 
-    scan_id = share['scan_id']
-
-    # Fetch full scan data (same as GET /scans/<id> but without auth)
-    try:
-        scan_res = supabase.table('scans').select('*').eq('id', scan_id).single().execute()
-    except Exception:
+    scan_id = link['scan_id']
+    scan = load_scan(scan_id)
+    if not scan:
         return jsonify({'error': 'Scan not found'}), 404
-    if not scan_res.data:
-        return jsonify({'error': 'Scan not found'}), 404
-    scan = scan_res.data
 
-    files_res = supabase.table('scan_files').select('*').eq('scan_id', scan_id).execute()
-    files = files_res.data
-
-    findings_res = supabase.table('findings').select('*, rule_matches(rule_name, matched_strings)') \
-        .eq('scan_id', scan_id).execute()
-
-    formatted_findings = []
-    for f in findings_res.data:
-        f_dict = {
-            'id': f['id'],
-            'finding_type': f['finding_type'],
-            'severity': f['severity'],
-            'title': f['title'],
-            'description': f['description'],
-            'confidence': f['confidence'],
-            'details': f['details'],
-            'remediation': f['remediation'],
-            'detected_at': f['detected_at'],
-        }
-        if f.get('rule_matches'):
-            f_dict['rule_matches'] = f['rule_matches']
-        formatted_findings.append(f_dict)
-
+    report = detail(scan, load_files(scan_id), load_findings(scan_id), shared=True)
     return jsonify({
-        'id': scan['id'],
-        'status': scan['status'],
-        'scan_type': scan['scan_type'],
-        'total_files': scan['total_files'],
-        'threats_found': scan['threats_found'],
-        'duration_seconds': scan['duration_seconds'],
-        'options': scan['options'],
-        'created_at': scan['created_at'],
-        'completed_at': scan['completed_at'],
-        'files': files,
-        'findings': formatted_findings,
-        'research_evidence': assemble_research_evidence(scan_id, formatted_findings, files),
-        'shared_at': share['created_at'],
-        'expires_at': share['expires_at'],
+        **report,
+        'research_evidence': assemble_research_evidence(
+            scan_id, report['findings'], report['files'], report['score']),
+        'shared_at': link['created_at'],
+        'expires_at': link['expires_at'],
     }), 200
