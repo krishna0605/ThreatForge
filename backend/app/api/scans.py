@@ -192,82 +192,87 @@ def get_scan(scan_id):
     user_id = get_current_user_id()
     mode = request.args.get('mode', 'detail')
 
-    # Fetch scan, files, findings, and matches in parallel or joined query
-    # Supabase Join: scan -> scan_files, scan -> findings -> rule_matches
-    # NOTE: Deep nesting in one query can be tricky. We'll do a few queries for simplicity and safety.
-
-    # 1. Get Scan
     try:
-        scan_res = supabase.table('scans').select('*').eq('id', scan_id).eq('user_id', user_id).single().execute()
+        scan = load_scan(scan_id, user_id)
+        if not scan:
+            return jsonify({'error': 'Scan not found'}), 404
+        files = load_files(scan_id)
+        if mode == 'summary':
+            return jsonify(detail(scan, files)), 200
+
+        answer = detail(scan, files, load_findings(scan_id))
+        answer['research_evidence'] = assemble_research_evidence(
+            scan_id, answer['findings'], answer['files'], answer['score'])
+        return jsonify(answer), 200
     except Exception:
-        return jsonify({'error': 'Scan not found'}), 404
-    if not scan_res.data:
-        return jsonify({'error': 'Scan not found'}), 404
-    scan = scan_res.data
+        logger.exception("Failed to get scan details")
+        return jsonify({'error': 'Internal server error'}), 500
 
-    if mode == 'summary':
-        files_res = supabase.table('scan_files').select(
-            'id,filename,file_size,file_hash_sha256,mime_type,entropy'
-        ).eq('scan_id', scan_id).limit(1).execute()
-        return jsonify({
-            'id': scan['id'],
-            'status': scan['status'],
-            'scan_type': scan['scan_type'],
-            'total_files': scan['total_files'],
-            'threats_found': scan['threats_found'],
-            'duration_seconds': scan['duration_seconds'],
-            'options': scan['options'],
-            'created_at': scan['created_at'],
-            'completed_at': scan['completed_at'],
-            'files': files_res.data or [],
-            'findings': [],
-        }), 200
 
+@api_bp.route('/scans/<scan_id>/retry', methods=['POST'])
+@jwt_required()
+def retry_scan(scan_id):
+    """Run a scan again when it stopped, or when a check failed for a reason that may pass."""
+    user_id = get_current_user_id()
     try:
-        # 2. Get Files
-        files_res = supabase.table('scan_files').select('*').eq('scan_id', scan_id).execute()
-        files = files_res.data
+        scan = load_scan(scan_id, user_id)
+        if not scan:
+            return jsonify({'error': 'Scan not found'}), 404
+        if scan['status'] in ('queued', 'running'):
+            return jsonify({'error': 'This scan is still running'}), 409
+        if not worth_retrying(scan):
+            return jsonify({'error': 'Every check that can run has already run'}), 409
 
-        # 3. Get Findings & Matches
-        # We can fetch findings and join rule_matches
-        findings_res = supabase.table('findings').select('*, rule_matches(rule_name, matched_strings)')\
-            .eq('scan_id', scan_id).execute()
-        findings_data = findings_res.data
+        files = load_files(scan_id)
+        path = files[0].get('storage_path') if files else None
+        if not path or not os.path.isfile(path):
+            return jsonify({'error': 'The file is no longer stored. Upload it again to scan it'}), 410
 
-        # Format Response
-        formatted_findings = []
-        for f in findings_data:
-            f_dict = {
-                'id': f['id'],
-                'finding_type': f['finding_type'],
-                'severity': f['severity'],
-                'title': f['title'],
-                'description': f['description'],
-                'confidence': f['confidence'],
-                'details': f['details'],
-                'remediation': f['remediation'],
-                'detected_at': f['detected_at']
-            }
-            if f.get('rule_matches'):
-                f_dict['rule_matches'] = f['rule_matches']
-            formatted_findings.append(f_dict)
+        # Only one of two requests at the same moment finds the old status.
+        restarted = supabase.table('scans').update({
+            'status': 'queued',
+            'completed_at': None,
+            'options': {**(scan.get('options') or {}), 'restarted_at': now()},
+        }).eq('id', scan_id).eq('status', scan['status']).execute()
+        if not restarted.data:
+            return jsonify({'error': 'This scan is still running'}), 409
 
-        return jsonify({
-            'id': scan['id'],
-            'status': scan['status'],
-            'scan_type': scan['scan_type'],
-            'total_files': scan['total_files'],
-            'threats_found': scan['threats_found'],
-            'duration_seconds': scan['duration_seconds'],
-            'options': scan['options'],
-            'created_at': scan['created_at'],
-            'completed_at': scan['completed_at'],
-            'files': files,
-            'findings': formatted_findings,
-            'research_evidence': assemble_research_evidence(scan_id, formatted_findings, files),
-        }), 200
-    except Exception as e:
-        logger.error("Failed to get scan details: %s", e)
+        os.utime(path)  # keeps the file from being tidied away while it waits
+        enqueue_scan_job({
+            'scan_id': scan_id,
+            'scan_file_id': files[0]['id'],
+            'user_id': user_id,
+            'file_path': path,
+            'filename': files[0]['filename'],
+            'ip_address': request.remote_addr,
+            'options': public_options(scan.get('options')),
+            'retry': True,
+        }, current_app._get_current_object())
+        return jsonify({'scan_id': scan_id, 'status': 'queued'}), 202
+    except Exception:
+        logger.exception("Failed to run a scan again")
+        return jsonify({'error': 'Internal server error'}), 500
+
+
+@api_bp.route('/scans/<scan_id>/review', methods=['PUT'])
+@jwt_required()
+@validate_json(ReviewSchema)
+def review_scan(scan_id):
+    """Mark a finished scan as reviewed, with an optional note, or take that back."""
+    user_id = get_current_user_id()
+    review = request.validated_data
+    try:
+        scan = load_scan(scan_id, user_id)
+        if not scan:
+            return jsonify({'error': 'Scan not found'}), 404
+        if scan['status'] != 'completed':
+            return jsonify({'error': 'Only a finished scan can be reviewed'}), 409
+        changes = review_changes(scan, review.reviewed, review.note, user_id)
+        supabase.table('scans').update(changes).eq('id', scan_id).eq('user_id', user_id).execute()
+        saved = detail({**scan, **changes})
+        return jsonify({key: saved[key] for key in ('id', 'reviewed_at', 'review_note')}), 200
+    except Exception:
+        logger.exception("Failed to save a review")
         return jsonify({'error': 'Internal server error'}), 500
 
 
