@@ -74,11 +74,12 @@ def _run_job(app, job: dict):
 
 
 def _reap(app):
-    from .scan_reaper import reap_stale_scans
+    from .scan_reaper import reap_stale_scans, remove_old_uploads
 
     try:
         with app.app_context():
             reap_stale_scans()
+            remove_old_uploads(app.config.get('UPLOAD_FOLDER'))
     except Exception:
         logger.exception("Stale scan reaping failed")
 
