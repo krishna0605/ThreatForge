@@ -326,29 +326,33 @@ def get_scan_report(scan_id):
         return jsonify({
             'report': {
                 'scan_id': scan['id'],
-                'generated_at': datetime.now(timezone.utc).isoformat(),
+                'generated_at': now(),
                 'file': {
-                    'name': first_file['filename'] if first_file else 'Unknown',
-                    'hash': first_file['file_hash_sha256'] if first_file else None,
-                    'size': first_file['file_size'] if first_file else 0,
-                    'type': first_file['mime_type'] if first_file else None,
+                    'name': file.get('filename') or 'Unknown',
+                    'hash': file.get('file_hash_sha256'),
+                    'size': file.get('file_size') or 0,
+                    'type': file.get('mime_type'),
                 },
                 'summary': {
                     'status': scan['status'],
+                    'score': scan['score'],
+                    'verdict': scan['verdict'],
+                    'complete': scan['complete'],
                     'threats_found': scan['threats_found'],
                     'duration': scan['duration_seconds'],
-                    'findings_by_severity': findings_by_severity,
+                    'findings_by_severity': by_severity,
                 },
-                'findings': findings_list,
+                'checks': scan['checks'],
+                'findings': [
+                    {**finding, 'type': finding['finding_type'], 'rule_matches': finding.get('rule_matches') or []}
+                    for finding in scan['findings']
+                ],
                 'research_evidence': assemble_research_evidence(
-                    scan_id,
-                    findings_list,
-                    [first_file] if first_file else [],
-                ),
+                    scan_id, scan['findings'], scan['files'], scan['score']),
             },
         }), 200
-    except Exception as e:
-        logger.error("Failed to generate report: %s", e)
+    except Exception:
+        logger.exception("Failed to generate report")
         return jsonify({'error': 'Internal server error'}), 500
 
 
