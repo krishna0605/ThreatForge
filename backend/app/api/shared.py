@@ -1,14 +1,60 @@
-"""Shared report endpoints — public access via share tokens."""
-import uuid
+"""Links that let someone without an account read one scan report."""
+import logging
 import secrets
-from datetime import datetime, timezone, timedelta
-from flask import Blueprint, jsonify, request
+import uuid
+from datetime import datetime, timedelta, timezone
+
+from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import jwt_required
+
+from ..services.report_research_evidence import assemble_research_evidence
+from ..services.scan_results import detail, load_files, load_findings, load_scan, now
 from ..supabase_client import supabase
 from ..utils.auth import get_current_user_id
-from ..services.report_research_evidence import assemble_research_evidence
+
+logger = logging.getLogger('threatforge.shared')
 
 shared_bp = Blueprint('shared', __name__)
+
+LINK_DAYS = 7
+
+
+def frontend_url() -> str:
+    """Where people open the app. The request itself comes through the app's own server."""
+    allowed = [origin.strip() for origin in current_app.config.get('CORS_ORIGINS') or []]
+    address = (
+        current_app.config.get('FRONTEND_URL')
+        or next((origin for origin in allowed if origin and origin != '*'), None)
+        or request.headers.get('Origin')
+        or 'http://localhost:3000'
+    )
+    return address.rstrip('/')
+
+
+def _present(link: dict) -> dict:
+    return {
+        'id': link['id'],
+        'token': link['share_token'],
+        'share_url': f"{frontend_url()}/report/{link['share_token']}",
+        'created_at': link.get('created_at'),
+        'expires_at': link['expires_at'],
+    }
+
+
+def _open_links(scan_id: str) -> list[dict]:
+    """The links of a scan that still work, newest first."""
+    return supabase.table('shared_reports').select('id, share_token, created_at, expires_at') \
+        .eq('scan_id', scan_id).eq('is_active', True).gt('expires_at', now()) \
+        .order('created_at', desc=True).execute().data or []
+
+
+@shared_bp.route('/scans/<scan_id>/share', methods=['GET'])
+@jwt_required()
+def list_share_links(scan_id):
+    """List the links to a scan that still work."""
+    if not load_scan(scan_id, get_current_user_id()):
+        return jsonify({'error': 'Scan not found'}), 404
+    return jsonify({'links': [_present(link) for link in _open_links(scan_id)]}), 200
 
 
 @shared_bp.route('/scans/<scan_id>/share', methods=['POST'])
