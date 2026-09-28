@@ -330,13 +330,6 @@ def _infer_task(findings: list[dict[str, Any]]) -> str:
     return "malware_feature_classification"
 
 
-def _risk_score(findings: list[dict[str, Any]]) -> float:
-    score = 0.0
-    for row in findings:
-        score += (_severity_weight(row.get("severity")) / 4) * (_float(row.get("confidence")) or 0.5)
-    return round(min(score / max(len(findings), 1) + min(len(findings), 5) * 0.05, 1.0), 3)
-
-
 def _severity_weight(severity: str | None) -> int:
     return {"critical": 4, "high": 3, "medium": 2, "low": 1, "info": 1}.get((severity or "info").lower(), 1)
 
