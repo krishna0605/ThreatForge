@@ -111,16 +111,7 @@ def create_scan():
             'file_path': file_path,
             'filename': safe_name,
             'ip_address': request.remote_addr,
-            'options': {
-                'enable_ml': enable_ml,
-                'enable_yara': enable_yara,
-                'enable_stego': enable_stego,
-                'enable_pcap': enable_pcap,
-                'enable_entropy': enable_entropy,
-                'enable_pe': enable_pe,
-                'yara_ruleset': yara_ruleset,
-                'priority': priority,
-            },
+            'options': options,
         }, current_app._get_current_object())
 
         return jsonify({
@@ -157,7 +148,7 @@ def list_scans():
     end = start + per_page - 1
 
     try:
-        query = supabase.table('scans').select('*, scan_files(filename)', count='exact')\
+        query = supabase.table('scans').select(f'{list_columns()},scan_files(filename)', count='exact')\
             .eq('user_id', user_id)
 
         if status_filter:
@@ -173,24 +164,10 @@ def list_scans():
         scans = result.data
         total_count = result.count if result.count is not None else len(scans)
 
-        # Format response
-        scans_data = []
-        for s in scans:
-            filename = None
-            if s.get('scan_files') and len(s['scan_files']) > 0:
-                filename = s['scan_files'][0]['filename']
-
-            scans_data.append({
-                'id': s['id'],
-                'status': s['status'],
-                'scan_type': s['scan_type'],
-                'total_files': s['total_files'],
-                'threats_found': s['threats_found'],
-                'duration_seconds': s['duration_seconds'],
-                'filename': filename,
-                'created_at': s['created_at'],
-                'completed_at': s['completed_at']
-            })
+        scans_data = [
+            {**summary(scan), 'filename': (scan.get('scan_files') or [{}])[0].get('filename')}
+            for scan in scans
+        ]
 
         return jsonify({
             'scans': scans_data,
