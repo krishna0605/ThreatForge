@@ -66,19 +66,10 @@ def list_reports():
                 if search in (report.get('filename') or '').lower() or search in report['id'].lower()
             ]
 
-        if threat != 'all':
-            def matches_threat(report):
-                threats = report['threats_found']
-                if threat == 'critical':
-                    return threats >= 3
-                if threat == 'high':
-                    return threats == 2
-                if threat == 'medium':
-                    return threats == 1
-                if threat == 'clean':
-                    return threats == 0
-                return True
-            reports = [report for report in reports if matches_threat(report)]
+        if threat in VERDICTS:
+            reports = [report for report in reports if report['verdict'] == threat]
+        elif threat != 'all':
+            reports = [report for report in reports if report['severity'] == threat]
 
         total = len(reports)
         start = (page - 1) * per_page
@@ -90,7 +81,7 @@ def list_reports():
             'reports': page_reports,
             'stats': {
                 'total': total,
-                'critical': sum(1 for report in reports if report['threats_found'] >= 3),
+                'critical': sum(1 for report in reports if report['severity'] == 'critical'),
                 'storage_bytes': storage_bytes,
                 'storage': f'{storage_bytes / (1024 * 1024 * 1024):.1f} GB',
             },
@@ -102,6 +93,7 @@ def list_reports():
             },
         }), 200
     except Exception:
+        logger.exception("Failed to list reports")
         return jsonify({'error': 'Internal server error'}), 500
 
 
