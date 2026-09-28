@@ -1,92 +1,47 @@
 import pytest
 
+from app.api import reports
+from app.services import report_research_evidence, scan_results
 from app.services.report_research_evidence import assemble_research_evidence, unavailable_evidence
 from app.services.research_service import safe_repo_relative
+from tests.conftest import TEST_USER_ID
+from tests.fake_supabase import FakeSupabase
 
 
-class _Result:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Query:
-    def __init__(self, table_name):
-        self.table_name = table_name
-
-    def select(self, *args, **kwargs):
-        return self
-
-    def eq(self, *args, **kwargs):
-        return self
-
-    def single(self):
-        return self
-
-    def execute(self):
-        if self.table_name == "scans":
-            return _Result(
-                {
-                    "id": "scan-1",
-                    "user_id": "12345678-1234-5678-1234-567812345678",
-                    "status": "completed",
-                    "threats_found": 1,
-                    "duration_seconds": 3,
-                    "created_at": "2026-06-08T10:00:00Z",
-                    "completed_at": "2026-06-08T10:00:03Z",
-                    "scan_type": "full",
-                    "total_files": 1,
-                    "options": {},
-                }
-            )
-        if self.table_name == "scan_files":
-            return _Result([{"filename": "sample.exe", "file_size": 2048, "entropy": 7.8}])
-        if self.table_name == "findings":
-            return _Result(
-                [
-                    {
-                        "id": "finding-1",
-                        "finding_type": "malware",
-                        "severity": "high",
-                        "title": "ML Detection: Suspicious",
-                        "description": "Model marked the sample suspicious.",
-                        "confidence": 0.88,
-                        "remediation": "Review in a controlled environment.",
-                        "details": {},
-                        "rule_matches": [],
-                    }
-                ]
-            )
-        return _Result([])
-
-
-class _Supabase:
-    def table(self, table_name):
-        return _Query(table_name)
-
-
-def test_report_detail_includes_research_evidence(client, auth_headers, monkeypatch):
-    from app.api import reports
-
-    monkeypatch.setattr(reports, "supabase", _Supabase())
-    monkeypatch.setattr(
-        reports,
-        "assemble_research_evidence",
-        lambda report_id, findings, files: {
-            "enabled": True,
-            "source": "scan_findings",
-            "prediction_label": "suspicious",
-            "top_features": [{"feature": "entropy", "value": 7.8}],
-            "rule_matches": [],
-            "limitations": ["This explanation is decision-support evidence, not proof of malicious activity."],
-        },
+@pytest.fixture(autouse=True)
+def database(monkeypatch):
+    fake = FakeSupabase(
+        scans=[{
+            "id": "scan-1", "user_id": TEST_USER_ID, "status": "completed", "threats_found": 1,
+            "duration_seconds": 3, "created_at": "2026-06-08T10:00:00Z", "options": {}, "score": 62,
+            "verdict": "suspicious",
+        }],
+        scan_files=[{"scan_id": "scan-1", "filename": "sample.exe", "file_size": 2048, "entropy": 7.8}],
+        findings=[{
+            "id": "finding-1", "scan_id": "scan-1", "finding_type": "ml_detection", "severity": "high",
+            "title": "Looks like malware", "description": "The model marked the sample.", "confidence": 0.88,
+        }],
     )
+    for module in (scan_results, report_research_evidence, reports):
+        monkeypatch.setattr(module, "supabase", fake)
+    return fake
 
+
+def test_report_detail_includes_research_evidence(client, auth_headers):
     response = client.get("/api/reports/scan-1", headers=auth_headers)
 
     assert response.status_code == 200
-    payload = response.get_json()
-    assert payload["research_evidence"]["enabled"] is True
-    assert payload["research_evidence"]["top_features"][0]["feature"] == "entropy"
+    evidence = response.get_json()["research_evidence"]
+    assert evidence["enabled"] is True
+    assert (evidence["risk_score"], evidence["prediction_label"]) == (0.62, "suspicious")
+    assert "entropy" in str(evidence["top_features"])
+
+
+@pytest.mark.parametrize("score,label", [(0, "review"), (29, "review"), (30, "suspicious"), (100, "suspicious")])
+def test_evidence_agrees_with_the_verdict(score, label):
+    findings = [{"severity": "low", "finding_type": "strings", "title": "Text"}]
+    evidence = assemble_research_evidence("scan-1", findings, [], score)
+    assert (evidence["risk_score"], evidence["prediction_label"]) == (score / 100, label)
 
 
 def test_unavailable_evidence_shape():
