@@ -65,3 +65,22 @@ def reap_stale_scans(now: datetime | None = None) -> int:
     except Exception:
         logger.exception("Stale scan reaper failed")
         return 0
+
+
+def remove_old_uploads(folder: str | None, now: float | None = None) -> int:
+    """Delete uploads that were kept for a retry nobody asked for. Returns how many."""
+    if not folder or not os.path.isdir(folder):
+        return 0
+    # Never shorter than the time a scan may take, so a file in use is safe.
+    keep_minutes = max(KEEP_UPLOADS_MINUTES, 2 * stale_after_minutes())
+    oldest = (now or time.time()) - keep_minutes * 60
+    removed = 0
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if UPLOAD_NAME.match(entry.name) and entry.is_file(follow_symlinks=False) \
+                    and entry.stat().st_mtime < oldest:
+                remove_upload(entry.path)
+                removed += 1
+    if removed:
+        logger.info("Removed %d upload(s) that were kept for a retry", removed)
+    return removed
