@@ -103,26 +103,15 @@ def get_report(report_id):
     """Get report detail."""
     user_id = get_current_user_id()
     try:
-        scan_res = supabase.table('scans').select('*').eq('id', report_id).eq('user_id', user_id).single().execute()
-        if not scan_res.data:
+        scan = load_scan(report_id, user_id)
+        if not scan:
             return jsonify({'error': 'Report not found'}), 404
-
-        files_res = supabase.table('scan_files').select('*').eq('scan_id', report_id).execute()
-        findings_res = supabase.table('findings').select('*, rule_matches(rule_name, matched_strings)') \
-            .eq('scan_id', report_id).execute()
-
-        return jsonify({
-            **scan_res.data,
-            'files': files_res.data or [],
-            'findings': findings_res.data or [],
-            'confidence': _confidence_for_scan(scan_res.data),
-            'research_evidence': assemble_research_evidence(
-                report_id,
-                findings_res.data or [],
-                files_res.data or [],
-            ),
-        }), 200
+        report = detail(scan, load_files(report_id), load_findings(report_id))
+        report['research_evidence'] = assemble_research_evidence(
+            report_id, report['findings'], report['files'], report['score'])
+        return jsonify(report), 200
     except Exception:
+        logger.exception("Failed to get a report")
         return jsonify({'error': 'Internal server error'}), 500
 
 
