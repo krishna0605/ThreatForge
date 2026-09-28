@@ -113,7 +113,8 @@ def _from_scan_findings(
     )
     primary = ranked[0]
     confidence = _float(primary.get("confidence"))
-    risk_score = _risk_score(ranked)
+    # The stored score of the scan, so that the evidence never disagrees with the verdict
+    risk_score = (score_findings(ranked) if score is None else score) / 100
     task = _infer_task(ranked)
     rule_matches = _rule_matches_from_findings(ranked)
     text = " ".join(
