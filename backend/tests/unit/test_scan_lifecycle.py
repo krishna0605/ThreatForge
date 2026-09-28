@@ -60,6 +60,12 @@ def test_job_missing_fields_is_failed_not_run(monkeypatch, tmp_path):
     assert not (tmp_path / "sample.bin").exists()
 
 
+def test_upload_kept_when_a_retry_makes_sense(monkeypatch, tmp_path):
+    monkeypatch.setattr(scan_runner, '_run_scan', lambda job: True)
+    scan_runner.perform_scan_job(_job(tmp_path))
+    assert (tmp_path / "sample.bin").exists()
+
+
 @pytest.mark.parametrize("job", [None, "not a dict", 42])
 def test_non_dict_job_is_ignored(job):
     scan_runner.perform_scan_job(job)  # must not raise
