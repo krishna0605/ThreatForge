@@ -100,13 +100,15 @@ def _from_indexed_output(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _from_scan_findings(findings: list[dict[str, Any]], files: list[dict[str, Any]]) -> dict[str, Any]:
+def _from_scan_findings(
+    findings: list[dict[str, Any]], files: list[dict[str, Any]], score: int | None = None,
+) -> dict[str, Any]:
     if not findings:
         return unavailable_evidence()
 
     ranked = sorted(
         findings,
-        key=lambda row: ((row.get("confidence") or 0), _severity_weight(row.get("severity"))),
+        key=lambda row: (_severity_weight(row.get("severity")), row.get("confidence") or 0),
         reverse=True,
     )
     primary = ranked[0]
