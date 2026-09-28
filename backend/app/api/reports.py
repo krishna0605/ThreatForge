@@ -1,5 +1,5 @@
 """Report endpoints backed by completed scan data."""
-import hashlib
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -10,29 +10,27 @@ from . import api_bp
 from ..supabase_client import supabase
 from ..utils.auth import get_current_user_id
 from ..services.report_research_evidence import assemble_research_evidence
+from ..services.scan_results import detail, list_columns, load_files, load_findings, load_scan, summary
+from ..services.verdict import VERDICTS, WORST_FIRST, level_of
 
-
-def _confidence_for_scan(scan: dict) -> float:
-    seed = int(hashlib.sha256(scan['id'].encode('utf-8')).hexdigest()[:8], 16)
-    jitter = (seed % 50) / 10
-    confidence = 100 - (scan.get('threats_found') or 0) * 12 + jitter
-    return round(max(60, min(99.9, confidence)), 1)
+logger = logging.getLogger('threatforge.reports')
 
 
 def _format_report(scan: dict) -> dict:
-    files = scan.get('scan_files') or []
-    first_file = files[0] if files else {}
+    first_file = (scan.get('scan_files') or [{}])[0]
+    report = summary(scan)
+    if report['score'] is not None:
+        severity = level_of(report['score'])
+    else:
+        # A scan from before scores were stored: its worst finding is all there is to go by.
+        severity = min(
+            (finding['severity'] for finding in scan.get('findings') or []),
+            key=WORST_FIRST.index, default=None)
     return {
-        'id': scan['id'],
-        'status': scan.get('status'),
+        **report,
         'filename': first_file.get('filename'),
         'file_size': first_file.get('file_size') or 0,
-        'threats_found': scan.get('threats_found') or 0,
-        'duration_seconds': scan.get('duration_seconds'),
-        'created_at': scan.get('created_at'),
-        'completed_at': scan.get('completed_at'),
-        'scan_type': scan.get('scan_type'),
-        'confidence': _confidence_for_scan(scan),
+        'severity': severity,
     }
 
 
@@ -49,7 +47,7 @@ def list_reports():
 
     try:
         query = supabase.table('scans').select(
-            'id,status,scan_type,threats_found,duration_seconds,created_at,completed_at,scan_files(filename,file_size)'
+            f'{list_columns()},scan_files(filename,file_size),findings(severity)'
         ).eq('user_id', user_id).eq('status', 'completed').order('created_at', desc=True).limit(1000)
 
         if date_filter in {'7d', '30d', '90d'}:
