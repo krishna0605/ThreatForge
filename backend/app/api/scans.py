@@ -314,39 +314,14 @@ def get_scan_report(scan_id):
     user_id = get_current_user_id()
 
     try:
-        # Re-use logic or query explicitly
-        # 1. Get Scan
-        scan_res = supabase.table('scans').select('*').eq('id', scan_id).eq('user_id', user_id).single().execute()
-        if not scan_res.data:
+        stored = load_scan(scan_id, user_id)
+        if not stored:
             return jsonify({'error': 'Scan not found'}), 404
-        scan = scan_res.data
-
-        files_res = supabase.table('scan_files').select('*').eq('scan_id', scan_id).limit(1).execute()
-        first_file = files_res.data[0] if files_res.data else None
-
-        findings_res = supabase.table('findings') \
-            .select('*, rule_matches(rule_name, matched_strings)') \
-            .eq('scan_id', scan_id).execute()
-        findings = findings_res.data
-
-        findings_by_severity = {'critical': 0, 'high': 0, 'medium': 0, 'low': 0, 'info': 0}
-        findings_list = []
-
-        for f in findings:
-            sev = f.get('severity', 'info')
-            findings_by_severity[sev] = findings_by_severity.get(sev, 0) + 1
-            findings_list.append({
-                'id': f.get('id'),
-                'type': f['finding_type'],
-                'finding_type': f['finding_type'],
-                'severity': sev,
-                'title': f['title'],
-                'description': f['description'],
-                'remediation': f['remediation'],
-                'confidence': f['confidence'],
-                'details': f.get('details') or {},
-                'rule_matches': f.get('rule_matches') or [],
-            })
+        scan = detail(stored, load_files(scan_id), load_findings(scan_id))
+        file = scan['files'][0] if scan['files'] else {}
+        by_severity = dict.fromkeys(RANGES, 0)
+        for finding in scan['findings']:
+            by_severity[finding['severity']] += 1
 
         return jsonify({
             'report': {
