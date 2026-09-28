@@ -276,7 +276,29 @@ def get_me():
     if not user:
         return error_response('User not found', 404)
 
-    return success_response({
+    return success_response(public_profile(user))
+
+
+@api_bp.route('/auth/me', methods=['PUT'])
+@jwt_required()
+@validate_json(ProfileSchema)
+def update_me():
+    """Change the name shown in the app."""
+    user_id = get_current_user_id()
+    try:
+        changed = supabase.table('profiles').update({
+            'display_name': request.validated_data.display_name,
+        }).eq('id', user_id).execute()
+    except Exception:
+        logger.exception("Could not change the profile")
+        return error_response('Your name could not be saved. Please try again.', 500)
+    if not changed.data:
+        return error_response('User not found', 404)
+    return success_response(public_profile(UserModel.from_dict(changed.data[0])), message='Name saved')
+
+
+def public_profile(user: UserModel) -> dict:
+    return {
         'id': user.id,
         'email': user.email,
         'display_name': user.display_name,
@@ -284,7 +306,7 @@ def get_me():
         'avatar_url': user.avatar_url,
         'mfa_enabled': user.mfa_enabled,
         'created_at': user.created_at,
-    })
+    }
 
 
 @api_bp.route('/auth/logout', methods=['POST'])
