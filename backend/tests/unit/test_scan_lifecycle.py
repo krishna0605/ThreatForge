@@ -76,47 +76,27 @@ def test_remove_upload_tolerates_missing_file(tmp_path):
     scan_runner.remove_upload(None)
 
 
-def _reaper_supabase(stale_ids, files):
-    tables = {}
-
-    def table(name):
-        if name not in tables:
-            q = MagicMock()
-            for method in ("select", "in_", "lt", "update", "eq"):
-                getattr(q, method).return_value = q
-            data = [{'id': i} for i in stale_ids] if name == 'scans' else files
-            q.execute.return_value = MagicMock(data=data)
-            tables[name] = q
-        return tables[name]
-
-    fake = MagicMock()
-    fake.table.side_effect = table
-    return fake, tables
+NOW = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+LONG_AGO, JUST_NOW = '2026-12-12T09:00:00+00:00', '2026-12-12T11:55:00+00:00'
 
 
-def test_reaper_fails_stale_scans_and_removes_files(monkeypatch, tmp_path):
-    leftover = tmp_path / "scan-old_sample.bin"
-    leftover.write_bytes(b"x")
-    fake, tables = _reaper_supabase(['scan-old'], [{'storage_path': str(leftover)}])
-    monkeypatch.setattr(scan_reaper, 'supabase', fake)
+def test_reaper_only_fails_scans_that_stopped(monkeypatch):
+    database = FakeSupabase(scans=[
+        {'id': 'stuck', 'status': 'running', 'created_at': LONG_AGO, 'options': None},
+        {'id': 'done', 'status': 'completed', 'created_at': LONG_AGO, 'options': {}},
+        {'id': 'new', 'status': 'queued', 'created_at': JUST_NOW, 'options': {}},
+        {'id': 'tried-again', 'status': 'running', 'created_at': LONG_AGO,
+         'options': {'restarted_at': JUST_NOW}},
+        {'id': 'stuck-again', 'status': 'queued', 'created_at': LONG_AGO,
+         'options': {'restarted_at': LONG_AGO}},
+    ])
+    monkeypatch.setattr(scan_reaper, 'supabase', database)
     monkeypatch.setenv('SCAN_STALE_MINUTES', '30')
-    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
 
-    assert scan_reaper.reap_stale_scans(now=now) == 1
-
-    scans = tables['scans']
-    scans.lt.assert_called_once_with('created_at', '2026-12-12T11:30:00+00:00')
-    update_payload = scans.update.call_args.args[0]
-    assert update_payload['status'] == 'failed'
-    assert not leftover.exists()
-
-
-def test_reaper_noop_when_nothing_stale(monkeypatch):
-    fake, tables = _reaper_supabase([], [])
-    monkeypatch.setattr(scan_reaper, 'supabase', fake)
-
-    assert scan_reaper.reap_stale_scans() == 0
-    tables['scans'].update.assert_not_called()
+    assert scan_reaper.reap_stale_scans(now=NOW) == 2
+    assert {row['id']: row['status'] for row in database.rows('scans')} == {
+        'stuck': 'failed', 'done': 'completed', 'new': 'queued', 'tried-again': 'running', 'stuck-again': 'failed'}
+    assert scan_reaper.reap_stale_scans(now=NOW) == 0
 
 
 def test_reaper_swallows_database_errors(monkeypatch):
