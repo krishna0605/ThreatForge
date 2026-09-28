@@ -60,48 +60,42 @@ def list_share_links(scan_id):
 @shared_bp.route('/scans/<scan_id>/share', methods=['POST'])
 @jwt_required()
 def create_share_link(scan_id):
-    """Create a shareable link for a scan (authenticated)."""
+    """Create a link to a finished scan, or return the one that already works."""
     user_id = get_current_user_id()
-
-    # Verify ownership
-    scan_res = supabase.table('scans').select('id').eq('id', scan_id).eq('user_id', user_id).execute()
-    if not scan_res.data:
+    scan = load_scan(scan_id, user_id)
+    if not scan:
         return jsonify({'error': 'Scan not found'}), 404
+    if scan.get('status') != 'completed':
+        return jsonify({'error': 'Only a finished scan can be shared'}), 409
 
-    # Check if active share already exists
-    existing = supabase.table('shared_reports').select('share_token, expires_at') \
-        .eq('scan_id', scan_id).eq('is_active', True).execute()
+    existing = _open_links(scan_id)
+    if existing:
+        return jsonify({**_present(existing[0]), 'reused': True}), 200
 
-    if existing.data:
-        token = existing.data[0]['share_token']
-        # Determine frontend URL from request origin
-        origin = request.headers.get('Origin', 'http://localhost:3000')
-        return jsonify({
-            'share_url': f'{origin}/report/{token}',
-            'token': token,
-            'expires_at': existing.data[0]['expires_at'],
-            'reused': True,
-        }), 200
-
-    # Create new share token
-    token = secrets.token_urlsafe(32)
-    expires_at = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
-
-    supabase.table('shared_reports').insert({
+    link = {
         'id': str(uuid.uuid4()),
         'scan_id': scan_id,
         'user_id': user_id,
-        'share_token': token,
-        'expires_at': expires_at,
+        'share_token': secrets.token_urlsafe(32),
+        'created_at': now(),
+        'expires_at': (datetime.now(timezone.utc) + timedelta(days=LINK_DAYS)).isoformat(),
         'is_active': True,
-    }).execute()
+    }
+    supabase.table('shared_reports').insert(link).execute()
+    return jsonify(_present(link)), 201
 
-    origin = request.headers.get('Origin', 'http://localhost:3000')
-    return jsonify({
-        'share_url': f'{origin}/report/{token}',
-        'token': token,
-        'expires_at': expires_at,
-    }), 201
+
+@shared_bp.route('/scans/<scan_id>/share/<uuid:link_id>', methods=['DELETE'])
+@jwt_required()
+def revoke_share_link(scan_id, link_id):
+    """Switch a link off. Whoever has it can no longer open the report."""
+    if not load_scan(scan_id, get_current_user_id()):
+        return jsonify({'error': 'Scan not found'}), 404
+    revoked = supabase.table('shared_reports').update({'is_active': False}) \
+        .eq('id', str(link_id)).eq('scan_id', scan_id).eq('is_active', True).execute()
+    if not revoked.data:
+        return jsonify({'error': 'This link does not exist or is already switched off'}), 404
+    return jsonify({'message': 'The link no longer works'}), 200
 
 
 @shared_bp.route('/shared/<token>', methods=['GET'])
