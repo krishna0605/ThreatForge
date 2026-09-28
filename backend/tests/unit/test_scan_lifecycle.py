@@ -127,6 +127,21 @@ def test_reaper_swallows_database_errors(monkeypatch):
     assert scan_reaper.reap_stale_scans() == 0
 
 
+def test_old_uploads_are_removed_after_an_hour(tmp_path, monkeypatch):
+    monkeypatch.delenv('SCAN_STALE_MINUTES', raising=False)
+    old, new = (tmp_path / f'{uuid.uuid4()}_{name}' for name in ('old.exe', 'new.exe'))
+    other = tmp_path / 'notes.txt'
+    now = time.time()
+    for path, age in ((old, 61), (new, 59), (other, 600)):
+        path.write_bytes(b'x')
+        os.utime(path, (now - age * 60,) * 2)
+
+    assert scan_reaper.remove_old_uploads(str(tmp_path), now=now) == 1
+    assert (old.exists(), new.exists(), other.exists()) == (False, True, True)
+    assert scan_reaper.remove_old_uploads(str(tmp_path / 'missing')) == 0
+    assert scan_reaper.remove_old_uploads(None) == 0
+
+
 @pytest.mark.parametrize("value,expected", [("15", 15), ("0", 1), ("junk", 30)])
 def test_stale_window_from_env(monkeypatch, value, expected):
     monkeypatch.setenv('SCAN_STALE_MINUTES', value)
