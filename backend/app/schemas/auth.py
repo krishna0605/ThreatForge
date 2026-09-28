@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional
 
 
@@ -12,6 +12,15 @@ class SignupSchema(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
     display_name: Optional[str] = Field(None, min_length=2, max_length=50)
+
+
+class ProfileSchema(BaseModel):
+    display_name: str = Field(..., min_length=2, max_length=50)
+
+    @field_validator('display_name', mode='before')
+    @classmethod
+    def tidy_name(cls, name):
+        return ' '.join(name.split()) if isinstance(name, str) else name
 
 
 class ForgotPasswordSchema(BaseModel):
