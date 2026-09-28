@@ -5,9 +5,11 @@ from typing import Any
 
 from ..supabase_client import supabase
 from .research_service import safe_repo_relative
+from .verdict import RANGES, score_findings
 
 
 LIMITATION = "This explanation is decision-support evidence, not proof of malicious activity."
+SUSPICIOUS_FROM = RANGES["medium"][0] / 100
 UNAVAILABLE_LIMITATION = "Research explanation artifacts are not available for this scan."
 
 
@@ -23,6 +25,7 @@ def assemble_research_evidence(
     scan_id: str,
     findings: list[dict[str, Any]] | None = None,
     files: list[dict[str, Any]] | None = None,
+    score: int | None = None,
 ) -> dict[str, Any]:
     """Return a small report-safe explanation payload.
 
@@ -34,7 +37,7 @@ def assemble_research_evidence(
     if indexed:
         return _from_indexed_output(indexed)
 
-    return _from_scan_findings(findings or [], files or [])
+    return _from_scan_findings(findings or [], files or [], score)
 
 
 def _indexed_model_output(scan_id: str) -> dict[str, Any] | None:
