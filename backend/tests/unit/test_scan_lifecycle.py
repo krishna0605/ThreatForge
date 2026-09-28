@@ -1,10 +1,14 @@
 """Scan job validation, upload cleanup and the stale-scan reaper."""
+import os
+import time
+import uuid
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
 import pytest
 
 from app.services import scan_reaper, scan_runner
+from tests.fake_supabase import FakeSupabase
 
 
 def _job(tmp_path, **overrides):
@@ -23,7 +27,7 @@ def _job(tmp_path, **overrides):
 
 def test_upload_removed_after_successful_scan(monkeypatch, tmp_path):
     job = _job(tmp_path)
-    monkeypatch.setattr(scan_runner, '_run_scan', lambda *args: None)
+    monkeypatch.setattr(scan_runner, '_run_scan', lambda job: False)
 
     scan_runner.perform_scan_job(job)
 
@@ -33,7 +37,7 @@ def test_upload_removed_after_successful_scan(monkeypatch, tmp_path):
 def test_upload_removed_even_when_scan_raises(monkeypatch, tmp_path):
     job = _job(tmp_path)
 
-    def boom(*args):
+    def boom(job):
         raise RuntimeError("scanner crashed")
 
     monkeypatch.setattr(scan_runner, '_run_scan', boom)
@@ -46,7 +50,7 @@ def test_upload_removed_even_when_scan_raises(monkeypatch, tmp_path):
 def test_job_missing_fields_is_failed_not_run(monkeypatch, tmp_path):
     job = _job(tmp_path, scan_file_id=None)
     ran, failed = [], []
-    monkeypatch.setattr(scan_runner, '_run_scan', lambda *args: ran.append(args))
+    monkeypatch.setattr(scan_runner, '_run_scan', lambda job: ran.append(job))
     monkeypatch.setattr(scan_runner, '_mark_failed', lambda scan_id: failed.append(scan_id))
 
     scan_runner.perform_scan_job(job)
