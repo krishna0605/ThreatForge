@@ -14,10 +14,19 @@ from ..models.scan import ScanModel, ScanFileModel
 from ..utils.responses import success_response
 from ..utils.auth import get_current_user_id
 from ..services.report_research_evidence import assemble_research_evidence
+from ..schemas.scans import ReviewSchema
 from ..services.scan_queue import enqueue_scan_job
+from ..services.scan_results import (
+    detail, list_columns, load_files, load_findings, load_scan, now, public_options, review_changes,
+    summary, worth_retrying,
+)
 from ..services.scan_runner import remove_upload
+from ..services.verdict import RANGES
+from ..utils.validation import validate_json
 
 logger = logging.getLogger('threatforge.scans')
+
+CHECK_OPTIONS = ('enable_ml', 'enable_yara', 'enable_stego', 'enable_pcap', 'enable_entropy', 'enable_pe')
 
 ALLOWED_EXTENSIONS = {
     'exe', 'dll', 'bin', 'pdf', 'doc', 'docx', 'xls', 'xlsx',
@@ -49,14 +58,9 @@ def create_scan():
 
     # Parse options from form data
     scan_type = request.form.get('scan_type', 'full')
-    enable_ml = request.form.get('enable_ml', 'true').lower() == 'true'
-    enable_yara = request.form.get('enable_yara', 'true').lower() == 'true'
-    enable_stego = request.form.get('enable_stego', 'true').lower() == 'true'
-    enable_pcap = request.form.get('enable_pcap', 'false').lower() == 'true'
-    enable_entropy = request.form.get('enable_entropy', 'true').lower() == 'true'
-    enable_pe = request.form.get('enable_pe', 'true').lower() == 'true'
-    yara_ruleset = request.form.get('yara_ruleset', 'all')
-    priority = request.form.get('priority', 'normal')
+    options = {name: request.form.get(name, 'true').lower() == 'true' for name in CHECK_OPTIONS}
+    options['yara_ruleset'] = request.form.get('yara_ruleset', 'all')
+    options['priority'] = request.form.get('priority', 'normal')
 
     # Save file
     upload_folder = current_app.config.get('UPLOAD_FOLDER', '/tmp/uploads')
@@ -74,12 +78,7 @@ def create_scan():
             status='queued',
             scan_type=scan_type,
             total_files=1,
-            options={
-                'enable_ml': enable_ml, 'enable_yara': enable_yara,
-                'enable_stego': enable_stego, 'enable_pcap': enable_pcap,
-                'enable_entropy': enable_entropy, 'enable_pe': enable_pe,
-                'yara_ruleset': yara_ruleset, 'priority': priority,
-            },
+            options=options,
             created_at=datetime.now(timezone.utc)
         )
         supabase.table('scans').insert(scan_model.to_dict(exclude={'files'})).execute()
