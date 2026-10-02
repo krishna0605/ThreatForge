@@ -15,6 +15,9 @@ class Config:
     # CORS
     CORS_ORIGINS = os.environ.get('CORS_ORIGINS', '*').split(',')
 
+    # Where people open the app, used in links. The first allowed origin when not set.
+    FRONTEND_URL = os.environ.get('FRONTEND_URL', '')
+
     # Rate Limiting
     RATELIMIT_DEFAULT = '100/minute'
     # Share counters across gunicorn workers when Redis is available; fall back
