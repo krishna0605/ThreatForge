@@ -1633,6 +1633,7 @@ ThreatForge follows the **Twelve-Factor App** methodology (Heroku, 2011) for env
 | `ML_API_KEY` | Both | 🟡 MEDIUM | Inter-service authentication |
 | `ML_SERVICE_URL` | Backend | 🟢 LOW | ML service endpoint |
 | `CORS_ORIGINS` | Backend | 🟢 LOW | Allowed CORS origins |
+| `FRONTEND_URL` | Backend | 🟢 LOW | Optional address used in shared links (default: first CORS origin) |
 | `FLASK_CONFIG` | Backend | 🟢 LOW | Environment selector (dev/prod) |
 
 ### 17.3 Configuration Hierarchy
