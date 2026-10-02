@@ -74,11 +74,11 @@ def review_changes(scan: dict, reviewed: bool, note: str | None, user_id: str) -
     at = now() if reviewed else None
     note = note if reviewed else None
     if has_result_columns():
-        return {'reviewed_at': at, 'reviewed_by': user_id if reviewed else None, 'review_note': note}
+        return {'reviewed_at': at, 'review_note': note}
     options = dict(scan.get('options') or {})
     options.pop('review', None)
     if reviewed:
-        options['review'] = {'at': at, 'by': user_id, 'note': note}
+        options['review'] = {'at': at, 'note': note}
     return {'options': options}
 
 
