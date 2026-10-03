@@ -38,12 +38,12 @@ def test_a_result_comes_back_as_it_was_stored(database):
 
 def test_a_review_is_kept_until_the_scan_runs_again(database):
     scan = store(database, scan_results.result_changes(RESULT, {}))
-    scan = store(database, scan_results.review_changes(scan, True, 'Known tool', 'user-1'))
+    scan = store(database, scan_results.review_changes(scan, True, 'Known tool'))
     shown = scan_results.detail(scan)
     assert shown['reviewed_at'] and shown['review_note'] == 'Known tool'
     assert shown['verdict'] == 'suspicious'
 
-    taken_back = scan_results.detail({**scan, **scan_results.review_changes(scan, False, 'x', 'user-1')})
+    taken_back = scan_results.detail({**scan, **scan_results.review_changes(scan, False, 'x')})
     assert (taken_back['reviewed_at'], taken_back['review_note']) == (None, None)
 
     again = scan_results.detail(store(database, scan_results.result_changes(RESULT, scan.get('options') or {})))
