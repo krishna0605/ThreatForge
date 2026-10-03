@@ -267,7 +267,7 @@ def review_scan(scan_id):
             return jsonify({'error': 'Scan not found'}), 404
         if scan['status'] != 'completed':
             return jsonify({'error': 'Only a finished scan can be reviewed'}), 409
-        changes = review_changes(scan, review.reviewed, review.note, user_id)
+        changes = review_changes(scan, review.reviewed, review.note)
         supabase.table('scans').update(changes).eq('id', scan_id).eq('user_id', user_id).execute()
         saved = detail({**scan, **changes})
         return jsonify({key: saved[key] for key in ('id', 'reviewed_at', 'review_note')}), 200
