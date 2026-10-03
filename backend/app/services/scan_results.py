@@ -64,12 +64,12 @@ def result_changes(result: dict, options: dict) -> dict:
     if has_result_columns():
         return {
             'analysis': analysis, 'score': result['score'], 'verdict': result['verdict'],
-            'reviewed_at': None, 'reviewed_by': None, 'review_note': None,
+            'reviewed_at': None, 'review_note': None,
         }
     return {'options': {**public_options(options), 'result': analysis}}
 
 
-def review_changes(scan: dict, reviewed: bool, note: str | None, user_id: str) -> dict:
+def review_changes(scan: dict, reviewed: bool, note: str | None) -> dict:
     """The column changes that mark a scan as reviewed, or take that back."""
     at = now() if reviewed else None
     note = note if reviewed else None
