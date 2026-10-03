@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from postgrest.exceptions import APIError
 
 CHILD_KEYS = {'scan_files': 'scan_id', 'findings': 'scan_id', 'rule_matches': 'finding_id'}
-RESULT_COLUMNS = ('analysis', 'score', 'verdict', 'reviewed_at', 'reviewed_by', 'review_note')
+RESULT_COLUMNS = ('analysis', 'score', 'verdict', 'reviewed_at', 'review_note')
 
 
 class FakeSupabase:
