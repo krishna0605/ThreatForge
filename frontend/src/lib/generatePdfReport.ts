@@ -598,11 +598,7 @@ export function generatePdfReport(scan: ScanDetail) {
     });
     y = doc.lastAutoTable.finalY + 10;
   } else {
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(22, 163, 74);
-    doc.text('[OK] No ML-based threats detected', 30, y + 3);
-    y += 12;
+    y = checkLine(doc, y, scan, 'malware');
   }
 
   // YARA Matches
@@ -633,11 +629,7 @@ export function generatePdfReport(scan: ScanDetail) {
     });
     y = doc.lastAutoTable.finalY + 10;
   } else {
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(22, 163, 74);
-    doc.text('[OK] No YARA rule matches found', 30, y + 3);
-    y += 12;
+    y = checkLine(doc, y, scan, 'rules');
   }
 
   // Steganography
@@ -661,11 +653,7 @@ export function generatePdfReport(scan: ScanDetail) {
     });
     y = doc.lastAutoTable.finalY + 10;
   } else {
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(22, 163, 74);
-    doc.text(file?.mime_type?.startsWith('image') ? '[OK] No hidden data detected' : '[OK] Steganography analysis skipped (non-image file)', 30, y + 3);
-    y += 12;
+    y = checkLine(doc, y, scan, 'hidden_data');
   }
 
   // Network
@@ -694,11 +682,7 @@ export function generatePdfReport(scan: ScanDetail) {
     });
     y = doc.lastAutoTable.finalY + 10;
   } else {
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(22, 163, 74);
-    doc.text(file?.filename?.match(/\.(pcap|pcapng|cap)$/i) ? '[OK] No network anomalies detected' : '[OK] Network analysis skipped (non-PCAP file)', 30, y + 3);
-    y += 12;
+    y = checkLine(doc, y, scan, 'network');
   }
 
   // ┌─────────────────────────────────────────────────
