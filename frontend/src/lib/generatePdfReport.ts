@@ -371,25 +371,28 @@ export function generatePdfReport(scan: ScanDetail) {
   doc.setFillColor(...COLORS.lightGray);
   doc.roundedRect(25, y + 8, pageW - 50, 6, 1, 1, 'F');
   // Score bar fill
-  doc.setFillColor(...threat.color);
-  const barWidth = Math.max(2, ((pageW - 50) * threatScore) / 100);
+  doc.setFillColor(...resultColor);
+  const barWidth = Math.max(2, ((pageW - 50) * (result.score ?? 0)) / 100);
   doc.roundedRect(25, y + 8, barWidth, 6, 1, 1, 'F');
   y += 22;
 
-  // Scan Configuration table
-  y = sectionHeader(doc, y, 'Scan Configuration');
+  if (scan.verdict === 'incomplete') {
+    y = drawNotice(doc, y, 'This result is incomplete', [
+      'Some checks could not run, so this report cannot say that the file is clean.',
+      'The table below shows which checks are missing and why.',
+    ]);
+  }
+
+  // How every check ended
+  const checks = scan.checks || [];
+  y = sectionHeader(doc, y, 'What Was Checked');
   autoTable(doc, {
     startY: y,
     margin: { left: 25, right: 25 },
-    head: [['Module', 'Status']],
-    body: [
-      ['ML Detection', opts.enable_ml !== false ? '[ON] ENABLED' : '[OFF] DISABLED'],
-      ['YARA Matching', opts.enable_yara !== false ? '[ON] ENABLED' : '[OFF] DISABLED'],
-      ['Entropy Analysis', opts.enable_entropy !== false ? '[ON] ENABLED' : '[OFF] DISABLED'],
-      ['PE Inspection', opts.enable_pe !== false ? '[ON] ENABLED' : '[OFF] DISABLED'],
-      ['Steganography', opts.enable_stego ? '[ON] ENABLED' : '[OFF] DISABLED'],
-      ['Network/PCAP', opts.enable_pcap ? '[ON] ENABLED' : '[OFF] DISABLED'],
-    ],
+    head: [['Check', 'Result', 'Details']],
+    body: checks.length > 0
+      ? checks.map(check => [check.name, describeState(check.state).label, check.reason])
+      : [['All checks', 'Not recorded', 'This scan is from before the result of every check was stored.']],
     theme: 'grid',
     headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontSize: 8, fontStyle: 'bold' },
     bodyStyles: { fontSize: 8, textColor: COLORS.textDark },
