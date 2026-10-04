@@ -397,39 +397,12 @@ export function generatePdfReport(scan: ScanDetail) {
     headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontSize: 8, fontStyle: 'bold' },
     bodyStyles: { fontSize: 8, textColor: COLORS.textDark },
     alternateRowStyles: { fillColor: [248, 250, 252] },
-    columnStyles: { 0: { cellWidth: 60 } },
-  });
-  y = doc.lastAutoTable.finalY + 10;
-
-  // Findings Summary table
-  y = checkPageBreak(doc, y, 60);
-  y = sectionHeader(doc, y, 'Findings Summary');
-  autoTable(doc, {
-    startY: y,
-    margin: { left: 25, right: 25 },
-    head: [['Category', 'Count', 'Status']],
-    body: [
-      ['ML Predictions', String(mlFindings.length), mlFindings.length > 0 ? '[!] DETECTED' : '[OK] CLEAN'],
-      ['YARA Matches', String(yaraFindings.length), yaraFindings.length > 0 ? '[!] MATCHED' : '[OK] CLEAN'],
-      ['Entropy Anomalies', String(entropyFindings.length), entropyFindings.length > 0 ? '[!] FLAGGED' : '[OK] NORMAL'],
-      ['PE Header Issues', String(peFindings.length), peFindings.length > 0 ? '[!] DETECTED' : '[OK] CLEAN'],
-      ['Steganography', String(stegoFindings.length), stegoFindings.length > 0 ? '[!] DETECTED' : '[OK] CLEAN'],
-      ['Network Anomalies', String(networkFindings.length), networkFindings.length > 0 ? '[!] DETECTED' : '[OK] CLEAN'],
-    ],
-    theme: 'grid',
-    headStyles: { fillColor: COLORS.headerBg, textColor: COLORS.white, fontSize: 8, fontStyle: 'bold' },
-    bodyStyles: { fontSize: 8, textColor: COLORS.textDark },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    didParseCell: (data: { column: { index: number }, section: string, cell: { raw: unknown, styles: { textColor: any, fontStyle: string } } }) => {
-      if (data.column.index === 2 && data.section === 'body') {
-        const text = data.cell.raw as string;
-        if (text.startsWith('[!]')) {
-          data.cell.styles.textColor = COLORS.red;
-          data.cell.styles.fontStyle = 'bold';
-        } else {
-          data.cell.styles.textColor = [22, 163, 74];
-        }
+    columnStyles: { 0: { cellWidth: 40 }, 1: { cellWidth: 32 } },
+    didParseCell: (data) => {
+      const check = checks[data.row.index];
+      if (check && data.column.index === 1 && data.section === 'body') {
+        data.cell.styles.textColor = TONE_COLORS[describeState(check.state).tone];
+        data.cell.styles.fontStyle = 'bold';
       }
     },
   });
