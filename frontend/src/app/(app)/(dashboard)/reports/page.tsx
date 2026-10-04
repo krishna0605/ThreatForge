@@ -6,16 +6,17 @@ import { deleteReports, getReports } from '@/lib/api';
 import { motion } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { describeResult, toneFill, toneText, type Verdict } from '@/lib/scanResult';
 
 interface Scan {
   id: string;
   status: string;
   filename: string | null;
-  threats_found: number;
+  score: number | null;
+  verdict: Verdict | null;
   duration_seconds: number | null;
   created_at: string;
   scan_type: string;
-  confidence?: number;
 }
 
 function getFileIcon(name: string) {
