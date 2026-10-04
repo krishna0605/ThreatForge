@@ -139,10 +139,8 @@ export default function ReportDetailPage() {
           </div>
           <div className="flex items-start gap-4">
             <div className="text-right font-mono text-xs">
-              <p className="text-primary font-bold">{report.confidence ?? 0}% CONFIDENCE</p>
-              <p className={report.threats_found > 0 ? 'text-red-500' : 'text-green-500'}>
-                {report.threats_found} threat(s)
-              </p>
+              <p className={`font-bold ${toneText[result.tone]}`}>{result.label}</p>
+              <p className="text-text-muted dark:text-gray-500">{result.scoreText}</p>
             </div>
             <button
               type="button"
@@ -160,7 +158,7 @@ export default function ReportDetailPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
           { label: 'Status', value: report.status },
-          { label: 'Duration', value: `${report.duration_seconds || 0}s` },
+          { label: 'Duration', value: report.duration_seconds == null ? '—' : `${report.duration_seconds}s` },
           { label: 'Findings', value: String(findings.length) },
         ].map((item) => (
           <div key={item.label} className="glass-panel border border-gray-200 dark:border-gray-700 p-4">
