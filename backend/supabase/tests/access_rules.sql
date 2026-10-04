@@ -87,6 +87,9 @@ BEGIN
         IF has_table_privilege('anon', t.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') THEN
             RAISE EXCEPTION 'FAILED: visitors have access to public.%', t.relname;
         END IF;
+        IF has_table_privilege('authenticated', t.oid, 'INSERT, UPDATE, DELETE, TRUNCATE') THEN
+            RAISE EXCEPTION 'FAILED: signed-in people can change public.% directly', t.relname;
+        END IF;
         EXECUTE format('SELECT count(*) FROM public.%I', t.relname) INTO row_total;
         IF row_total = 0 THEN
             RAISE EXCEPTION 'FAILED: this test has no rows for public.%. Add some above.', t.relname;
@@ -97,6 +100,8 @@ END $$;
 CREATE TABLE public.added_later (id INT);
 SELECT checks.expect('visitors get no access to tables added later',
     has_table_privilege('anon', 'public.added_later', 'SELECT')::int, 0);
+SELECT checks.expect('signed-in people cannot change tables added later',
+    has_table_privilege('authenticated', 'public.added_later', 'INSERT, UPDATE, DELETE, TRUNCATE')::int, 0);
 DROP TABLE public.added_later;
 
 -- ---------------------------------------------------------------------------
