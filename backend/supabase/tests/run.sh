@@ -30,9 +30,13 @@ done
 echo "Checking who can see and change what"
 sql -f "$root/tests/access_rules.sql"
 
-echo "Rolling the security migration back and applying it again"
-sql --single-transaction -f "$root/rollbacks/0003_security_hardening_rollback.sql"
-sql --single-transaction -f "$root/migrations/0003_security_hardening.sql"
+echo "Rolling the last two migrations back and applying them again"
+for name in 0004_scan_results 0003_security_hardening; do
+    sql --single-transaction -f "$root/rollbacks/${name}_rollback.sql"
+done
+for name in 0003_security_hardening 0004_scan_results; do
+    sql --single-transaction -f "$root/migrations/$name.sql"
+done
 sql -f "$root/tests/access_rules.sql"
 
 echo "Checking that the first migration never deletes data"
