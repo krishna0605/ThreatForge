@@ -165,6 +165,10 @@ RESET ROLE;
 SELECT checks.expect('Ben still has a scan',
     (SELECT count(*) FROM public.scans WHERE user_id = 'bbbbbbbb-0000-4000-8000-000000000002'), 1);
 SET LOCAL ROLE service_role;
+SELECT checks.expect('the backend stores results', checks.changes(
+    $q$UPDATE public.scans SET score = 85, verdict = 'malicious', analysis = '{"checks": []}'$q$), 2);
+SELECT checks.expect('the backend changes names', checks.changes(
+    $q$UPDATE public.profiles SET display_name = 'changed'$q$), 2);
 SELECT checks.expect('the backend sees every scan', (SELECT count(*) FROM public.scans), 2);
 SELECT checks.expect('the backend sees every share link', (SELECT count(*) FROM public.shared_reports), 2);
 RESET ROLE;
