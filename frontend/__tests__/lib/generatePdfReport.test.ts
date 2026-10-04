@@ -146,6 +146,33 @@ describe('generatePdfReport', () => {
     expect(mockSave).toHaveBeenCalledWith(expect.stringContaining('ThreatForge_Report_sample.exe'));
   });
 
+  it('shows the stored result and never calls a check that did not run clean', async () => {
+    const { generatePdfReport } = await import('@/lib/generatePdfReport');
+    const scan = {
+      id: 'scan-555555555', status: 'completed', scan_type: 'full', total_files: 1, threats_found: 0,
+      duration_seconds: 2, created_at: '2026-06-08T10:00:00Z', completed_at: '2026-06-08T10:00:02Z',
+      files: [{ filename: 'tool.exe', file_hash_sha256: 'abc', mime_type: 'application/x-dosexec', file_size: 10, entropy: 5 }],
+      findings: [],
+    };
+
+    generatePdfReport({
+      ...scan, score: 0, verdict: 'incomplete',
+      checks: [
+        { id: 'rules', name: 'Detection rules', state: 'clear', reason: '3 rules checked.' },
+        { id: 'malware', name: 'Malware model', state: 'failed', reason: 'The service could not be reached.' },
+      ],
+    });
+    expect(mockTextCalls.join(' ')).toContain('INCOMPLETE');
+    expect(mockTextCalls.join(' ')).toContain('Could not run. The service could not be reached.');
+    expect(JSON.stringify(mockAutoTableCalls)).toContain('Could not run');
+    expect(mockTextCalls.join(' ')).not.toContain('[OK]');
+
+    mockTextCalls.length = 0;
+    generatePdfReport(scan);
+    expect(mockTextCalls.join(' ')).toContain('NOT RATED');
+    expect(mockTextCalls.join(' ')).not.toContain('CLEAN');
+  });
+
   it('renders an unavailable research evidence section without failing', async () => {
     const { generatePdfReport } = await import('@/lib/generatePdfReport');
 
