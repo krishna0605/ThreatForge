@@ -30,13 +30,6 @@ function getFileIcon(name: string) {
   return 'description';
 }
 
-function getThreatLevel(threats: number): { label: string; color: string; barColor: string } {
-  if (threats >= 3) return { label: 'CRITICAL', color: 'text-red-500', barColor: 'bg-red-500' };
-  if (threats >= 2) return { label: 'HIGH', color: 'text-orange-500', barColor: 'bg-orange-500' };
-  if (threats >= 1) return { label: 'MEDIUM', color: 'text-yellow-500', barColor: 'bg-yellow-500' };
-  return { label: 'CLEAN', color: 'text-green-500', barColor: 'bg-green-500' };
-}
-
 interface ReportsResponse {
   reports: Scan[];
   stats: { total: number; critical: number; storage: string };
