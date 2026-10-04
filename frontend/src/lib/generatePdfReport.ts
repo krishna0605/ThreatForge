@@ -242,10 +242,8 @@ export function generatePdfReport(scan: ScanDetail) {
   });
   const shortDate = new Date(scan.created_at).toLocaleDateString('en-US');
 
-  // Compute threat score
-  const severityWeights: Record<string, number> = { critical: 30, high: 20, medium: 10, low: 5, info: 1 };
-  const threatScore = Math.min(100, scan.findings.reduce((sum, f) => sum + (severityWeights[f.severity] || 5), 0));
-  const threat = getThreatInfo(threatScore);
+  const result = describeResult(scan);
+  const resultColor = TONE_COLORS[result.tone];
 
   // Categorize findings
   const mlFindings = scan.findings.filter(f => f.finding_type === 'malware');
@@ -295,18 +293,18 @@ export function generatePdfReport(scan: ScanDetail) {
 
   // Threat classification badge
   const badgeY = 115;
-  doc.setFillColor(...threat.color);
+  doc.setFillColor(...resultColor);
   doc.roundedRect(30, badgeY, 60, 12, 2, 2, 'F');
   doc.setTextColor(...COLORS.white);
   doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
-  doc.text(`${threat.label} — ${threat.levelText}`, 60, badgeY + 8, { align: 'center' });
+  doc.text(result.label.toUpperCase(), 60, badgeY + 8, { align: 'center' });
 
   // Score
   doc.setTextColor(150, 160, 180);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Threat Score: ${threatScore}/100`, 95, badgeY + 8);
+  doc.text(`Threat Score: ${result.scoreText}`, 95, badgeY + 8);
 
   // File info block
   const infoY = 145;
@@ -319,7 +317,7 @@ export function generatePdfReport(scan: ScanDetail) {
     { label: 'File Type', value: file?.mime_type || 'Unknown' },
     { label: 'Scan ID', value: scan.id.slice(0, 16).toUpperCase() },
     { label: 'Date', value: dateStr },
-    { label: 'Status', value: `${scan.status.toUpperCase()} in ${scan.duration_seconds}s` },
+    { label: 'Status', value: scan.duration_seconds == null ? scan.status.toUpperCase() : `${scan.status.toUpperCase()} in ${scan.duration_seconds}s` },
   ];
 
   infoItems.forEach((item, i) => {
@@ -367,7 +365,7 @@ export function generatePdfReport(scan: ScanDetail) {
   doc.setFontSize(9);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...COLORS.textDark);
-  doc.text(`Threat Score: ${threatScore}/100 - ${threat.levelText}`, 25, y + 5);
+  doc.text(`Threat Score: ${result.scoreText} - ${result.label}`, 25, y + 5);
 
   // Score bar background
   doc.setFillColor(...COLORS.lightGray);
