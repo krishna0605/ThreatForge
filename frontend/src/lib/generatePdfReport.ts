@@ -1,5 +1,8 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import {
+  describeCheck, describeResult, describeState, type ScanCheck, type Tone, type Verdict,
+} from './scanResult';
 
 // ── Types ──────────────────────────────────────────────
 // ── Types ──────────────────────────────────────────────
@@ -10,7 +13,7 @@ interface DocWithAutoTable extends jsPDF {
 
 interface Finding {
   id: string; finding_type: string; severity: string; title: string;
-  description: string; confidence: number; remediation: string;
+  description: string; confidence?: number | null; remediation: string;
   details?: Record<string, unknown>;
   rule_matches?: { rule_name: string; matched_strings: string[] }[];
 }
@@ -60,7 +63,8 @@ interface ResearchEvidence {
 
 export interface ScanDetail {
   id: string; status: string; scan_type: string; total_files: number;
-  threats_found: number; duration_seconds: number;
+  threats_found: number; duration_seconds: number | null;
+  score?: number | null; verdict?: Verdict | null; checks?: ScanCheck[];
   created_at: string; completed_at: string;
   options?: Record<string, unknown>;
   files: { filename: string; file_hash_sha256: string; mime_type: string; file_size: number; entropy: number }[];
@@ -84,10 +88,22 @@ const COLORS = {
   border: [226, 232, 240] as [number, number, number],
 };
 
-function getThreatInfo(score: number) {
-  if (score >= 67) return { label: 'HIGH', levelText: 'MALICIOUS', color: COLORS.red };
-  if (score >= 34) return { label: 'MEDIUM', levelText: 'SUSPICIOUS', color: COLORS.yellow };
-  return { label: 'LOW', levelText: 'CLEAN', color: COLORS.primary };
+const TONE_COLORS: Record<Tone, [number, number, number]> = {
+  good: [22, 163, 74],
+  warning: COLORS.yellow,
+  bad: COLORS.red,
+  neutral: COLORS.textMuted,
+};
+
+// One line for a part of the report that has no findings to list
+function checkLine(doc: jsPDF, y: number, scan: ScanDetail, checkId: string): number {
+  const { text, tone } = describeCheck(scan, checkId);
+  const lines = doc.splitTextToSize(text, doc.internal.pageSize.getWidth() - 60);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...TONE_COLORS[tone]);
+  doc.text(lines, 30, y + 3);
+  return y + 8 + lines.length * 4;
 }
 
 function severityColor(s: string): [number, number, number] {
@@ -221,7 +237,6 @@ export function generatePdfReport(scan: ScanDetail) {
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const file = scan.files?.[0];
-  const opts = scan.options || {};
   const dateStr = new Date(scan.created_at).toLocaleDateString('en-US', {
     year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
   });
