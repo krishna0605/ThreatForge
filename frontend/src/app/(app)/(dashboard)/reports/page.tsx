@@ -260,16 +260,15 @@ export default function ReportsPage() {
               </div>
               <span className="col-span-3 text-[10px] font-mono font-bold text-text-muted dark:text-gray-500 uppercase tracking-wider">Filename</span>
               <span className="col-span-2 text-[10px] font-mono font-bold text-text-muted dark:text-gray-500 uppercase tracking-wider">Date / Time</span>
-              <span className="col-span-2 text-[10px] font-mono font-bold text-text-muted dark:text-gray-500 uppercase tracking-wider">Threat Level</span>
-              <span className="col-span-2 text-[10px] font-mono font-bold text-text-muted dark:text-gray-500 uppercase tracking-wider">AI Confidence</span>
+              <span className="col-span-2 text-[10px] font-mono font-bold text-text-muted dark:text-gray-500 uppercase tracking-wider">Result</span>
+              <span className="col-span-2 text-[10px] font-mono font-bold text-text-muted dark:text-gray-500 uppercase tracking-wider">Threat Score</span>
               <span className="col-span-2 text-[10px] font-mono font-bold text-text-muted dark:text-gray-500 uppercase tracking-wider text-right">Actions</span>
             </div>
 
             {/* Rows */}
             {scans.map((scan, i) => {
-              const threat = getThreatLevel(scan.threats_found);
+              const result = describeResult(scan);
               const isSelected = selected.has(scan.id);
-              const confidence = scan.confidence ?? Math.max(60, Math.min(99.9, 100 - scan.threats_found * 12));
               return (
                 <motion.div
                   key={scan.id}
