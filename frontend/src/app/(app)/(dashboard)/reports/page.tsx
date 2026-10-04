@@ -191,10 +191,10 @@ export default function ReportsPage() {
           onChange={(e) => { setThreatFilter(e.target.value); setPage(1); }}
           className="px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 font-mono text-xs text-text-main dark:text-white focus:border-primary outline-none"
         >
-          <option value="all">Threat Level: All</option>
-          <option value="critical">Critical</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
+          <option value="all">Result: All</option>
+          <option value="malicious">Malicious</option>
+          <option value="suspicious">Suspicious</option>
+          <option value="incomplete">Incomplete</option>
           <option value="clean">Clean</option>
         </select>
 
