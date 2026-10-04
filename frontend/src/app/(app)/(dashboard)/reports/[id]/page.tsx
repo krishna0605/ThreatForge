@@ -33,10 +33,12 @@ interface ReportDetail {
   id: string;
   status: string;
   threats_found: number;
+  score: number | null;
+  verdict: Verdict | null;
+  checks?: ScanCheck[];
   duration_seconds: number | null;
   created_at: string;
   completed_at?: string;
-  confidence?: number;
   scan_type?: string;
   total_files?: number;
   options?: Record<string, unknown>;
@@ -72,6 +74,8 @@ export default function ReportDetailPage() {
       </div>
     );
   }
+
+  const result = describeResult(report);
 
   const handleExportPdf = async () => {
     setExporting(true);
