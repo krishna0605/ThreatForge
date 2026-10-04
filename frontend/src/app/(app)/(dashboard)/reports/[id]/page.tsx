@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getReport } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import type { ScanDetail } from '@/lib/generatePdfReport';
+import { describeResult, toneText, type ScanCheck, type Verdict } from '@/lib/scanResult';
 
 interface ReportFile {
   filename: string;
@@ -22,7 +23,7 @@ interface ReportFinding {
   severity: string;
   title: string;
   description?: string;
-  confidence?: number;
+  confidence?: number | null;
   remediation?: string;
   details?: Record<string, unknown>;
   rule_matches?: { rule_name: string; matched_strings: string[] }[];
