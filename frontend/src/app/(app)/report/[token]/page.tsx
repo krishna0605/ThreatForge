@@ -104,15 +104,7 @@ export default function SharedReportPage() {
   const networkFindings = useMemo(() => scan?.findings.filter(f => f.finding_type === 'network') || [], [scan]);
   const strFinding = useMemo(() => scan?.findings.find(f => f.details?.strings), [scan]);
 
-  const threatScore = useMemo(() => {
-    if (!scan) return 0;
-    const w: Record<string, number> = { critical: 30, high: 20, medium: 10, low: 5, info: 1 };
-    return Math.min(100, scan.findings.reduce((s, f) => s + (w[f.severity] || 5), 0));
-  }, [scan]);
-
-  const threatLevel = threatScore >= 67 ? 'HIGH' : threatScore >= 34 ? 'MEDIUM' : 'LOW';
-  const threatColor = threatScore >= 67 ? 'text-red-500' : threatScore >= 34 ? 'text-yellow-500' : 'text-green-500';
-  const barColor = threatScore >= 67 ? 'bg-red-500' : threatScore >= 34 ? 'bg-yellow-500' : 'bg-green-500';
+  const result = describeResult(scan || {});
 
   if (loading) return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -135,7 +127,6 @@ export default function SharedReportPage() {
 
   if (!scan) return null;
   const file = scan.files?.[0];
-  const opts = scan.options || {};
   const tabs = ['Overview', 'Findings'];
   const expiresDate = scan.expires_at ? new Date(scan.expires_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
   const sharedDate = scan.shared_at ? new Date(scan.shared_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
@@ -190,7 +181,7 @@ export default function SharedReportPage() {
               </div>
               <div className="text-center">
                 <div className="text-[10px] text-gray-400 uppercase">Threat Level</div>
-                <div className={`font-bold ${threatColor}`}>● {threatLevel}</div>
+                <div className={`font-bold ${toneText[result.tone]}`}>● {result.label}</div>
               </div>
             </div>
           </div>
