@@ -3,6 +3,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { CheckList } from '@/components/scan/CheckList';
+import { CheckNote } from '@/components/scan/CheckNote';
+import { describeResult, toneFill, toneText, type ScanCheck, type Verdict } from '@/lib/scanResult';
 
 interface Finding {
   id: string; finding_type: string; severity: string; title: string;
@@ -32,17 +35,10 @@ interface Finding {
 
 interface ScanDetail {
   id: string; status: string; scan_type: string; total_files: number;
-  threats_found: number; duration_seconds: number;
+  threats_found: number; duration_seconds: number | null;
+  score?: number | null; verdict?: Verdict | null; checks?: ScanCheck[];
   created_at: string; completed_at: string; shared_at: string; expires_at: string;
-  options?: {
-    enable_ml?: boolean;
-    enable_yara?: boolean;
-    enable_entropy?: boolean;
-    enable_pe?: boolean;
-    enable_stego?: boolean;
-    enable_pcap?: boolean;
-    [key: string]: unknown;
-  };
+  options?: Record<string, unknown>;
   files: { filename: string; file_hash_sha256: string; mime_type: string; file_size: number; entropy: number }[];
   findings: Finding[];
 }
