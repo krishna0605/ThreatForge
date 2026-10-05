@@ -305,19 +305,19 @@ export default function ReportsPage() {
                     <span className="font-mono text-[11px] text-text-muted dark:text-gray-400">{new Date(scan.created_at).toLocaleString()}</span>
                   </div>
 
-                  {/* Threat Level */}
+                  {/* Result */}
                   <div className="col-span-2">
-                    <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold tracking-wider ${threat.color}`}>
-                      ● {threat.label}
+                    <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold tracking-wider ${toneText[result.tone]}`}>
+                      ● {result.label}
                     </span>
                   </div>
 
-                  {/* AI Confidence */}
+                  {/* Threat Score */}
                   <div className="col-span-2 flex items-center gap-2">
                     <div className="flex-1 h-1.5 bg-gray-200 dark:bg-gray-700 overflow-hidden max-w-[80px]">
-                      <div className={`h-full ${threat.barColor}`} style={{ width: `${confidence}%` }} />
+                      <div className={`h-full ${toneFill[result.tone]}`} style={{ width: `${result.score ?? 0}%` }} />
                     </div>
-                    <span className="font-mono text-[11px] text-text-main dark:text-white font-bold">{confidence.toFixed(1)}%</span>
+                    <span className="font-mono text-[11px] text-text-main dark:text-white font-bold">{result.score ?? '—'}</span>
                   </div>
 
                   {/* Actions */}
