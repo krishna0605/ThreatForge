@@ -1,29 +1,14 @@
-rule suspicious_entropy
-{
-    meta:
-        author = "CyberThreatAI"
-        description = "Detects files with suspicious entropy patterns"
-        severity = "medium"
-        category = "suspicious"
-
-    condition:
-        math.entropy(0, filesize) > 7.5
-}
-
 rule suspicious_double_extension
 {
     meta:
-        author = "CyberThreatAI"
-        description = "Detects files with suspicious double extensions"
-        severity = "low"
+        author = "ThreatForge"
+        description = "The archive holds a program that is named like a document"
+        severity = "high"
         category = "suspicious"
 
     strings:
-        $ext1 = ".pdf.exe" ascii nocase
-        $ext2 = ".doc.exe" ascii nocase
-        $ext3 = ".jpg.exe" ascii nocase
-        $ext4 = ".txt.scr" ascii nocase
+        $name = /\.(pdf|docx?|xlsx?|jpe?g|png|txt)\.(exe|scr|com|bat|cmd|js|vbs)/ ascii nocase
 
     condition:
-        any of them
+        uint32(0) == 0x04034B50 and $name
 }
