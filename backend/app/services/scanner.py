@@ -9,7 +9,7 @@ from . import file_kind
 from .file_analyzer import FileAnalyzer
 from .ml_client import MLClient
 from .scan_checks import CheckFailed, CheckList, CheckNotNeeded, NOT_NEEDED, OFF
-from .verdict import SERIOUS, decide
+from .verdict import RANGES, SERIOUS, decide
 from .yara_engine import YARA_AVAILABLE, YaraEngine
 
 if YARA_AVAILABLE:
@@ -223,9 +223,9 @@ class ScanOrchestrator:
         result = {'rules_used': used, 'unreadable_rules': unreadable, 'matches': matches}
         return result, [{
             'finding_type': 'yara',
-            'severity': match['severity'] or 'medium',
+            'severity': match['severity'] if match['severity'] in RANGES else 'medium',
             'title': f"Rule matched: {match['rule_name']}",
-            'description': f"The file matches the detection rule {match['rule_name']}.",
+            'description': match['description'] or f"The file matches the detection rule {match['rule_name']}.",
             'details': {'match': match},
             'remediation': 'Read what the rule looks for, and keep the file apart until you know what it is.',
         } for match in matches], note
