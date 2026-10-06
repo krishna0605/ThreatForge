@@ -308,14 +308,9 @@ export default function ScanDetailPage() {
           <div className="w-full h-3 bg-gray-200 dark:bg-gray-700 overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
-              animate={{ width: `${threatScore}%` }}
+              animate={{ width: `${result.score ?? 0}%` }}
               transition={{ duration: 1.2, ease: 'easeOut' }}
-              className={`h-full ${threatScore > 0 ? threatLevel.bg : 'bg-green-500'}`}
-              style={{
-                backgroundImage: threatScore >= 67
-                  ? 'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.15) 4px, rgba(255,255,255,0.15) 8px)'
-                  : 'none',
-              }}
+              className={`h-full ${toneFill[result.tone]}`}
             />
           </div>
         </div>
@@ -423,10 +418,7 @@ export default function ScanDetailPage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex items-center gap-3 py-3">
-                  <span className="material-symbols-outlined text-green-500">check_circle</span>
-                  <span className="font-mono text-sm text-green-500">No ML-based threats detected</span>
-                </div>
+                <CheckNote scan={scan} id="malware" />
               )}
             </motion.div>
           )}
@@ -475,10 +467,7 @@ export default function ScanDetailPage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex items-center gap-3 py-3">
-                  <span className="material-symbols-outlined text-green-500">check_circle</span>
-                  <span className="font-mono text-sm text-green-500">No YARA rule matches found</span>
-                </div>
+                <CheckNote scan={scan} id="rules" />
               )}
             </motion.div>
           )}
