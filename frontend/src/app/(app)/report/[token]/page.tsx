@@ -249,23 +249,9 @@ export default function SharedReportPage() {
                 <div className="bg-white border border-gray-200 p-5">
                   <h3 className="text-sm font-bold text-gray-800 mb-4 flex items-center gap-2" style={{ fontFamily: 'Share Tech Mono, monospace' }}>
                     <span className="material-symbols-outlined text-sm text-gray-400">settings</span>
-                    Scan Configuration
+                    What was checked
                   </h3>
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      { label: 'ML Detection', on: opts.enable_ml !== false },
-                      { label: 'YARA Matching', on: opts.enable_yara !== false },
-                      { label: 'Entropy', on: opts.enable_entropy !== false },
-                      { label: 'PE Inspection', on: opts.enable_pe !== false },
-                      { label: 'Steganography', on: !!opts.enable_stego },
-                      { label: 'Network/PCAP', on: !!opts.enable_pcap },
-                    ].map((item, i) => (
-                      <div key={i} className="flex items-center justify-between font-mono text-[11px]">
-                        <span className="text-gray-500">{item.label}</span>
-                        <span className={`font-bold ${item.on ? 'text-green-500' : 'text-gray-300'}`}>{item.on ? 'ON' : 'OFF'}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <CheckList scan={scan} />
                 </div>
               </>
             )}
@@ -284,7 +270,7 @@ export default function SharedReportPage() {
                       <span className="ml-2 text-xs font-bold text-gray-800">{f.title}</span>
                       <p className="text-[11px] text-gray-500 mt-1">{f.description}</p>
                     </div>
-                  )) : <p className="text-xs text-green-500 font-mono">✓ No ML-based threats detected</p>}
+                  )) : <CheckNote scan={scan} id="malware" />}
                 </div>
 
                 {/* YARA */}
@@ -299,7 +285,7 @@ export default function SharedReportPage() {
                       <span className="ml-2 text-xs font-bold text-gray-800">{f.title}</span>
                       <p className="text-[11px] text-gray-500 mt-1">{f.description}</p>
                     </div>
-                  )) : <p className="text-xs text-green-500 font-mono">✓ No YARA rule matches found</p>}
+                  )) : <CheckNote scan={scan} id="rules" />}
                 </div>
 
                 {/* Entropy */}
