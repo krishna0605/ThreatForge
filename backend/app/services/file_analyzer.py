@@ -77,6 +77,7 @@ class FileAnalyzer:
         except ImportError:
             return {'is_pe': False, 'error': 'pefile not installed'}
 
+        pe = None
         try:
             pe = pefile.PE(file_path)
             sections = []
@@ -107,6 +108,9 @@ class FileAnalyzer:
             return {'is_pe': False, 'sections': [], 'imports': [], 'entry_point': None}
         except Exception as e:
             return {'is_pe': False, 'error': str(e)}
+        finally:
+            if pe:
+                pe.close()  # an open file cannot be removed after the scan on every system
 
     @staticmethod
     def extract_features_for_ml(file_path: str, metadata: Dict, entropy: float, pe_info: Dict) -> list:
