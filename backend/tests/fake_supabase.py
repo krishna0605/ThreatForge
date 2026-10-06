@@ -70,24 +70,52 @@ class Query:
     def delete(self):
         return self._do('delete')
 
-    def _where(self, test):
-        self.filters.append(test)
+    @property
+    def not_(self):
+        self.negate = True
         return self
 
+    def _where(self, key, test):
+        """Keep rows whose value passes. For a joined table, one matching row is enough."""
+        self._refuse_unknown([re.split(r'->|\.', key)[0]])
+        wanted, self.negate = not self.negate, False
+        self.filters.append(lambda row: any(bool(test(value)) == wanted for value in self._values(row, key)))
+        return self
+
+    def _values(self, row, key):
+        table, _, column = key.rpartition('.')
+        if not table:
+            return [dig(row, key)]
+        if table in CHILD_KEYS:
+            rows = [item for item in self.database.rows(table) if item.get(CHILD_KEYS[table]) == row['id']]
+        else:
+            rows = [item for item in self.database.rows(table) if item['id'] == row.get(PARENT_KEYS[self.name])]
+        return [dig(item, column) for item in rows]
+
     def eq(self, key, value):
-        return self._where(lambda row: row.get(key) == value)
+        return self._where(key, lambda found: found == value)
 
     def in_(self, key, values):
-        return self._where(lambda row: row.get(key) in values)
+        return self._where(key, lambda found: found in values)
 
     def lt(self, key, value):
-        return self._where(lambda row: row.get(key) < value)
+        return self._where(key, lambda found: found < value)
 
     def gt(self, key, value):
-        return self._where(lambda row: row.get(key) > value)
+        return self._where(key, lambda found: found > value)
 
     def gte(self, key, value):
-        return self._where(lambda row: row.get(key) >= value)
+        return self._where(key, lambda found: found >= value)
+
+    def is_(self, key, value):
+        assert value == 'null'
+        return self._where(key, lambda found: found is None)
+
+    def like(self, key, pattern):
+        return self._where(key, lambda found: found is not None and like(pattern).fullmatch(found))
+
+    def ilike(self, key, pattern):
+        return self._where(key, lambda found: found is not None and like(pattern, re.IGNORECASE).fullmatch(found))
 
     def or_(self, _):
         return self
