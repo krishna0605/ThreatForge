@@ -43,7 +43,13 @@ echo "Checking that results kept in the options move to their columns"
 sql -c "INSERT INTO auth.users (id, email) VALUES ('dddddddd-0000-4000-8000-000000000004', 'dana@example.test')"
 sql -c "INSERT INTO public.scans (user_id, options) VALUES ('dddddddd-0000-4000-8000-000000000004',
     '{\"enable_ml\": true, \"result\": {\"score\": 46, \"verdict\": \"suspicious\"}, \"review\": {\"at\": \"2026-12-01T10:00:00Z\", \"note\": \"Known\"}}')"
+sql -c "INSERT INTO public.findings (scan_id, finding_type, severity, title, details)
+    SELECT id, 'entropy', 'low', 'Example', '{\"strings\": {}}' FROM public.scans"
 sql --single-transaction -f "$root/migrations/0004_scan_results.sql"
+if [ "$(value "SELECT finding_type FROM public.findings")" != strings ]; then
+    echo "FAILED: a finding about text kept its old type" >&2
+    exit 1
+fi
 moved=$(value "SELECT concat_ws(',', score, verdict, analysis ->> 'score', review_note, reviewed_at IS NOT NULL, options) FROM public.scans")
 if [ "$moved" != '46,suspicious,46,Known,t,{"enable_ml": true}' ]; then
     echo "FAILED: a stored result did not move to its columns: $moved" >&2
