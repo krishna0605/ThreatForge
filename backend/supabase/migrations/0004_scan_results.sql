@@ -13,6 +13,16 @@ ALTER TABLE public.scans
     ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS review_note TEXT CHECK (char_length(review_note) <= 1000);
 
+-- Move over what was kept in the options until now, so that lists show it too.
+UPDATE public.scans SET
+    analysis = options -> 'result',
+    score = (options #>> '{result,score}')::SMALLINT,
+    verdict = options #>> '{result,verdict}',
+    reviewed_at = (options #>> '{review,at}')::TIMESTAMPTZ,
+    review_note = options #>> '{review,note}',
+    options = options - 'result' - 'review'
+WHERE analysis IS NULL AND options ? 'result';
+
 -- 2. The browser signs people in and listens for changes to their scans. It
 --    never writes to a table: every change goes through the backend, which uses
 --    the service key. Without this, a signed-in person could call the database
