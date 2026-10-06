@@ -81,6 +81,15 @@ class TestMatchFile:
         assert matches[0]['namespace'] == 'Good'
         assert matches[0]['matched_strings'][0]['data'] == b'test_string'.hex()
 
+    def test_builtin_rules_name_their_own_severity(self, engine, tmp_path):
+        f = tmp_path / "target.bin"
+        f.write_bytes(b'marker')
+        content = 'rule A { meta: severity = "high" description = "Why" strings: $a = "marker" condition: $a }'
+        rules = [{'name': 'Shipped', 'content': content, 'severity': 'low', 'is_builtin': True},
+                 {'name': 'Own', 'content': content, 'severity': 'low', 'is_builtin': False}]
+        found = [(m['severity'], m['description']) for m in engine.match_file(str(f), rules)]
+        assert found == [('high', 'Why'), ('low', 'Why')]
+
     def test_only_broken_rules(self, engine, tmp_path):
         f = tmp_path / "target.bin"
         f.write_bytes(b'test data')
