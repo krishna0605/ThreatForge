@@ -190,10 +190,10 @@ export default function SharedReportPage() {
           <div className="border border-gray-200 p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-gray-800 uppercase tracking-wider" style={{ fontFamily: 'Share Tech Mono, monospace' }}>Threat Score</span>
-              <span className={`text-lg font-bold ${threatColor}`} style={{ fontFamily: 'Share Tech Mono, monospace' }}>{threatScore}/100 {threatLevel === 'HIGH' ? 'MALICIOUS' : threatLevel === 'MEDIUM' ? 'SUSPICIOUS' : 'CLEAN'}</span>
+              <span className={`text-lg font-bold ${toneText[result.tone]}`} style={{ fontFamily: 'Share Tech Mono, monospace' }}>{result.scoreText} {result.label}</span>
             </div>
             <div className="w-full bg-gray-100 h-3 overflow-hidden">
-              <motion.div initial={{ width: 0 }} animate={{ width: `${threatScore}%` }} transition={{ duration: 1, ease: 'easeOut' }} className={`h-full ${barColor}`} />
+              <motion.div initial={{ width: 0 }} animate={{ width: `${result.score ?? 0}%` }} transition={{ duration: 1, ease: 'easeOut' }} className={`h-full ${toneFill[result.tone]}`} />
             </div>
           </div>
         </motion.div>
