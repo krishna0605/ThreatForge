@@ -2,60 +2,48 @@ rule network_c2_beacon
 {
     meta:
         author = "ThreatForge"
-        description = "Detects patterns commonly used in C2 beacon communication"
-        severity = "critical"
+        description = "Contains a request that malware is known to send to its control server"
+        severity = "high"
         category = "network"
 
     strings:
-        $s1 = "/beacon" ascii nocase
-        $s2 = "/command" ascii nocase
-        $s3 = "POST /gate.php" ascii nocase
-        $s4 = "POST /panel" ascii nocase
-        $s5 = "Mozilla/4.0 (compatible; MSIE 7.0;" ascii
-        $s6 = "User-Agent: Mozilla/5.0" ascii
-        $s7 = "/upload.php" ascii nocase
-        $s8 = "X-Forwarded-For:" ascii
+        $gate = /POST \/[\w\/]{0,40}gate\.php/ ascii nocase
+        $panel = /POST \/[\w\/]{0,40}panel\/[\w\/]{0,40}\.php/ ascii nocase
+        $agent = "Mozilla/4.0 (compatible; MSIE" ascii
 
     condition:
-        3 of them
+        $gate or ($panel and $agent)
 }
 
 rule network_suspicious_urls
 {
     meta:
         author = "ThreatForge"
-        description = "Detects suspicious URL patterns associated with malware"
-        severity = "high"
+        description = "Contains an address on the Tor network or a raw Pastebin link"
+        severity = "low"
         category = "network"
 
     strings:
-        $url1 = "pastebin.com/raw" ascii nocase
-        $url2 = "bit.ly/" ascii nocase
-        $url3 = ".onion" ascii nocase
-        $url4 = "raw.githubusercontent.com" ascii nocase
-        $url5 = ".tk/" ascii nocase
-        $url6 = ".xyz/" ascii nocase
-        $base64_ip = /\b(?:[A-Za-z0-9+\/]{4}){2,}(?:={1,2})?\b/ ascii
+        $tor = /[a-z2-7]{56}\.onion/ ascii wide
+        $paste = /pastebin\.com\/raw\/\w{8}/ ascii wide nocase
 
     condition:
-        2 of ($url*) or ($base64_ip and 1 of ($url*))
+        any of them
 }
 
-rule network_data_exfiltration
+rule network_ftp_upload
 {
     meta:
         author = "ThreatForge"
-        description = "Detects indicators of data exfiltration via DNS or HTTP"
-        severity = "critical"
+        description = "The capture shows a file sent over FTP, which does not encrypt anything"
+        severity = "low"
         category = "network"
 
     strings:
-        $dns_tunnel = /[a-zA-Z0-9]{32,}\.(com|net|org|info)/ ascii
-        $large_post = "Content-Length: " ascii
-        $base64_data = /[A-Za-z0-9+\/]{100,}={0,2}/ ascii
-        $ftp_upload = "STOR " ascii nocase
-        $smtp_attach = "Content-Disposition: attachment" ascii
+        $user = "USER " ascii
+        $password = "PASS " ascii
+        $upload = "STOR " ascii
 
     condition:
-        $dns_tunnel or ($large_post and $base64_data) or $ftp_upload or ($smtp_attach and $base64_data)
+        (uint32(0) == 0xA1B2C3D4 or uint32(0) == 0xD4C3B2A1) and all of them
 }
