@@ -8,10 +8,13 @@ import { supabase } from '@/lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
+import { CheckList } from '@/components/scan/CheckList';
+import { CheckNote } from '@/components/scan/CheckNote';
+import { describeResult, toneFill, toneText, type ScanCheck, type Verdict } from '@/lib/scanResult';
 
 interface Finding {
   id: string; finding_type: string; severity: string; title: string;
-  description: string; confidence: number; remediation: string;
+  description: string; confidence?: number | null; remediation: string;
   details?: {
     strings?: {
       total_strings?: number;
@@ -55,17 +58,12 @@ interface PeSection {
 
 interface ScanDetail {
   id: string; status: string; scan_type: string; total_files: number;
-  threats_found: number; duration_seconds: number;
+  threats_found: number; duration_seconds: number | null;
+  score?: number | null; verdict?: Verdict | null; checks?: ScanCheck[];
   created_at: string; completed_at: string;
   options?: ScanOptions;
   files: { filename: string; file_hash_sha256: string; mime_type: string; file_size: number; entropy: number }[];
   findings: Finding[];
-}
-
-function getThreatLevel(score: number): { label: string; color: string; bg: string; border: string } {
-  if (score >= 67) return { label: 'HIGH', color: 'text-red-500', bg: 'bg-red-500', border: 'border-red-500' };
-  if (score >= 34) return { label: 'MEDIUM', color: 'text-yellow-500', bg: 'bg-yellow-500', border: 'border-yellow-500' };
-  return { label: 'LOW', color: 'text-green-500', bg: 'bg-green-500', border: 'border-green-500' };
 }
 
 function getSeverityDot(s: string) {
@@ -164,16 +162,7 @@ export default function ScanDetailPage() {
   const file = scan?.files?.[0];
   const opts = useMemo(() => (scan?.options || {}) as ScanOptions, [scan?.options]);
 
-  // Compute threat score (0-100) from findings
-  const threatScore = useMemo(() => {
-    if (!scan) return 0;
-    if (scan.findings.length === 0) return 0;
-    const severityWeights: Record<string, number> = { critical: 30, high: 20, medium: 10, low: 5, info: 1 };
-    const total = scan.findings.reduce((sum, f) => sum + (severityWeights[f.severity] || 5), 0);
-    return Math.min(100, total);
-  }, [scan]);
-
-  const threatLevel = getThreatLevel(threatScore);
+  const result = describeResult(scan || {});
 
   // Derived categories — using CORRECT finding_type values from the backend
   const categorizedFindings = useMemo(() => {
@@ -288,21 +277,21 @@ export default function ScanDetailPage() {
             </div>
             <div className="text-center">
               <p className="text-[9px] font-mono text-gray-400 uppercase tracking-wider mb-1">Duration</p>
-              <span className="font-display text-sm font-bold text-text-main dark:text-white">{scan.duration_seconds || 0}s</span>
+              <span className="font-display text-sm font-bold text-text-main dark:text-white">{scan.duration_seconds == null ? '—' : `${scan.duration_seconds}s`}</span>
             </div>
             <div className="text-center">
-              <p className="text-[9px] font-mono text-gray-400 uppercase tracking-wider mb-1">Threat Level</p>
-              <span className={`font-mono text-xs font-bold ${threatLevel.color}`}>● {threatLevel.label}</span>
+              <p className="text-[9px] font-mono text-gray-400 uppercase tracking-wider mb-1">Result</p>
+              <span className={`font-mono text-xs font-bold ${toneText[result.tone]}`}>● {result.label}</span>
             </div>
           </div>
         </div>
 
         {/* Threat Score Bar */}
-        <div className={`p-4 border ${threatScore > 0 ? threatLevel.border : 'border-green-500'} bg-gray-50 dark:bg-gray-900/50`}>
+        <div className="p-4 border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
           <div className="flex items-center justify-between mb-2">
             <span className="font-display text-sm font-bold text-text-main dark:text-white uppercase tracking-wider">Threat Score</span>
-            <span className={`font-display text-xl font-bold ${threatScore > 0 ? threatLevel.color : 'text-green-500'}`}>
-              {threatScore}/100 {threatScore >= 67 ? 'MALICIOUS' : threatScore >= 34 ? 'SUSPICIOUS' : 'CLEAN'}
+            <span className={`font-display text-xl font-bold ${toneText[result.tone]}`}>
+              {result.scoreText} {result.label}
             </span>
           </div>
           <div className="w-full h-3 bg-gray-200 dark:bg-gray-700 overflow-hidden">
