@@ -128,7 +128,11 @@ class Query:
 
     def _with_children(self, row):
         row = copy.deepcopy(row)
-        for child in re.findall(r'(\w+)\(', self.columns):
+        for name, path in re.findall(r'(\w+):([\w>-]+)', self.columns):
+            row[name] = dig(row, path)
+        for child in re.findall(r'(\w+)(?:!inner)?\(', self.columns):
+            if child not in CHILD_KEYS:
+                continue
             row[child] = [
                 copy.deepcopy(item) for item in self.database.rows(child)
                 if item.get(CHILD_KEYS[child]) == row['id']
