@@ -813,19 +813,16 @@ export default function ScanDetailPage() {
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.15 }}
-              className="border border-green-200 dark:border-green-800 overflow-hidden"
+              className="glass-panel border border-gray-200 dark:border-gray-700 p-4"
             >
-              <div className="bg-green-500 px-4 py-2.5">
-                <h3 className="font-display text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <span className="material-symbols-outlined text-sm">verified</span>
-                  File Appears Safe
-                </h3>
-              </div>
-              <div className="p-4 bg-green-50 dark:bg-green-900/10">
-                <p className="font-mono text-xs text-green-800 dark:text-green-300">
-                  No critical or high severity findings detected. This file appears safe for use.
-                </p>
-              </div>
+              <h3 className={`font-display text-sm font-bold ${toneText[result.tone]}`}>{result.label}</h3>
+              <p className="mt-2 font-mono text-xs text-text-muted dark:text-gray-400">
+                {scan.verdict === 'clean'
+                  ? 'Every check that fits this file ran, and none of them found anything serious.'
+                  : scan.verdict === 'incomplete'
+                    ? 'Some checks could not run, so this file cannot be called clean.'
+                    : 'There are no findings of high severity.'}
+              </p>
             </motion.div>
           )}
 
