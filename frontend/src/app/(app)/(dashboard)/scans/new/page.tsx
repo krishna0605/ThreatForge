@@ -12,7 +12,7 @@ const SCAN_OPTIONS = [
   { id: 'ml', label: 'Malware Detection (ML)', default: true },
   { id: 'stego', label: 'Steganography Analysis', default: true },
   { id: 'yara', label: 'YARA Rule Matching', default: true },
-  { id: 'pcap', label: 'Network Traffic Analysis (PCAP)', default: false },
+  { id: 'pcap', label: 'Network Traffic Analysis (PCAP)', default: true },
   { id: 'entropy', label: 'File Entropy Analysis', default: true },
   { id: 'pe', label: 'PE Header Inspection', default: true },
 ];
