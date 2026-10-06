@@ -117,10 +117,13 @@ class Query:
                 row.update(copy.deepcopy(self.payload))
         elif self.action == 'delete':
             self.database.tables[self.name] = [row for row in rows if row not in matching]
-        elif self.sorting:
-            matching.sort(key=lambda row: row.get(self.sorting[0]) or '', reverse=self.sorting[1])
+        # Sorting by the least important column first keeps its order within the others. No value comes last.
+        for key, down in reversed(self.sorting):
+            empty = [row for row in matching if dig(row, key) is None]
+            matching = sorted((row for row in matching if dig(row, key) is not None),
+                              key=lambda row: dig(row, key), reverse=down) + empty
 
-        found = [self._with_children(row) for row in matching[self.window]]
+        found = [self._with_children(row) for row in matching[self.window][:MOST_ROWS]]
         return SimpleNamespace(data=found, count=len(matching))
 
     def _with_children(self, row):
