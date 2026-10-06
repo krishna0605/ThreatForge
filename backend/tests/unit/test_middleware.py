@@ -1,6 +1,5 @@
 """Unit Tests — Middleware & Error Handlers"""
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 
 class TestErrorHandlers:
@@ -22,12 +21,12 @@ class TestAuthRequired:
     """Tests for auth_required decorator."""
 
     def test_missing_token_returns_401(self, client):
-        response = client.get('/api/dashboard/stats')
+        response = client.get('/api/dashboard/overview')
         assert response.status_code == 401
 
     def test_invalid_token_returns_422_or_401(self, client):
         response = client.get(
-            '/api/dashboard/stats',
+            '/api/dashboard/overview',
             headers={'Authorization': 'Bearer invalid.token.here'},
         )
         assert response.status_code in (401, 422)
