@@ -568,10 +568,7 @@ export default function ScanDetailPage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex items-center gap-3 py-3">
-                  <span className="material-symbols-outlined text-green-500">check_circle</span>
-                  <span className="font-mono text-sm text-green-500">No PE header anomalies detected</span>
-                </div>
+                <CheckNote scan={scan} id="program" />
               )}
             </motion.div>
           )}
@@ -627,12 +624,7 @@ export default function ScanDetailPage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex items-center gap-3 py-3">
-                  <span className="material-symbols-outlined text-green-500">check_circle</span>
-                  <span className="font-mono text-sm text-green-500">
-                    {file?.mime_type?.startsWith('image') ? 'No hidden data detected in image' : 'File is not an image — steganography analysis skipped'}
-                  </span>
-                </div>
+                <CheckNote scan={scan} id="hidden_data" />
               )}
             </motion.div>
           )}
@@ -680,12 +672,7 @@ export default function ScanDetailPage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex items-center gap-3 py-3">
-                  <span className="material-symbols-outlined text-green-500">check_circle</span>
-                  <span className="font-mono text-sm text-green-500">
-                    {file?.filename?.match(/\.(pcap|pcapng|cap)$/i) ? 'No network anomalies detected' : 'File is not a PCAP — network analysis skipped'}
-                  </span>
-                </div>
+                <CheckNote scan={scan} id="network" />
               )}
             </motion.div>
           )}
@@ -708,10 +695,7 @@ export default function ScanDetailPage() {
                 const strData = strFinding?.details?.strings;
                 if (!strData) {
                   return (
-                    <div className="flex items-center gap-3 py-3">
-                      <span className="material-symbols-outlined text-green-500">check_circle</span>
-                      <span className="font-mono text-sm text-green-500">No suspicious strings found in file</span>
-                    </div>
+                    <CheckNote scan={scan} id="strings" />
                   );
                 }
                 return (
