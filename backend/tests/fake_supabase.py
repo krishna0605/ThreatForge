@@ -92,8 +92,8 @@ class Query:
     def or_(self, _):
         return self
 
-    def order(self, key, desc=False):
-        self.sorting = (key, desc)
+    def order(self, key, desc=False, nullsfirst=None):
+        self.sorting.append((key, desc))
         return self
 
     def limit(self, count):
