@@ -68,7 +68,7 @@ def perform_scan_job(job: dict):
 
 def _load_rules(user_id: str, ruleset: str | None) -> list[dict]:
     try:
-        query = supabase.table('yara_rules').select('id, name, rule_content, category, severity') \
+        query = supabase.table('yara_rules').select('id, name, rule_content, category, severity, is_builtin') \
             .eq('is_enabled', True) \
             .or_(f"user_id.eq.{user_id},is_builtin.eq.true")
         if ruleset and ruleset != 'all':
