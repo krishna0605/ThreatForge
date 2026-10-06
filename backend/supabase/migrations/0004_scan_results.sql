@@ -23,6 +23,10 @@ UPDATE public.scans SET
     options = options - 'result' - 'review'
 WHERE analysis IS NULL AND options ? 'result';
 
+-- Text found in a file used to be filed under entropy. It has a type of its own now.
+UPDATE public.findings SET finding_type = 'strings'
+WHERE finding_type = 'entropy' AND details ? 'strings';
+
 -- 2. The browser signs people in and listens for changes to their scans. It
 --    never writes to a table: every change goes through the backend, which uses
 --    the service key. Without this, a signed-in person could call the database
