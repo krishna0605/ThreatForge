@@ -864,24 +864,8 @@ export default function ScanDetailPage() {
               transition={{ delay: 0.3 }}
               className="glass-panel border border-gray-200 dark:border-gray-700 p-5"
             >
-              <h3 className="font-display text-sm font-bold text-text-main dark:text-white mb-4">Scan Configuration</h3>
-              <div className="space-y-2">
-                {[
-                  { label: 'ML Detection', enabled: opts.enable_ml !== false },
-                  { label: 'YARA Matching', enabled: opts.enable_yara !== false },
-                  { label: 'Entropy Analysis', enabled: opts.enable_entropy !== false },
-                  { label: 'PE Inspection', enabled: opts.enable_pe !== false },
-                  { label: 'Steganography', enabled: !!opts.enable_stego },
-                  { label: 'Network/PCAP', enabled: !!opts.enable_pcap },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-center justify-between font-mono text-[11px]">
-                    <span className="text-text-muted dark:text-gray-500">{item.label}</span>
-                    <span className={`font-bold ${item.enabled ? 'text-green-500' : 'text-gray-400'}`}>
-                      {item.enabled ? 'ON' : 'OFF'}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <h3 className="font-display text-sm font-bold text-text-main dark:text-white mb-4">What was checked</h3>
+              <CheckList scan={scan} />
             </motion.div>
           )}
 
