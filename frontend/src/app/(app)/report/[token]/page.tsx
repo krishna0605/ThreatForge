@@ -426,8 +426,8 @@ export default function SharedReportPage() {
                 ].map((item, i) => (
                   <div key={i} className="flex items-center justify-between text-[11px] font-mono">
                     <span className="text-gray-500">{item.label}</span>
-                    <span className={`font-bold ${item.count > 0 ? 'text-yellow-500' : 'text-green-500'}`}>
-                      {item.count > 0 ? item.count : '✓'}
+                    <span className={`font-bold ${item.count > 0 ? 'text-yellow-500' : 'text-gray-400'}`}>
+                      {item.count}
                     </span>
                   </div>
                 ))}
