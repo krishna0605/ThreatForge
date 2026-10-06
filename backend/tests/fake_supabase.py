@@ -6,7 +6,25 @@ from types import SimpleNamespace
 from postgrest.exceptions import APIError
 
 CHILD_KEYS = {'scan_files': 'scan_id', 'findings': 'scan_id', 'rule_matches': 'finding_id'}
+PARENT_KEYS = {'findings': 'scan_id', 'scan_files': 'scan_id'}
 RESULT_COLUMNS = ('analysis', 'score', 'verdict', 'reviewed_at', 'review_note')
+MOST_ROWS = 1000  # what the real service returns at most
+
+
+def like(pattern, flags=0):
+    parts = re.findall(r'\\.|%|_|[^\\%_]+', pattern)
+    expression = ''.join(
+        '.*' if part == '%' else '.' if part == '_' else re.escape(part.lstrip('\\')) for part in parts)
+    return re.compile(expression, flags | re.DOTALL)
+
+
+def dig(row, path):
+    """Read a column, or a value inside a JSON column such as options->result->>verdict."""
+    first, *rest = re.split(r'->>?', path)
+    value = row.get(first)
+    for key in rest:
+        value = (value or {}).get(key)
+    return value
 
 
 class FakeSupabase:
@@ -25,7 +43,7 @@ class Query:
     def __init__(self, database, name):
         self.database, self.name = database, name
         self.action, self.payload, self.columns = 'select', None, '*'
-        self.filters, self.sorting, self.window = [], None, slice(None)
+        self.filters, self.sorting, self.window, self.negate = [], [], slice(None), False
 
     def _do(self, action, payload=None):
         self.action, self.payload = action, payload
@@ -39,7 +57,7 @@ class Query:
                     raise APIError({'code': '42703', 'message': f'column scans.{name} does not exist'})
 
     def select(self, columns='*', count=None):
-        self._refuse_unknown(re.sub(r'\w+\([^)]*\)', '', columns).split(','))
+        self._refuse_unknown(re.sub(r'[\w!]+\([^)]*\)', '', columns).split(','))
         self.columns = columns
         return self
 
