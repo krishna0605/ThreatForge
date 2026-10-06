@@ -84,7 +84,9 @@ class YaraEngine:
                 'rule_name': match.rule,
                 'rule_id': rule.get('id'),
                 'namespace': rule.get('name', match.namespace),
-                'severity': rule.get('severity'),
+                # One built-in entry holds several rules, and each names its own severity.
+                'severity': match.meta.get('severity') if rule.get('is_builtin') else rule.get('severity'),
+                'description': match.meta.get('description'),
                 'category': rule.get('category'),
                 'tags': list(match.tags),
                 'matched_strings': list(islice(places, MAX_PLACES_PER_RULE)),
