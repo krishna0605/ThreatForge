@@ -1,7 +1,5 @@
-"""Report endpoints backed by completed scan data."""
+"""Finished scans, seen as reports."""
 import logging
-import os
-from datetime import datetime, timedelta, timezone
 
 from flask import jsonify, request
 from flask_jwt_extended import jwt_required
