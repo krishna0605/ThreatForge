@@ -35,7 +35,7 @@ def setup(request, app, tmp_path, monkeypatch):
         with app.app_context():
             scan_runner.perform_scan_job({
                 'scan_id': SCAN_ID, 'scan_file_id': FILE_ID, 'user_id': USER_ID, 'file_path': str(path),
-                'filename': extra.pop('filename', 'note.txt'), 'options': {'enable_ml': True}, **extra,
+                'filename': 'note.txt', 'options': {'enable_ml': True}, **extra,
             })
         return scan_results.detail(
             scan_results.load_scan(SCAN_ID), [{'storage_path': str(path)}], scan_results.load_findings(SCAN_ID))
@@ -112,3 +112,10 @@ def test_a_notification_problem_does_not_undo_the_scan(setup, monkeypatch):
         raise ConnectionError('mail service down')
     monkeypatch.setattr(scan_runner, 'notify_scan_complete', broken)
     assert setup()['verdict'] == 'clean'
+
+
+@pytest.mark.parametrize("ruleset,matches", [('all', 1), ('mine', 1), ('builtin', 0), ('custom', 1), ('network', 0)])
+def test_choosing_which_rules_to_use(setup, ruleset, matches):
+    setup.database.rows('yara_rules')[0]['is_builtin'] = False
+    setup(b'a marker in the text', options={'enable_ml': True, 'yara_ruleset': ruleset})
+    assert len(setup.database.rows('rule_matches')) == matches
