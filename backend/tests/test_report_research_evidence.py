@@ -1,6 +1,5 @@
 import pytest
 
-from app.api import reports
 from app.services import report_research_evidence, scan_results
 from app.services.report_research_evidence import assemble_research_evidence, unavailable_evidence
 from app.services.research_service import safe_repo_relative
@@ -22,7 +21,7 @@ def database(monkeypatch):
             "title": "Looks like malware", "description": "The model marked the sample.", "confidence": 0.88,
         }],
     )
-    for module in (scan_results, report_research_evidence, reports):
+    for module in (scan_results, report_research_evidence):
         monkeypatch.setattr(module, "supabase", fake)
     return fake
 
