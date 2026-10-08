@@ -5,31 +5,17 @@ from flask import jsonify, request
 from flask_jwt_extended import jwt_required
 
 from . import api_bp
-from ..supabase_client import supabase
-from ..utils.auth import get_current_user_id
 from ..services.report_research_evidence import assemble_research_evidence
-from ..services.scan_results import detail, list_columns, load_files, load_findings, load_scan, summary
-from ..services.verdict import VERDICTS, WORST_FIRST, level_of
+from ..services.scan_results import detail, load_files, load_findings, load_scan
+from ..services.scan_search import delete_scans, pagination, search
+from ..services.verdict import VERDICTS
+from ..utils.auth import get_current_user_id
+from ..utils.paging import page_arguments
 
 logger = logging.getLogger('threatforge.reports')
 
-
-def _format_report(scan: dict) -> dict:
-    first_file = (scan.get('scan_files') or [{}])[0]
-    report = summary(scan)
-    if report['score'] is not None:
-        severity = level_of(report['score'])
-    else:
-        # A scan from before scores were stored: its worst finding is all there is to go by.
-        severity = min(
-            (finding['severity'] for finding in scan.get('findings') or []),
-            key=WORST_FIRST.index, default=None)
-    return {
-        **report,
-        'filename': first_file.get('filename'),
-        'file_size': first_file.get('file_size') or 0,
-        'severity': severity,
-    }
+SHOW = ('to_review', 'reviewed', *VERDICTS)
+MOST_AT_ONCE = 100
 
 
 @api_bp.route('/reports', methods=['GET'])
