@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { confirmCode, hasPendingCode, logIn, wakeServer, type Outcome } from '@/lib/session';
+import { confirmCode, hasPendingCode, logIn, pageAfterLogin, wakeServer, type Outcome } from '@/lib/session';
 import Field from './Field';
 import { ErrorNote, GoogleButton, SubmitButton } from './FormParts';
 
@@ -38,7 +38,7 @@ export default function LoginForm() {
         : await logIn(String(values.get('email')).trim(), String(values.get('password')));
 
     if (result.status === 'signed-in') {
-      router.push('/dashboard');
+      router.push(pageAfterLogin(window.location.search));
       return;
     }
     setBusy(false);
