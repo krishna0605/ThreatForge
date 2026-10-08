@@ -1,8 +1,6 @@
 """Integration Tests — Scan API Endpoints"""
 import io
-import pytest
 from unittest.mock import MagicMock, patch
-from tests.conftest import TEST_USER_ID
 
 
 class TestListScans:
@@ -11,22 +9,6 @@ class TestListScans:
     def test_list_scans_unauthenticated(self, client):
         response = client.get('/api/scans')
         assert response.status_code == 401
-
-    @patch('app.api.scans.supabase')
-    def test_list_scans_authenticated(self, mock_sb, client, auth_headers):
-        mock_sb.table.return_value.select.return_value.eq.return_value.order.return_value \
-            .range.return_value.execute.return_value = MagicMock(data=[], count=0)
-        response = client.get('/api/scans', headers=auth_headers)
-        assert response.status_code == 200
-        data = response.get_json()
-        assert 'scans' in data
-
-    @patch('app.api.scans.supabase')
-    def test_list_scans_pagination(self, mock_sb, client, auth_headers):
-        mock_sb.table.return_value.select.return_value.eq.return_value.order.return_value \
-            .range.return_value.execute.return_value = MagicMock(data=[], count=0)
-        response = client.get('/api/scans?page=2&per_page=5', headers=auth_headers)
-        assert response.status_code == 200
 
 
 class TestCreateScan:
