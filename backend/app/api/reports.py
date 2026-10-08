@@ -21,59 +21,19 @@ MOST_AT_ONCE = 100
 @api_bp.route('/reports', methods=['GET'])
 @jwt_required()
 def list_reports():
-    """List report summaries with filters and aggregate stats."""
-    user_id = get_current_user_id()
-    page = request.args.get('page', 1, type=int)
-    per_page = min(request.args.get('per_page', 10, type=int), 50)
-    search = (request.args.get('search') or '').strip().lower()
-    threat = request.args.get('threat', 'all')
-    date_filter = request.args.get('date', 'all')
-
+    """List finished scans. Takes the same options as the list of scans."""
+    page, per_page = page_arguments()
+    show = request.args.get('show')
     try:
-        query = supabase.table('scans').select(
-            f'{list_columns()},scan_files(filename,file_size),findings(severity)'
-        ).eq('user_id', user_id).eq('status', 'completed').order('created_at', desc=True).limit(1000)
-
-        if date_filter in {'7d', '30d', '90d'}:
-            days = int(date_filter[:-1])
-            since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-            query = query.gte('created_at', since)
-
-        result = query.execute()
-        reports = [_format_report(scan) for scan in (result.data or [])]
-
-        if search:
-            reports = [
-                report for report in reports
-                if search in (report.get('filename') or '').lower() or search in report['id'].lower()
-            ]
-
-        if threat in VERDICTS:
-            reports = [report for report in reports if report['verdict'] == threat]
-        elif threat != 'all':
-            reports = [report for report in reports if report['severity'] == threat]
-
-        total = len(reports)
-        start = (page - 1) * per_page
-        end = start + per_page
-        page_reports = reports[start:end]
-        storage_bytes = sum(report.get('file_size') or 0 for report in reports)
-
-        return jsonify({
-            'reports': page_reports,
-            'stats': {
-                'total': total,
-                'critical': sum(1 for report in reports if report['severity'] == 'critical'),
-                'storage_bytes': storage_bytes,
-                'storage': f'{storage_bytes / (1024 * 1024 * 1024):.1f} GB',
-            },
-            'pagination': {
-                'page': page,
-                'per_page': per_page,
-                'total': total,
-                'pages': (total + per_page - 1) // per_page,
-            },
-        }), 200
+        reports, total = search(
+            get_current_user_id(),
+            text=request.args.get('q', ''),
+            show=show if show in SHOW else 'finished',
+            days=request.args.get('days', type=int),
+            sort=request.args.get('sort', 'newest'),
+            page=page, per_page=per_page,
+        )
+        return jsonify({'reports': reports, 'pagination': pagination(page, per_page, total)}), 200
     except Exception:
         logger.exception("Failed to list reports")
         return jsonify({'error': 'Internal server error'}), 500
