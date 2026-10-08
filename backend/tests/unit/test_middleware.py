@@ -31,22 +31,9 @@ class TestAuthRequired:
         )
         assert response.status_code in (401, 422)
 
-    @patch('app.api.dashboard.supabase')
-    def test_valid_token_passes(self, mock_sb, client, auth_headers):
-        """With valid JWT + mocked supabase, should get past auth."""
-        generic = MagicMock()
-        generic.data = []
-        generic.count = 0
-        eq = mock_sb.table.return_value.select.return_value.eq.return_value
-        eq.execute.return_value = generic
-        eq.gte.return_value.execute.return_value = generic
-        eq.gte.return_value.lte.return_value.execute.return_value = generic
-        eq.order.return_value.limit.return_value.execute.return_value = generic
-        eq.limit.return_value.execute.return_value = generic
-        eq.eq.return_value.execute.return_value = generic
-        eq.eq.return_value.gte.return_value.execute.return_value = generic
-        response = client.get('/api/dashboard/stats', headers=auth_headers)
-        assert response.status_code != 401
+    @patch('app.api.dashboard.overview', return_value={})
+    def test_valid_token_passes(self, _overview, client, auth_headers):
+        assert client.get('/api/dashboard/overview', headers=auth_headers).status_code == 200
 
 
 class TestHealthEndpoint:
