@@ -100,28 +100,14 @@ def get_report(report_id):
 @api_bp.route('/reports/batch-delete', methods=['POST'])
 @jwt_required()
 def batch_delete_reports():
-    """Delete multiple report scans in one request."""
-    user_id = get_current_user_id()
-    ids = (request.get_json(silent=True) or {}).get('ids') or []
+    """Delete several scans in one request."""
+    ids = (request.get_json(silent=True) or {}).get('ids')
     if not isinstance(ids, list) or not ids:
         return jsonify({'error': 'No report ids provided'}), 400
-
-    deleted = 0
-    for report_id in ids:
-        scan_res = supabase.table('scans').select('id').eq('id', report_id).eq('user_id', user_id).limit(1).execute()
-        if not scan_res.data:
-            continue
-
-        files_res = supabase.table('scan_files').select('storage_path').eq('scan_id', report_id).execute()
-        for file_row in files_res.data or []:
-            path = file_row.get('storage_path')
-            if path and os.path.exists(path):
-                try:
-                    os.remove(path)
-                except OSError:
-                    pass
-
-        supabase.table('scans').delete().eq('id', report_id).execute()
-        deleted += 1
-
-    return jsonify({'deleted': deleted}), 200
+    if len(ids) > MOST_AT_ONCE:
+        return jsonify({'error': f'Delete at most {MOST_AT_ONCE} reports at once'}), 400
+    try:
+        return jsonify({'deleted': delete_scans(get_current_user_id(), ids)}), 200
+    except Exception:
+        logger.exception("Failed to delete reports")
+        return jsonify({'error': 'Internal server error'}), 500
