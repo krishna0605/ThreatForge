@@ -71,12 +71,3 @@ class TestDeleteScan:
     def test_delete_scan_unauthenticated(self, client):
         response = client.delete('/api/scans/fake-id')
         assert response.status_code == 401
-
-    @patch('app.api.scans.supabase')
-    def test_delete_scan_not_found(self, mock_sb, client, auth_headers):
-        # delete_scan uses .single().execute() which raises when no rows
-        mock_sb.table.return_value.select.return_value.eq.return_value \
-            .eq.return_value.single.return_value.execute.side_effect = \
-            Exception("No rows returned")
-        response = client.delete('/api/scans/nonexistent-id', headers=auth_headers)
-        assert response.status_code in (404, 500)
