@@ -202,11 +202,11 @@ def test_address_of_share_links(app, monkeypatch, settings, origin, address):
 
 
 @pytest.mark.parametrize("threat,expected", [
-    ('all', {'clean', 'incomplete', 'bad', 'old'}), ('critical', {'bad'}), ('medium', {'old'}),
+    ('all', {'clean', 'incomplete', 'bad', 'old'}), ('running', {'clean', 'incomplete', 'bad', 'old'}),
     ('clean', {'clean'}), ('incomplete', {'incomplete'}), ('malicious', {'bad'}),
 ])
 def test_report_filter(call, threat, expected):
-    _, answer = call('GET', f'/reports?threat={threat}')
+    _, answer = call('GET', f'/reports?show={threat}')
     assert {report['id'] for report in answer['reports']} == expected
     assert 'confidence' not in str(answer)
 
