@@ -13,14 +13,15 @@ from ..supabase_client import supabase
 from ..models.scan import ScanModel, ScanFileModel
 from ..utils.responses import success_response
 from ..utils.auth import get_current_user_id
+from ..utils.paging import page_arguments
 from ..services.report_research_evidence import assemble_research_evidence
 from ..schemas.scans import ReviewSchema
 from ..services.scan_queue import enqueue_scan_job
 from ..services.scan_results import (
-    detail, list_columns, load_files, load_findings, load_scan, now, public_options, review_changes,
-    summary, worth_retrying,
+    detail, load_files, load_findings, load_scan, now, public_options, review_changes, worth_retrying,
 )
 from ..services.scan_runner import remove_upload
+from ..services.scan_search import delete_scans, pagination, search
 from ..services.verdict import RANGES
 from ..utils.validation import validate_json
 
