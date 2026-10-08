@@ -79,3 +79,18 @@ def test_no_digest_without_the_data(messages, monkeypatch):
     monkeypatch.setattr(notifications, 'list_columns', down)
     notifications.send_weekly_digest('user-1')
     assert messages[1] == []
+
+
+def test_messages_say_what_was_found_in_plain_words(messages):
+    database, _ = messages
+    for level, findings in (('clean', 0), ('clean', 2), ('suspicious', 1), ('high', 3)):
+        notifications.notify_scan_complete('user-1', 'scan-1', '1.exe', findings, level, 1)
+    notifications.notify_threat_detected('user-1', 'scan-1', '1.exe', 'critical', 3, [])
+    stored = database.rows('notifications')
+    assert [row['message'] for row in stored[:4]] == [
+        'Clean. No check found anything unusual.',
+        'Clean. 2 findings noted, none of them serious.',
+        'Suspicious. 1 finding to look at.',
+        'High risk. 3 findings to look at.',
+    ]
+    assert stored[4]['title'] == 'Critical risk: 1.exe'
