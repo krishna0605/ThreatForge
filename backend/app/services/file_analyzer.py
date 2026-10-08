@@ -174,7 +174,9 @@ class FileAnalyzer:
         commands = []
 
         url_pattern = re.compile(r'https?://[\w\-._~:/?#\[\]@!$&\'()*+,;=%]+', re.IGNORECASE)
-        ip_pattern = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b')
+        part = r'(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)'
+        # version="5.1.0.0" has the shape of an address, but is none
+        ip_pattern = re.compile(rf'(version\W{{0,4}})?(?<![\w.])((?:{part}\.){{3}}{part})(?![\w]|\.\d)', re.IGNORECASE)
         email_pattern = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
         registry_pattern = re.compile(r'HKEY_[\w\\]+', re.IGNORECASE)
         exec_pattern = re.compile(
@@ -184,7 +186,7 @@ class FileAnalyzer:
 
         for s in all_strings:
             found_url = url_pattern.findall(s)
-            found_ip = ip_pattern.findall(s)
+            found_ip = [address for version, address in ip_pattern.findall(s) if not version]
             found_email = email_pattern.findall(s)
             found_reg = registry_pattern.findall(s)
             found_exec = exec_pattern.findall(s)
