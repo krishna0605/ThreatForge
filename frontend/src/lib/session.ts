@@ -125,6 +125,20 @@ export async function continueWithGoogle() {
   if (error) throw error;
 }
 
+/** Finishes a Google sign-in after Google has sent the person back here. */
+export const finishGoogle = (search: string) =>
+  attempt(async () => {
+    const query = new URLSearchParams(search);
+    if (query.get('error')) return failed('Google sign-in was cancelled.');
+    const { supabase } = await import('./supabase');
+    // The library reads the code from the address by itself. Asking for the session waits for that.
+    let { session } = (await supabase.auth.getSession()).data;
+    const code = query.get('code');
+    if (!session && code) ({ session } = (await supabase.auth.exchangeCodeForSession(code)).data);
+    if (!session) return failed('Google sign-in did not finish.');
+    return settle(await send('/auth/google', { access_token: session.access_token }), 'Google sign-in was refused.');
+  });
+
 /** The free server sleeps when idle. Waking it early hides most of the wait. */
 export function wakeServer() {
   fetch(endpoint('/health/live'), { cache: 'no-store' }).catch(() => {});
