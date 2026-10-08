@@ -7,7 +7,7 @@ from datetime import datetime, timezone, timedelta
 from ..supabase_client import supabase
 from .email_templates import threat_alert_email, scan_complete_email, weekly_digest_email
 from .scan_results import list_columns, summary
-from .verdict import threat_level
+from .verdict import SERIOUS, threat_level
 import logging
 
 logger = logging.getLogger('threatforge.notifications')
@@ -138,6 +138,19 @@ def _send_push(subscription_info: dict, title: str, body: str, url: str = '/dash
 # ═══════════════════════════════════════════
 
 
+def _result_text(threat_level: str, findings: int) -> str:
+    amount = '1 finding' if findings == 1 else f'{findings} findings'
+    if threat_level == 'clean' and not findings:
+        return 'Clean. No check found anything unusual.'
+    if threat_level == 'clean':
+        return f'Clean. {amount} noted, none of them serious.'
+    return f'{_level_text(threat_level)}. {amount} to look at.'
+
+
+def _level_text(threat_level: str) -> str:
+    return f'{threat_level.capitalize()} risk' if threat_level in SERIOUS else threat_level.capitalize()
+
+
 def notify_scan_complete(user_id: str, scan_id: str, filename: str,
                          total_findings: int, threat_level: str,
                          duration_seconds: float = 0):
@@ -149,7 +162,7 @@ def notify_scan_complete(user_id: str, scan_id: str, filename: str,
     if threat_level == 'incomplete':
         message = 'Some checks could not run, so the result is incomplete. Open the scan to see which ones.'
     else:
-        message = f'{total_findings} finding(s) detected — {threat_level.upper()}'
+        message = _result_text(threat_level, total_findings)
     _save_notification(user_id, 'scan_complete', 'in_app', title, message,
                        {'scan_id': scan_id, 'threat_level': threat_level})
 
