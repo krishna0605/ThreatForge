@@ -62,7 +62,7 @@ export default function SiteHeader() {
     <header
       ref={headerRef}
       onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && event.relatedTarget && close()}
-      className="sticky top-3 z-30 mx-auto w-[min(100%-24px,1320px)]"
+      className="sticky top-3 z-30 mx-auto w-[min(100%-24px,1320px)] print:hidden"
     >
       <div className="glass flex h-16 items-center justify-between gap-3 rounded-[18px] pr-3 pl-5">
         <Link href="/" aria-label="ThreatForge home" onClick={close} className="rounded-md">
