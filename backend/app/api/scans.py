@@ -136,53 +136,23 @@ def create_scan():
 @api_bp.route('/scans', methods=['GET'])
 @jwt_required()
 def list_scans():
-    """List user's scans with pagination."""
-    user_id = get_current_user_id()
+    """List the person's scans.
 
-    page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 10, type=int)
-    status_filter = request.args.get('status')
-    order = request.args.get('order', 'desc')
-
-    per_page = min(per_page, 50)
-    start = (page - 1) * per_page
-    end = start + per_page - 1
-
+    Optional: q (file name, SHA-256 or scan number), show, days, sort, page and per_page.
+    """
+    page, per_page = page_arguments()
     try:
-        query = supabase.table('scans').select(f'{list_columns()},scan_files(filename)', count='exact')\
-            .eq('user_id', user_id)
-
-        if status_filter:
-            query = query.eq('status', status_filter)
-
-        # Sorting
-        query = query.order('created_at', desc=(order == 'desc'))
-
-        # Pagination
-        query = query.range(start, end)
-
-        result = query.execute()
-        scans = result.data
-        total_count = result.count if result.count is not None else len(scans)
-
-        scans_data = [
-            {**summary(scan), 'filename': (scan.get('scan_files') or [{}])[0].get('filename')}
-            for scan in scans
-        ]
-
-        return jsonify({
-            'scans': scans_data,
-            'pagination': {
-                'page': page,
-                'per_page': per_page,
-                'total': total_count,
-                'pages': (total_count + per_page - 1) // per_page,
-                'has_next': end < total_count - 1,
-                'has_prev': page > 1,
-            },
-        }), 200
-    except Exception as e:
-        logger.error("Failed to list scans: %s", e)
+        scans, total = search(
+            get_current_user_id(),
+            text=request.args.get('q', ''),
+            show=request.args.get('show', 'all'),
+            days=request.args.get('days', type=int),
+            sort=request.args.get('sort', 'newest'),
+            page=page, per_page=per_page,
+        )
+        return jsonify({'scans': scans, 'pagination': pagination(page, per_page, total)}), 200
+    except Exception:
+        logger.exception("Failed to list scans")
         return jsonify({'error': 'Internal server error'}), 500
 
 
