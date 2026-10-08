@@ -173,8 +173,8 @@ def notify_threat_detected(user_id: str, scan_id: str, filename: str,
     prefs = _get_user_prefs(user_id)
 
     # In-app notification (always)
-    title = f'⚠ {threat_level.upper()} threat in {filename}'
-    message = f'{findings_count} threat(s) detected requiring immediate attention'
+    title = f'{_level_text(threat_level)}: {filename}'
+    message = 'Do not open this file. Read the result to see what was found.'
     _save_notification(user_id, 'threat_alert', 'in_app', title, message,
                        {'scan_id': scan_id, 'threat_level': threat_level,
                         'findings_count': findings_count})
