@@ -106,6 +106,10 @@ class TestExtractStrings:
         result = FileAnalyzer.extract_strings(data)
         assert result['commands'] == ['powershell', 'cmd.exe']
 
+    def test_extract_strings_tells_addresses_from_version_numbers(self):
+        data = b'version="5.1.0.0"\x00server 10.0.0.7 answered\x00build 1.2.3.4.5\x00host 300.1.1.1\x00'
+        assert FileAnalyzer.extract_strings(data)['ips'] == ['10.0.0.7']
+
     def test_extract_strings_gives_the_same_order_every_time(self):
         data = b'\x00'.join(b'http://site-%d.test' % number for number in range(9))
         expected = [f'http://site-{number}.test' for number in range(9)]
