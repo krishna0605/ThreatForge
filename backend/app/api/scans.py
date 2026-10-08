@@ -281,35 +281,12 @@ def review_scan(scan_id):
 @jwt_required()
 def delete_scan(scan_id):
     """Delete a scan and its files."""
-    user_id = get_current_user_id()
-
-    # Verify ownership before delete (RLS handles this too, but good to check for file deletion)
     try:
-        scan_res = supabase.table('scans').select(
-            'id, user_id'
-        ).eq('id', scan_id).eq('user_id', user_id).single().execute()
+        if not delete_scans(get_current_user_id(), [scan_id]):
+            return jsonify({'error': 'Scan not found'}), 404
+        return jsonify({'message': 'Scan deleted'}), 200
     except Exception:
-        return jsonify({'error': 'Scan not found'}), 404
-    if not scan_res.data:
-        return jsonify({'error': 'Scan not found'}), 404
-
-    try:
-        # Get file paths to delete from disk
-        files_res = supabase.table('scan_files').select('storage_path').eq('scan_id', scan_id).execute()
-        for f in files_res.data:
-            path = f.get('storage_path')
-            if path and os.path.exists(path):
-                try:
-                    os.remove(path)
-                except OSError:
-                    pass
-
-        # Delete from DB (Cascade will handle children: files, findings, matches)
-        supabase.table('scans').delete().eq('id', scan_id).execute()
-
-        return jsonify({'message': 'Scan deleted successfully'}), 200
-    except Exception as e:
-        logger.error("Failed to delete scan: %s", e)
+        logger.exception("Failed to delete a scan")
         return jsonify({'error': 'Internal server error'}), 500
 
 
