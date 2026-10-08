@@ -4,8 +4,8 @@ import uuid
 
 import pytest
 
-from app.api import auth, reports, scans, shared
-from app.services import report_research_evidence, scan_results
+from app.api import auth, scans, shared
+from app.services import report_research_evidence, scan_results, scan_search
 from tests.conftest import TEST_USER_ID
 from tests.fake_supabase import FakeSupabase
 
@@ -52,7 +52,7 @@ def database(monkeypatch, tmp_path):
         ],
         profiles=[{'id': TEST_USER_ID, 'email': 'user@example.com', 'display_name': 'Old name', 'role': 'analyst'}],
     )
-    for module in (scan_results, report_research_evidence, scans, reports, shared, auth):
+    for module in (scan_results, scan_search, report_research_evidence, scans, shared, auth):
         monkeypatch.setattr(module, 'supabase', fake)
     monkeypatch.setattr(scan_results, '_columns', {'ready': True, 'checked_at': None})
     fake.kept, fake.jobs = kept, []
