@@ -13,7 +13,7 @@ const LINKS = [
 
 export default function SiteFooter() {
   return (
-    <footer className="border-t border-line">
+    <footer className="border-t border-line print:hidden">
       <div className="wrap flex flex-col gap-6 py-10 text-[0.9375rem] md:flex-row md:items-center">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link href="/" aria-label="ThreatForge home">
