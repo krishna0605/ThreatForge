@@ -71,7 +71,9 @@ def _load_rules(user_id: str, ruleset: str | None) -> list[dict]:
         query = supabase.table('yara_rules').select('id, name, rule_content, category, severity, is_builtin') \
             .eq('is_enabled', True) \
             .or_(f"user_id.eq.{user_id},is_builtin.eq.true")
-        if ruleset and ruleset != 'all':
+        if ruleset in ('builtin', 'mine'):
+            query = query.eq('is_builtin', ruleset == 'builtin')
+        elif ruleset and ruleset != 'all':
             query = query.eq('category', ruleset)
         rows = query.execute().data or []
     except Exception as error:
