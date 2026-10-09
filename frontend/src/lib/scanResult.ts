@@ -57,27 +57,78 @@ export function describeResult(scan: RatedScan) {
   return { label, tone: 'neutral' as Tone, score: null, scoreText: 'No score' };
 }
 
-export function describeState(state: CheckState) {
-  return STATES[state];
+/** The score to show. An incomplete scan has none: a low number would read as clean. */
+export const shownScore = (scan: RatedScan) => (scan.verdict && scan.verdict !== 'incomplete' ? (scan.score ?? null) : null);
+
+export const isSerious = (finding: Pick<Finding, 'severity'>) => SERIOUS.includes(finding.severity);
+
+/** The findings that belong to one check. */
+export const findingsOf = (scan: Pick<ScanDetail, 'findings'>, checkId: string) =>
+  scan.findings.filter((finding) => CHECK_OF[finding.finding_type] === checkId);
+
+/** How a check ended. Things that ordinary files have too are noted without raising an alarm. */
+export function describeState(check: Pick<Check, 'id' | 'state'>, scan: Pick<ScanDetail, 'findings'>) {
+  if (check.state === 'found') {
+    const found = findingsOf(scan, check.id);
+    if (found.length && !found.some(isSerious)) return { label: 'Small sign', tone: 'neutral' as Tone };
+  }
+  return STATES[check.state];
 }
 
-/** What to say where a check has no findings. Only a check that ran may say that nothing was found. */
-export function describeCheck(scan: RatedScan, id: string): { text: string; tone: Tone } {
-  const check = scan.checks?.find((item) => item.id === id);
-  if (!check) return { text: 'This scan has no record of this check', tone: 'neutral' };
-  return { text: `${STATES[check.state].label}. ${check.reason}`, tone: STATES[check.state].tone };
+/** The answer of a finished scan in plain words, and what to do about it. */
+export function explain(scan: ScanDetail): { title: string; text: string; next: string } {
+  const failed = scan.checks.filter((check) => check.state === 'failed');
+  const serious = scan.findings.filter(isSerious);
+  const small = scan.findings.length - serious.length;
+  const missing = failed.length
+    ? ` ${failed.length === 1 ? 'One check' : `${failed.length} checks`} could not run, so there may be more.`
+    : '';
+
+  switch (scan.verdict) {
+    case 'malicious':
+      return {
+        title: 'Treat this file as harmful',
+        text: `The checks found strong signs of harm.${missing}`,
+        next: 'Do not open it. Keep it away from other files, and find out where it came from and who else has it.',
+      };
+    case 'suspicious':
+      return {
+        title: 'Take a closer look before you use this file',
+        text: `${serious.length === 1 ? 'One finding needs' : `${serious.length} findings need`} an explanation.${missing}`,
+        next: serious[0]?.remediation || 'Do not open it until you know where it comes from.',
+      };
+    case 'incomplete':
+      return {
+        title: 'The scan could not finish every check',
+        text: `Nothing serious was found, but ${failed.length === 1 ? 'one check' : `${failed.length} checks`} could not run. That is not enough to call the file clean.`,
+        next: failed[0]?.reason || 'Scan the file again in a few minutes.',
+      };
+    case 'clean':
+      return {
+        title: 'Nothing harmful found',
+        text: small
+          ? `${small === 1 ? 'One small sign was' : `${small} small signs were`} noted. Ordinary files have those too.`
+          : 'Every check that applies to this file came back clear.',
+        next: 'There is nothing you need to do. No scan can rule out every threat, so stay careful with files from people you do not know.',
+      };
+    default:
+      return scan.status === 'failed'
+        ? {
+            title: 'This scan stopped before it finished',
+            text: 'There is no result for this file.',
+            next: scan.can_retry ? 'Run it again.' : 'Upload the file again.',
+          }
+        : {
+            title: 'This scan has no rating',
+            text: 'It is from before ThreatForge kept a result for every check.',
+            next: 'Scan the file again to get a full result.',
+          };
+  }
 }
 
 export const toneText: Record<Tone, string> = {
-  good: 'text-green-500',
-  warning: 'text-yellow-500',
-  bad: 'text-red-500',
-  neutral: 'text-gray-500',
-};
-
-export const toneFill: Record<Tone, string> = {
-  good: 'bg-green-500',
-  warning: 'bg-yellow-500',
-  bad: 'bg-red-500',
-  neutral: 'bg-gray-400',
+  good: 'text-good',
+  warning: 'text-caution',
+  bad: 'text-danger',
+  neutral: 'text-mute',
 };
