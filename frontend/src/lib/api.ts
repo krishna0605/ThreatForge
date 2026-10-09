@@ -44,7 +44,8 @@ async function handleResponse(res: Response) {
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+      const { pathname, search } = window.location;
+      window.location.href = `/login?next=${encodeURIComponent(pathname + search)}`;
     }
   }
   if (!res.ok) {
@@ -52,7 +53,7 @@ async function handleResponse(res: Response) {
     // Include validation details if available for better debugging
     const errorMsg = data.error || data.message || `HTTP ${res.status}`;
     const details = data.details ? ` (${data.details.join(', ')})` : '';
-    throw new Error(errorMsg + details);
+    throw new ApiError(errorMsg + details, res.status);
   }
   return res.json();
 }
