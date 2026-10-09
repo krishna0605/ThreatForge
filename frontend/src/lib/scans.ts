@@ -1,0 +1,197 @@
+/** Everything the app asks the backend about scans. */
+import { useQuery } from '@tanstack/react-query';
+import { ApiError, apiDelete, apiGet, apiPost, apiPut, apiUrl } from './api';
+import type { CheckState, Verdict } from './scanResult';
+
+export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
+
+export interface ScanRow {
+  id: string;
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  filename: string | null;
+  file_size: number | null;
+  score: number | null;
+  verdict: Verdict | null;
+  threats_found: number;
+  duration_seconds: number | null;
+  created_at: string;
+  completed_at: string | null;
+  reviewed_at: string | null;
+}
+
+export interface Check {
+  id: string;
+  name: string;
+  state: CheckState;
+  reason: string;
+  can_retry?: boolean;
+  ms?: number | null;
+  // Every check stores its own kind of result.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  result?: any;
+}
+
+export interface Finding {
+  id: string;
+  finding_type: string;
+  severity: Severity;
+  title: string;
+  description: string | null;
+  remediation: string | null;
+  confidence: number | null;
+  details: Record<string, unknown>;
+  rule_matches?: { rule_name: string; matched_strings: string[] | null }[];
+}
+
+export interface Evidence {
+  enabled?: boolean;
+  analyst_explanation?: string | null;
+  recommended_action?: string | null;
+  mitre_attack?: { technique_id?: string; technique_name?: string; tactic?: string }[];
+  top_features?: { feature: string; value?: unknown; impact?: number | null }[];
+  limitations?: string[];
+}
+
+export interface ScanDetail extends Omit<ScanRow, 'filename' | 'file_size' | 'reviewed_at'> {
+  kind: string | null;
+  kind_label: string | null;
+  complete: boolean | null;
+  checks: Check[];
+  findings: Finding[];
+  files: {
+    id: string;
+    filename: string;
+    file_hash_sha256: string | null;
+    mime_type: string | null;
+    file_size: number | null;
+    entropy: number | null;
+  }[];
+  options?: Record<string, unknown>;
+  can_retry?: boolean;
+  reviewed_at?: string | null;
+  review_note?: string | null;
+  research_evidence?: Evidence;
+  shared_at?: string;
+  expires_at?: string;
+}
+
+export interface Pages {
+  page: number;
+  per_page: number;
+  total: number;
+  pages: number;
+  has_next: boolean;
+  has_prev: boolean;
+}
+
+export interface ScanFilter {
+  q?: string;
+  show?: string;
+  days?: string;
+  sort?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface Overview {
+  counts: Record<'total' | 'running' | 'failed' | 'to_review' | Verdict, number>;
+  activity: { date: string; scans: number; flagged: number }[];
+  found: Record<string, number>;
+  severity: Record<'critical' | 'high' | 'medium', number>;
+}
+
+export interface ShareLink {
+  id: string;
+  share_url: string;
+  created_at: string;
+  expires_at: string;
+}
+
+export const isRunning = (scan?: { status: string }) => scan?.status === 'queued' || scan?.status === 'running';
+
+const CHECK_AGAIN_MS = 1500;
+
+function query(filter: ScanFilter) {
+  const values = Object.entries(filter).filter(([, value]) => value !== undefined && value !== '' && value !== 'all');
+  return new URLSearchParams(values.map(([key, value]) => [key, String(value)])).toString();
+}
+
+export const listScans = (filter: ScanFilter) => apiGet<{ scans: ScanRow[]; pagination: Pages }>(`/scans?${query(filter)}`);
+
+/** A page of scans. Keeps asking while one of them is still running. */
+export function useScans(filter: ScanFilter, reports = false) {
+  return useQuery({
+    queryKey: ['scans', reports, filter],
+    queryFn: async () => {
+      if (!reports) return listScans(filter);
+      const answer = await apiGet<{ reports: ScanRow[]; pagination: Pages }>(`/reports?${query(filter)}`);
+      return { scans: answer.reports, pagination: answer.pagination };
+    },
+    placeholderData: (previous) => previous,
+    refetchInterval: ({ state }) => (state.data?.scans?.some(isRunning) ? CHECK_AGAIN_MS : false),
+  });
+}
+
+export const getScan = (id: string) => apiGet<ScanDetail>(`/scans/${encodeURIComponent(id)}`);
+
+export function useScan(id: string) {
+  return useQuery({
+    queryKey: ['scan', id],
+    queryFn: () => getScan(id),
+    refetchInterval: ({ state }) => (isRunning(state.data) ? CHECK_AGAIN_MS : false),
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
+  });
+}
+
+export const useOverview = () =>
+  useQuery({
+    queryKey: ['overview'],
+    queryFn: () => apiGet<Overview>(`/dashboard/overview?offset=${-new Date().getTimezoneOffset()}`),
+    refetchInterval: ({ state }) => (state.data?.counts.running ? 2 * CHECK_AGAIN_MS : false),
+  });
+
+/** Uploads one file and starts its scan. `onProgress` gets a number from 0 to 1. */
+export async function uploadScan(file: File, options: Record<string, string>, onProgress: (part: number) => void) {
+  // fetch cannot report how much has been sent.
+  const send = () =>
+    new Promise<XMLHttpRequest>((resolve, reject) => {
+      const form = new FormData();
+      Object.entries(options).forEach(([key, value]) => form.set(key, value));
+      form.set('file', file);
+      const request = new XMLHttpRequest();
+      request.open('POST', apiUrl('/scans'));
+      request.setRequestHeader('Authorization', `Bearer ${localStorage.getItem('access_token')}`);
+      request.upload.onprogress = ({ loaded, total }) => onProgress(total ? loaded / total : 0);
+      request.onload = () => resolve(request);
+      request.onerror = () => reject(new ApiError('The connection was lost.', 0));
+      request.send(form);
+    });
+
+  let request = await send();
+  if (request.status === 401) {
+    await apiGet('/auth/me'); // Renews the session, or opens the login page.
+    request = await send();
+  }
+  let answer: { scan_id?: string; error?: string } = {};
+  try {
+    answer = JSON.parse(request.responseText);
+  } catch {
+    // A server that is starting can answer with a page.
+  }
+  if (request.status !== 202 || !answer.scan_id) {
+    if (request.status === 413) throw new ApiError('This file is larger than 50 MB.', 413);
+    throw new ApiError(answer.error ?? 'The server did not accept the file.', request.status);
+  }
+  return answer.scan_id;
+}
+
+export const retryScan = (id: string) => apiPost(`/scans/${id}/retry`);
+export const reviewScan = (id: string, reviewed: boolean, note = '') =>
+  apiPut<{ reviewed_at: string | null; review_note: string | null }>(`/scans/${id}/review`, {
+    reviewed,
+    note: note || null,
+  });
+export const deleteScans = (ids: string[]) => apiPost<{ deleted: number }>('/reports/batch-delete', { ids });
+export const getShareLinks = (id: string) => apiGet<{ links: ShareLink[] }>(`/scans/${id}/share`);
+export const createShareLink = (id: string) => apiPost<ShareLink>(`/scans/${id}/share`);
+export const removeShareLink = (id: string, link: string) => apiDelete(`/scans/${id}/share/${link}`);
