@@ -143,3 +143,46 @@ export const finishGoogle = (search: string) =>
 export function wakeServer() {
   fetch(endpoint('/health/live'), { cache: 'no-store' }).catch(() => {});
 }
+
+export interface Person {
+  id: string;
+  email: string;
+  display_name: string;
+  role?: string;
+}
+
+let known: { stored: string | null; person: Person | null } = { stored: null, person: null };
+
+/** Who is signed in on this device, or null. Returns the same object until it changes. */
+export function readPerson(): Person | null {
+  const stored = localStorage.getItem('access_token') && localStorage.getItem('user');
+  if (stored !== known.stored) {
+    let person = null;
+    try {
+      person = stored ? (JSON.parse(stored) as Person) : null;
+    } catch {
+      // An unreadable value counts as signed out.
+    }
+    known = { stored, person };
+  }
+  return known.person;
+}
+
+export async function signOut() {
+  const token = localStorage.getItem('access_token');
+  const withGoogle = Object.keys(localStorage).some((key) => key.startsWith('sb-'));
+  ['access_token', 'refresh_token', 'user'].forEach((key) => localStorage.removeItem(key));
+  await Promise.allSettled([
+    token && send('/auth/logout', {}, token),
+    withGoogle && import('./supabase').then(({ supabase }) => supabase.auth.signOut({ scope: 'local' })),
+  ]);
+}
+
+/** The page of this app to open after signing in. An address elsewhere leads to the dashboard. */
+export function pageAfterLogin(search: string) {
+  const next = new URLSearchParams(search).get('next');
+  if (!next) return '/dashboard';
+  const { origin } = window.location;
+  const target = URL.canParse(next, origin) ? new URL(next, origin) : null;
+  return target?.origin === origin ? target.pathname + target.search : '/dashboard';
+}
