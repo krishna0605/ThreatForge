@@ -60,10 +60,7 @@ async function handleResponse(res: Response) {
 
 // Internal request handler with refresh logic
 async function request(path: string, options: RequestInit = {}) {
-  // When using the proxy (/api/proxy), the proxy route already adds /api/ prefix.
-  // When using a direct backend URL, we need to add /api ourselves.
-  const isProxy = API_BASE.startsWith('/');
-  const url = isProxy ? `${API_BASE}${path}` : `${API_BASE}/api${path}`;
+  const url = apiUrl(path);
   
   // Default headers if not provided
   if (!options.headers) {
