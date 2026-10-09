@@ -29,6 +29,24 @@ const STATES: Record<CheckState, { label: string; tone: Tone }> = {
   failed: { label: 'Could not run', tone: 'warning' },
 };
 
+/** Where each score range starts. The same numbers as in the backend. */
+export const SCORE_RANGES = [
+  { from: 0, to: 29, label: 'Clean' },
+  { from: 30, to: 79, label: 'Suspicious' },
+  { from: 80, to: 100, label: 'Malicious' },
+];
+
+const CHECK_OF: Record<string, string> = {
+  entropy: 'entropy',
+  pe_header: 'program',
+  yara: 'rules',
+  malware: 'malware',
+  steganography: 'hidden_data',
+  network: 'network',
+  strings: 'strings',
+};
+const SERIOUS = ['critical', 'high', 'medium'];
+
 export function describeResult(scan: RatedScan) {
   const score = scan.score ?? null;
   if (scan.verdict) {
