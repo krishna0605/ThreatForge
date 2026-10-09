@@ -104,8 +104,7 @@ async function request(path: string, options: RequestInit = {}) {
             'Authorization': `Bearer ${refreshToken}`
         };
         
-        const refreshUrl = isProxy ? `${API_BASE}/auth/refresh` : `${API_BASE}/api/auth/refresh`;
-        const refreshRes = await fetch(refreshUrl, {
+        const refreshRes = await fetch(apiUrl('/auth/refresh'), {
             method: 'POST',
             headers: refreshHeaders
         });
