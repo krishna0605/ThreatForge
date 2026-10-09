@@ -38,6 +38,12 @@ const processQueue = (error: Error | null, token: string | null = null) => {
   failedQueue = [];
 };
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 async function handleResponse(res: Response) {
   if (res.status === 401) {
     if (typeof window !== 'undefined') {
