@@ -2,23 +2,16 @@
  * How the app words a scan result. The backend decides the score and the verdict, and stores
  * how every check ended. Nothing in the app works out a score of its own.
  */
+import type { Check, Finding, ScanDetail } from './scans';
+
 export type Verdict = 'clean' | 'suspicious' | 'malicious' | 'incomplete';
 export type CheckState = 'clear' | 'found' | 'not_needed' | 'off' | 'failed';
 export type Tone = 'good' | 'warning' | 'bad' | 'neutral';
-
-export interface ScanCheck {
-  id: string;
-  name: string;
-  state: CheckState;
-  reason: string;
-  can_retry?: boolean;
-}
 
 export interface RatedScan {
   status?: string;
   score?: number | null;
   verdict?: Verdict | null;
-  checks?: ScanCheck[];
 }
 
 const VERDICTS: Record<Verdict, { label: string; tone: Tone }> = {
