@@ -1,0 +1,381 @@
+'use client';
+
+import { useState } from 'react';
+import { Search } from 'lucide-react';
+import { Facts } from '@/components/site/Pieces';
+import { fileSize, plural } from '@/lib/format';
+import type { Check, Finding } from '@/lib/scans';
+import { FactList } from './FileFacts';
+import { SeverityTag } from './Findings';
+
+/* Every check stores its own kind of result, so each has its own view here. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Result = any;
+interface ViewProps {
+  result: Result;
+  /** The most entries to show in one list, for printed pages. */
+  limit?: number;
+}
+
+export function CheckDetail({ check, limit }: { check: Check; limit?: number }) {
+  const View = VIEWS[check.id];
+  return View && check.result ? <View result={check.result} limit={limit} /> : null;
+}
+
+function Part({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-8 first:mt-0 print:mt-4">
+      <h3 className="font-medium">{title}</h3>
+      {note && <p className="mt-1 max-w-[68ch]">{note}</p>}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+/** A value on a line from 0 to `max`, with an optional mark. */
+function Gauge({ value, max, mark, left, right, label }: {
+  value: number;
+  max: number;
+  mark?: { at: number; text: string };
+  left: string;
+  right: string;
+  label: string;
+}) {
+  const percent = (part: number) => `${Math.min(100, Math.max(0, (part / max) * 100))}%`;
+  return (
+    <div role="img" aria-label={label} className="max-w-xl">
+      <div className="relative h-2 rounded-full bg-line">
+        <span className="block h-full rounded-full bg-accent" style={{ width: percent(value) }} />
+        {mark && <span className="absolute -inset-y-1.5 w-0.5 bg-ink" style={{ left: percent(mark.at) }} />}
+      </div>
+      <div className="relative mt-2.5 flex justify-between text-sm text-mute">
+        <span>{left}</span>
+        {mark && (
+          <span className="absolute -translate-x-full pr-1 text-ink" style={{ left: percent(mark.at) }}>
+            {mark.text}
+          </span>
+        )}
+        <span className={mark ? 'sr-only sm:not-sr-only' : ''}>{right}</span>
+      </div>
+    </div>
+  );
+}
+
+function Randomness({ result }: ViewProps) {
+  return (
+    <>
+      <p className="mb-4 text-[2rem] leading-none font-[560] tracking-[-0.03em] text-ink tabular-nums">
+        {result.entropy.toFixed(2)} <span className="text-base font-normal tracking-normal text-mute">of 8</span>
+      </p>
+      <Gauge
+        value={result.entropy}
+        max={8}
+        mark={{ at: result.limit, text: `Limit ${result.limit}` }}
+        left="Very regular"
+        right="Random"
+        label={`${result.entropy.toFixed(2)} of 8, the limit is ${result.limit}`}
+      />
+      <p className="mt-6 max-w-[68ch]">
+        This measures how evenly the byte values are spread. Text sits around 4 to 5. Compressed and encrypted data comes
+        close to 8, which is normal for pictures, archives and modern documents, but unusual for a program.
+      </p>
+    </>
+  );
+}
+
+const MODEL_WORDS: Record<string, string> = { safe: 'No concern', suspicious: 'Suspicious', malicious: 'Malicious' };
+
+function Malware({ result }: ViewProps) {
+  const reasons: string[] = result.reasons ?? [];
+  return (
+    <>
+      <FactList
+        items={[
+          ['Answer', MODEL_WORDS[result.label] ?? result.label],
+          ['Model score', `${Math.round(result.score)} of 100`],
+          ['Model version', result.model_version],
+          ['Functions it looks for', (result.features?.suspicious_imports ?? []).join(', ') || 'None present'],
+        ]}
+      />
+      {reasons.length > 0 && (
+        <Part title="What raised the score">
+          <ul className="list-disc space-y-1 pl-5">
+            {reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        </Part>
+      )}
+      <Part title="How far to trust it">
+        <p className="max-w-[68ch]">
+          The model was trained on generated examples and also doubts some ordinary programs. Its answer only counts for more
+          when another check found something too.
+        </p>
+      </Part>
+    </>
+  );
+}
+
+function Program({ result, limit = 40 }: ViewProps) {
+  const sections: Result[] = result.sections ?? [];
+  const libraries: Result[] = result.imports ?? [];
+  if (!result.is_pe) return null;
+  return (
+    <>
+      <FactList
+        items={[
+          ['Sections', sections.length],
+          ['Libraries', libraries.length],
+          ['Functions used', result.import_count],
+          ['Starts at', <code key="entry" className="font-mono text-[0.875rem]">{result.entry_point}</code>],
+        ]}
+      />
+      <Part title="Sections" note="The parts of the program file. Code with a randomness above 7.2 is packed or encrypted.">
+        <Facts
+          caption="Sections of the program"
+          head={['Name', 'Size in the file', 'Randomness', 'Runs as code']}
+          rows={sections.slice(0, limit).map(({ name, raw_size, entropy, executable }) => [
+            <code key="name" className="font-mono text-[0.875rem]">{name || '(no name)'}</code>,
+            fileSize(raw_size),
+            <span key="entropy" className={executable && entropy > 7.2 ? 'font-medium text-danger' : ''}>
+              {entropy.toFixed(2)}
+              {executable && entropy > 7.2 && ', packed'}
+            </span>,
+            executable ? 'Yes' : 'No',
+          ])}
+        />
+      </Part>
+      {libraries.length > 0 && (
+        <Part title="Libraries" note="What the program borrows from Windows and other libraries. Up to 20 functions are listed for each.">
+          <Facts
+            caption="Libraries and functions"
+            head={['Library', 'Functions']}
+            rows={libraries.slice(0, limit).map(({ dll, functions }) => [
+              dll,
+              <span key="functions" className="font-mono text-[0.8125rem] leading-5">{functions.join(', ')}</span>,
+            ])}
+          />
+        </Part>
+      )}
+    </>
+  );
+}
+
+function Rules({ result, limit = 40 }: ViewProps) {
+  const matches: Result[] = result.matches ?? [];
+  const unreadable: string[] = result.unreadable_rules ?? [];
+  return (
+    <>
+      <FactList
+        items={[
+          ['Rules used', result.rules_used],
+          ['Rules matched', matches.length],
+          ['Could not be read', unreadable.join(', ')],
+        ]}
+      />
+      {matches.slice(0, limit).map((match) => (
+        <Part key={match.rule_name} title={match.rule_name} note={match.description}>
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <SeverityTag severity={match.severity as Finding['severity']} />
+            {match.category && <span className="text-mute">{match.category}</span>}
+          </div>
+          <Lines items={(match.matched_strings ?? []).map(String)} limit={limit} empty="The rule matched the file as a whole, not a piece of text." />
+        </Part>
+      ))}
+    </>
+  );
+}
+
+function Lines({ items, limit, empty }: { items: string[]; limit: number; empty?: string }) {
+  if (!items.length) return empty ? <p>{empty}</p> : null;
+  return (
+    <ul className="divide-y divide-line rounded-xl border border-line">
+      {items.slice(0, limit).map((item, i) => (
+        <li key={i} className="px-4 py-2 font-mono text-[0.8125rem] leading-5 break-all text-ink">
+          {item.trim()}
+        </li>
+      ))}
+      {items.length > limit && <li className="px-4 py-2 text-sm text-mute">and {items.length - limit} more</li>}
+    </ul>
+  );
+}
+
+const COLORS = ['red', 'green', 'blue'];
+
+function HiddenData({ result }: ViewProps) {
+  const { dimensions, channels, chi_square } = result.features ?? {};
+  return (
+    <>
+      <FactList
+        items={[
+          ['Signs of hidden data', result.has_hidden_data ? 'Yes' : 'No'],
+          ['How sure', `${Math.round((result.confidence ?? 0) * 100)}%`],
+          ['Picture', dimensions && `${dimensions.width} × ${dimensions.height} pixels`],
+          ['Evenness test', typeof chi_square === 'number' ? `${chi_square.toFixed(2)}, lower is more suspicious` : null],
+          ['Model version', result.model_version],
+        ]}
+      />
+      <Part
+        title="Lowest bits of the pixels"
+        note="Hidden messages are often stored in the last bit of each color value, where the eye cannot see them. A message makes these bits split evenly, close to 50%."
+      >
+        {channels ? (
+          <Facts
+            caption="Share of ones in the lowest bit"
+            head={['Color', 'Last bits that are 1', 'Average brightness']}
+            rows={COLORS.filter((name) => channels[name]).map((name) => [
+              name[0].toUpperCase() + name.slice(1),
+              `${(channels[name].lsb_ratio * 100).toFixed(1)}%`,
+              `${Math.round(channels[name].mean)} of 255`,
+            ])}
+          />
+        ) : (
+          <p>No color details were stored.</p>
+        )}
+      </Part>
+    </>
+  );
+}
+
+const PORTS: Record<string, string> = {
+  20: 'File transfer', 21: 'File transfer', 22: 'Remote login', 23: 'Remote login, not encrypted', 25: 'Email', 53: 'Website names',
+  80: 'Web', 123: 'Clock', 139: 'Windows sharing', 443: 'Web, encrypted', 445: 'Windows sharing', 3389: 'Remote desktop', 8080: 'Web',
+};
+const busiest = (counts: Record<string, number> = {}) => Object.entries(counts).sort(([, a], [, b]) => b - a);
+
+function Ranking({ title, counts, name, note, limit }: {
+  title: string;
+  counts?: Record<string, number>;
+  name: string;
+  note?: (key: string) => string | undefined;
+  limit: number;
+}) {
+  const rows = busiest(counts);
+  if (!rows.length) return null;
+  const most = rows[0][1];
+  return (
+    <section className="min-w-0">
+      <h3 className="font-medium">{title}</h3>
+      <table className="mt-3 w-full text-left tabular-nums">
+        <caption className="sr-only">{title}</caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">{name}</th>
+            <th scope="col">Packets</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.slice(0, Math.min(limit, 6)).map(([key, count]) => (
+            <tr key={key}>
+              <td className="py-1.5 pr-4">
+                <span className="font-mono text-[0.875rem] text-ink">{key}</span>
+                {note?.(key) && <span className="ml-2 text-mute">{note(key)}</span>}
+                <span aria-hidden className="mt-1.5 block h-1 rounded-full bg-accent" style={{ width: `${Math.max(1, (count / most) * 100)}%` }} />
+              </td>
+              <td className="w-20 py-1.5 text-right align-top">{count.toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Network({ result, limit = 40 }: ViewProps) {
+  const odd: string[] = result.suspicious_dns ?? [];
+  const names: string[] = result.dns_queries ?? [];
+  const known: string[] = (result.iocs_found ?? []).map((entry: unknown) => (typeof entry === 'string' ? entry : JSON.stringify(entry)));
+  return (
+    <>
+      <FactList
+        items={[
+          ['Packets', result.packet_count?.toLocaleString()],
+          ['Connections', result.unique_flows?.toLocaleString()],
+          ['Average packet', result.avg_packet_size ? `${Math.round(result.avg_packet_size)} bytes` : null],
+          ['Unusual pattern', result.is_anomalous ? 'Yes' : 'No'],
+        ]}
+      />
+      <div className="mt-8 grid gap-x-12 gap-y-8 md:grid-cols-2">
+        <Ranking title="Protocols" name="Protocol" counts={result.protocols} limit={limit} />
+        <Ranking title="Contacted ports" name="Port" counts={result.top_dst_ports} note={(port) => PORTS[port]} limit={limit} />
+        <Ranking title="Sent by" name="Address" counts={result.top_src_ips} limit={limit} />
+        <Ranking title="Sent to" name="Address" counts={result.top_dst_ips} limit={limit} />
+      </div>
+      {known.length > 0 && (
+        <Part title="On the watch list" note="A short built-in example list, not a live threat feed.">
+          <Lines items={known} limit={limit} />
+        </Part>
+      )}
+      {odd.length > 0 && (
+        <Part title="Unusual website names" note="They look random, or end in a way that is often misused.">
+          <Lines items={odd} limit={limit} />
+        </Part>
+      )}
+      {names.length > 0 && (
+        <Part title="Website names that were looked up">
+          <Lines items={names} limit={limit} />
+        </Part>
+      )}
+    </>
+  );
+}
+
+const TEXT_GROUPS = [
+  ['commands', 'Commands'],
+  ['registry_keys', 'Registry paths'],
+  ['urls', 'Web addresses'],
+  ['ips', 'IP addresses'],
+  ['emails', 'Email addresses'],
+  ['suspicious_strings', 'Lines they were found in'],
+];
+
+function Text({ result, limit }: ViewProps) {
+  const [filter, setFilter] = useState('');
+  const wanted = filter.trim().toLowerCase();
+  const groups = TEXT_GROUPS.map(([key, title]) => ({
+    title,
+    all: (result[key] ?? []) as string[],
+    shown: ((result[key] ?? []) as string[]).filter((line) => line.toLowerCase().includes(wanted)),
+  })).filter(({ all }) => all.length);
+  const total = groups.reduce((sum, { all }) => sum + all.length, 0);
+
+  return (
+    <>
+      <p>
+        {plural(result.total_strings, 'piece')} of readable text in the file.{' '}
+        {total ? 'These say the most about what it does.' : 'None of it is an address, a command or a registry path.'}
+      </p>
+      {total > 8 && !limit && (
+        <label className="relative mt-5 block max-w-sm">
+          <Search size={16} strokeWidth={1.75} className="absolute top-1/2 left-3 -translate-y-1/2 text-mute" />
+          <input
+            type="search"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder="Filter this list"
+            aria-label="Filter this list"
+            className="control w-full pl-9"
+          />
+        </label>
+      )}
+      {groups.map(({ title, shown }) =>
+        shown.length ? (
+          <Part key={title} title={`${title} (${shown.length})`}>
+            <Lines items={shown} limit={limit ?? 100} />
+          </Part>
+        ) : null,
+      )}
+      {wanted && groups.every(({ shown }) => !shown.length) && <p className="mt-6">Nothing contains “{filter.trim()}”.</p>}
+    </>
+  );
+}
+
+const VIEWS: Record<string, React.ComponentType<ViewProps>> = {
+  entropy: Randomness,
+  malware: Malware,
+  program: Program,
+  rules: Rules,
+  hidden_data: HiddenData,
+  network: Network,
+  strings: Text,
+};
