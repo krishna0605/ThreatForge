@@ -9,6 +9,9 @@ let failedQueue: Array<{
   reject: (reason?: unknown) => void;
 }> = [];
 
+// The proxy adds /api itself. A direct backend address needs it here.
+export const apiUrl = (path: string) => (API_BASE.startsWith('/') ? `${API_BASE}${path}` : `${API_BASE}/api${path}`);
+
 // Helper to construct headers
 function getHeaders(token: string | null = null, isMultipart = false): HeadersInit {
   const headers: HeadersInit = {};
