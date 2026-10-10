@@ -23,20 +23,46 @@ describe('describeResult', () => {
   });
 });
 
-describe('describeCheck', () => {
-  const scan: RatedScan = {
-    checks: [
-      { id: 'rules', name: 'Rules', state: 'clear', reason: '12 rules checked.' },
-      { id: 'malware', name: 'Malware model', state: 'failed', reason: 'The service could not be reached.' },
-      { id: 'network', name: 'Network traffic', state: 'not_needed', reason: 'Not a capture.' },
-    ],
-  };
+describe('describeState', () => {
+  it('is only green when the check ran and found nothing', () => {
+    const scan = aScan();
+    expect(describeState(aCheck('rules', 'clear'), scan)).toEqual({ label: 'Nothing found', tone: 'good' });
+    expect(describeState(aCheck('malware', 'failed'), scan).tone).toBe('warning');
+    expect(describeState(aCheck('network', 'not_needed'), scan).tone).toBe('neutral');
+    expect(describeState(aCheck('network', 'off'), scan).label).toBe('Switched off');
+  });
 
-  it('is only green when the check ran', () => {
-    expect(describeCheck(scan, 'rules')).toEqual({ text: 'Nothing found. 12 rules checked.', tone: 'good' });
-    expect(describeCheck(scan, 'malware').tone).toBe('warning');
-    expect(describeCheck(scan, 'network').tone).toBe('neutral');
-    expect(describeCheck({}, 'rules').tone).toBe('neutral');
-    expect(describeState('off').label).toBe('Switched off');
+  it('raises an alarm for serious findings only', () => {
+    const check = aCheck('strings', 'found');
+    const small = aScan({ findings: [aFinding({ finding_type: 'strings', severity: 'low' })] });
+    const serious = aScan({ findings: [aFinding({ finding_type: 'strings', severity: 'high' })] });
+    expect(describeState(check, small)).toEqual({ label: 'Small sign', tone: 'neutral' });
+    expect(describeState(check, serious)).toEqual({ label: 'Found something', tone: 'bad' });
+    expect(findingsOf(small, 'rules')).toEqual([]);
+  });
+});
+
+describe('explain', () => {
+  it('tells what to do about a suspicious file', () => {
+    const { title, text, next } = explain(aScan({ findings: [aFinding({ remediation: 'Unpack it.' })] }));
+    expect(title).toMatch(/closer look/);
+    expect(text).toBe('One finding needs an explanation.');
+    expect(next).toBe('Unpack it.');
+  });
+
+  it('never calls a file clean when a check could not run', () => {
+    const answer = explain(aScan({ verdict: 'incomplete', findings: [], checks: [aCheck('malware', 'failed', 'The service was asleep.')] }));
+    expect(answer.text).toMatch(/not enough to call the file clean/);
+    expect(answer.next).toBe('The service was asleep.');
+  });
+
+  it('mentions missing checks next to a finding', () => {
+    expect(explain(aScan({ checks: [aCheck('malware', 'failed')] })).text).toMatch(/One check could not run/);
+  });
+
+  it('explains scans without a result', () => {
+    const none = { verdict: null, score: null, checks: [], findings: [] };
+    expect(explain(aScan({ ...none, status: 'failed', can_retry: true })).next).toBe('Run it again.');
+    expect(explain(aScan(none)).title).toBe('This scan has no rating');
   });
 });
