@@ -1,0 +1,63 @@
+@import "tailwindcss" source(none);
+@import "../../styles/design.css";
+@source "../../components/work";
+@source "../../components/result";
+@source "../../components/site/Logo.tsx";
+@source "../../components/site/Pieces.tsx";
+@source "../../components/site/ThemeSwitch.tsx";
+@source "./";
+
+@layer base {
+  body { font-size: 0.9375rem; line-height: 1.5rem; }
+}
+
+@layer components {
+  .control {
+    @apply h-10 rounded-[10px] border border-line bg-surface px-3 text-[0.9375rem] text-ink;
+    transition: border-color 150ms;
+  }
+  .control:hover { border-color: var(--mute); }
+  .control:focus { border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 20%, transparent); outline-offset: 0; }
+  @media (pointer: coarse) { .control { height: 44px; font-size: 1rem; } }
+
+  /* A small button that shows only an icon. */
+  .tool { @apply grid size-10 shrink-0 place-items-center rounded-[10px] text-ink; }
+  .tool:hover { background: var(--tint); color: var(--accent); }
+
+  .choice { @apply inline-flex h-9 shrink-0 items-center gap-2 rounded-[10px] px-3 font-medium text-body; }
+  .choice:hover { color: var(--accent); }
+  .choice[aria-pressed="true"], .choice[aria-current], .choice[aria-selected="true"] { background: var(--tint); color: var(--accent); }
+
+  .menu { @apply absolute z-20 p-2; animation: appear 160ms var(--ease-out); }
+  .menu-item { @apply flex min-h-10 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left text-ink; }
+  .menu-item:hover { background: var(--tint); color: var(--accent); }
+
+  .waiting { background: var(--soft); animation: waiting 1.4s ease-in-out infinite alternate; }
+  @keyframes waiting { to { background: var(--line); } }
+
+  dialog { margin: auto; color: inherit; }
+  dialog::backdrop { background: rgb(8 12 22 / 0.45); }
+  .switch {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--mute) 55%, var(--surface));
+    cursor: inherit;
+    transition: background-color 150ms;
+  }
+  .switch::before {
+    content: "";
+    position: absolute;
+    inset: 2px auto auto 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 150ms var(--ease-out);
+  }
+  .switch:checked { background: var(--brand); }
+  .switch:checked::before { transform: translateX(16px); }
+}
