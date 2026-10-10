@@ -1,4 +1,5 @@
-import { describeCheck, describeResult, describeState, type RatedScan, type Verdict } from '@/lib/scanResult';
+import { describeResult, describeState, explain, findingsOf, type Verdict } from '@/lib/scanResult';
+import { aCheck, aFinding, aScan } from '../samples';
 
 describe('describeResult', () => {
   it.each<[Verdict, number, string, string]>([
