@@ -228,26 +228,6 @@ export async function getRule(ruleId: string) {
   return await apiGet(`/rules/${ruleId}`);
 }
 
-export async function getSecurityHealth() {
-  return await apiGet('/dashboard/security-health');
-}
-
-export async function getSeverityBreakdown() {
-  return await apiGet('/dashboard/severity-breakdown');
-}
-
-export async function getSecurityActions() {
-  return await apiGet('/dashboard/security-actions');
-}
-
-export async function getThreatMapData() {
-  return await apiGet('/threats/map');
-}
-
-export async function getThreatOrigins() {
-  return await apiGet('/threats/origins');
-}
-
 type ResearchFilters = Record<string, string | number | undefined>;
 
 function researchQuery(params: ResearchFilters = {}) {
