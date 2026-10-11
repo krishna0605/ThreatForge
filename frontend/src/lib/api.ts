@@ -171,52 +171,6 @@ export async function apiUpload(path: string, formData: FormData) {
   });
 }
 
-export async function getDashboardSummary() {
-  return await apiGet('/dashboard/summary');
-}
-
-export async function getDashboardStats() {
-  return await apiGet('/dashboard/stats');
-}
-
-export async function getDashboardActivity() {
-  return await apiGet('/dashboard/activity');
-}
-
-export async function getThreatDistribution() {
-  return await apiGet('/dashboard/threat-distribution');
-}
-
-export async function getScans(page = 1, per_page = 10, status = '', order = 'desc') {
-  let query = `/scans?page=${page}&per_page=${per_page}&order=${order}`;
-  if (status) query += `&status=${status}`;
-  return await apiGet(query);
-}
-
-export async function getScan(scanId: string, mode: 'summary' | 'detail' = 'detail') {
-  const query = mode === 'summary' ? '?mode=summary' : '';
-  return await apiGet(`/scans/${scanId}${query}`);
-}
-
-export async function getReports(page = 1, per_page = 5, search = '', threat = 'all', date = 'all') {
-  const params = new URLSearchParams({
-    page: String(page),
-    per_page: String(per_page),
-    search,
-    threat,
-    date,
-  });
-  return await apiGet(`/reports?${params}`);
-}
-
-export async function getReport(reportId: string) {
-  return await apiGet(`/reports/${reportId}`);
-}
-
-export async function deleteReports(ids: string[]) {
-  return await apiPost('/reports/batch-delete', { ids });
-}
-
 export async function getRules(category = '', severity = '') {
   const params = new URLSearchParams({ mode: 'summary' });
   if (category) params.set('category', category);
