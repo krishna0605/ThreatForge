@@ -1,0 +1,114 @@
+import Link from 'next/link';
+import { File, FileArchive, FileCode, FileCog, FileImage, FileMusic, FileText, Network, type LucideIcon } from 'lucide-react';
+import { VerdictTag } from '@/components/result/Verdict';
+import { kindByName, type FileKind } from '@/lib/fileKind';
+import { fileSize, fullDate, shortDate } from '@/lib/format';
+import { shownScore } from '@/lib/scanResult';
+import { isRunning, type ScanRow } from '@/lib/scans';
+
+const ICONS: Record<FileKind, LucideIcon> = {
+  program: FileCog,
+  image: FileImage,
+  capture: Network,
+  document: FileText,
+  archive: FileArchive,
+  media: FileMusic,
+  text: FileCode,
+  other: File,
+};
+
+export function FileIcon({ kind, large = false }: { kind: string; large?: boolean }) {
+  const Icon = ICONS[kind as FileKind] ?? File;
+  return (
+    <span className={`grid shrink-0 place-items-center rounded-[10px] bg-soft text-mute ${large ? 'size-12' : 'size-10'}`}>
+      <Icon size={large ? 24 : 20} strokeWidth={1.5} />
+    </span>
+  );
+}
+
+const needsReview = (scan: ScanRow) => scan.status === 'completed' && !!scan.verdict && scan.verdict !== 'clean' && !scan.reviewed_at;
+
+function stateOf(scan: ScanRow) {
+  if (isRunning(scan)) return scan.status === 'queued' ? 'Waiting' : 'Running';
+  if (needsReview(scan)) return 'Needs review';
+  return scan.reviewed_at ? 'Reviewed' : '';
+}
+
+interface Props {
+  scans: ScanRow[];
+  /** The part of the address before the scan number. */
+  base?: string;
+  chosen?: Set<string>;
+  onChoose?: (id: string) => void;
+}
+
+const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_132px_64px_116px_96px]';
+
+/** Scans as rows. The whole row opens the scan. */
+export default function ScanRows({ scans, base = '/scans', chosen, onChoose }: Props) {
+  return (
+    <>
+      <div aria-hidden className={`hidden gap-x-4 border-b border-line px-5 pb-2.5 text-sm text-mute md:grid ${COLUMNS} ${onChoose ? 'pl-14' : ''}`}>
+        <span>File</span>
+        <span>Result</span>
+        <span className="text-right">Score</span>
+        <span />
+        <span className="text-right">Scanned</span>
+      </div>
+      <ul className="divide-y divide-line">
+        {scans.map((scan) => {
+          const name = scan.filename ?? 'Unnamed file';
+          const state = stateOf(scan);
+          return (
+            <li key={scan.id} className={`relative flex items-center gap-4 px-5 hover:bg-soft ${chosen?.has(scan.id) ? 'bg-tint hover:bg-tint' : ''}`}>
+              {onChoose && (
+                <label className="relative z-10 -my-1 -ml-2.5 grid size-10 shrink-0 cursor-pointer place-items-center">
+                  <input type="checkbox" checked={chosen?.has(scan.id) ?? false} onChange={() => onChoose(scan.id)} aria-label={`Choose ${name}`} className="size-4 accent-brand" />
+                </label>
+              )}
+              <div className={`grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 ${COLUMNS} ${onChoose ? '-ml-2.5' : ''}`}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <FileIcon kind={kindByName(name)} />
+                  <div className="min-w-0">
+                    <Link href={`${base}/${scan.id}`} className="block truncate font-medium text-ink after:absolute after:inset-0">
+                      {name}
+                    </Link>
+                    <span className="block truncate text-sm text-mute">
+                      {fileSize(scan.file_size)}
+                      <span className="md:hidden">
+                        {' · '}
+                        {shortDate(scan.created_at)}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                <div className="max-md:text-right">
+                  <VerdictTag scan={scan} />
+                  {state && <span className="block text-sm text-mute md:hidden">{state}</span>}
+                </div>
+                <span className="text-right text-ink tabular-nums max-md:hidden">{shownScore(scan) ?? ''}</span>
+                <span className="pl-4 max-md:hidden">{state}</span>
+                <time dateTime={scan.created_at} title={fullDate(scan.created_at)} className="text-right text-mute max-md:hidden">
+                  {shortDate(scan.created_at)}
+                </time>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+export function RowsLoading({ rows = 5 }: { rows?: number }) {
+  return (
+    <div role="status" aria-label="Loading scans" className="divide-y divide-line">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex h-16 items-center gap-3 px-5">
+          <span className="waiting size-10 rounded-[10px]" />
+          <span className="waiting h-3.5 rounded" style={{ width: `${34 - ((i * 7) % 16)}%` }} />
+        </div>
+      ))}
+    </div>
+  );
+}
