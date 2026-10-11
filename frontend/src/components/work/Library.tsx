@@ -72,7 +72,8 @@ export default function Library({ reports = false }: { reports?: boolean }) {
     const next = new URLSearchParams(window.location.search);
     next.delete('page');
     Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)));
-    router.replace(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
   const search = (text: string) => {
     clearTimeout(timerRef.current);
