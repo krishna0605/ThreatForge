@@ -1979,7 +1979,8 @@ POST   /api/scans                    # Upload file & start scan (JWT required)
 GET    /api/scans                    # List user's scans with pagination (JWT required)
 GET    /api/scans/<id>               # Get scan details + findings (JWT required)
 DELETE /api/scans/<id>               # Delete scan and all findings (JWT required)
-GET    /api/scans/<id>/findings      # List findings for a scan (JWT required)
+POST   /api/scans/<id>/retry         # Run failed checks again (JWT required)
+PUT    /api/scans/<id>/review        # Mark as reviewed, with a note (JWT required)
 ```
 
 ### 22.3 YARA Rules Endpoints
@@ -1995,10 +1996,7 @@ POST   /api/rules/validate           # Validate YARA syntax (JWT required)
 ### 22.4 Dashboard & Analytics Endpoints
 
 ```
-GET    /api/dashboard/stats          # Aggregate statistics (JWT required)
-GET    /api/dashboard/recent         # Recent scans (JWT required)
-GET    /api/dashboard/threats        # Threat breakdown by type (JWT required)
-GET    /api/dashboard/timeline       # Scan timeline data (JWT required)
+GET    /api/dashboard/overview       # Counts, last 7 days, what raised concern (JWT required)
 ```
 
 ### 22.5 Security Management Endpoints
