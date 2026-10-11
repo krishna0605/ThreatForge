@@ -11,7 +11,8 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 // Compressed kilobytes. Lower a limit when a page gets lighter, never raise one
 // without knowing what was added.
 const PUBLIC = { script: 175, style: 15 };
-const WORKSPACE = { script: 380, style: 50 };
+const WORKSPACE = { script: 195, style: 15 };
+const OLD_WORKSPACE = { script: 380, style: 50 };
 const PAGES = {
   '/': PUBLIC,
   '/vision': PUBLIC,
@@ -23,7 +24,9 @@ const PAGES = {
   '/reset-password': PUBLIC,
   '/dashboard': WORKSPACE,
   '/scans': WORKSPACE,
+  '/scans/new': WORKSPACE,
   '/reports': WORKSPACE,
+  '/rules': OLD_WORKSPACE,
 };
 
 const server = '.next/standalone/server.js';
