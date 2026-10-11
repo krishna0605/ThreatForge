@@ -1,10 +1,44 @@
 # API Reference
 
-This file documents research APIs added in Phase 10. Existing auth, scan, report, rule, dashboard, settings, and notification endpoints remain unchanged.
+All endpoints below need the `Authorization: Bearer <access token>` header unless noted otherwise.
+
+## Scans and Reports
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/scans` | Upload one file and start its scan. Answers `202` with `scan_id` |
+| `GET` | `/api/scans` | List scans, one page at a time |
+| `GET` | `/api/scans/<scan_id>` | Status, score, checks and findings |
+| `POST` | `/api/scans/<scan_id>/retry` | Run the checks again that could not run |
+| `PUT` | `/api/scans/<scan_id>/review` | Mark as reviewed, with an optional private `note` |
+| `DELETE` | `/api/scans/<scan_id>` | Delete a scan and its findings |
+| `GET` | `/api/reports` | List finished scans, with the same filters as `/api/scans` |
+| `POST` | `/api/reports/batch-delete` | Delete several scans at once (`ids`) |
+| `GET` | `/api/dashboard/overview` | Counts, the last 7 days and what raised concern |
+
+`GET /api/scans` and `GET /api/reports` accept these query parameters:
+
+- `q`: part of a file name, or a SHA-256 value
+- `show`: `to_review`, `reviewed`, or one result: `clean`, `suspicious`, `malicious`, `incomplete`. Scans also know `running`, `failed` and `finished`
+- `days`: only scans from the last given number of days
+- `sort`: order of the list
+- `page` and `per_page`
+
+`GET /api/dashboard/overview` accepts `offset`, the difference to UTC in minutes, so that days start at midnight where the person is.
+
+### Score and result
+
+| Score | Result |
+| --- | --- |
+| 0 to 29 | `clean` |
+| 30 to 79 | `suspicious` |
+| 80 to 100 | `malicious` |
+
+A scan is `incomplete` when a needed check could not run and nothing serious was found. It has a score of 0, but that does not mean the file is clean.
 
 ## Report Research Evidence
 
-Phase 13 extends scan/report JSON payloads with an optional `research_evidence` object used by the client-side PDF exporter.
+Scan and report answers can carry an optional `research_evidence` object.
 
 Affected endpoints:
 
