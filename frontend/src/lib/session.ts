@@ -181,8 +181,12 @@ export async function signOut() {
 /** The page of this app to open after signing in. An address elsewhere leads to the dashboard. */
 export function pageAfterLogin(search: string) {
   const next = new URLSearchParams(search).get('next');
-  if (!next) return '/dashboard';
   const { origin } = window.location;
-  const target = URL.canParse(next, origin) ? new URL(next, origin) : null;
-  return target?.origin === origin ? target.pathname + target.search : '/dashboard';
+  try {
+    const target = new URL(next ?? '/dashboard', origin);
+    if (target.origin === origin) return target.pathname + target.search;
+  } catch {
+    // Not an address at all.
+  }
+  return '/dashboard';
 }
