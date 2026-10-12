@@ -31,6 +31,9 @@ def create_app(config_class=Config):
     setup_logging(app)
 
     # 1. Register Middleware (Early)
+    from .middleware.client_address import use_client_address
+    use_client_address(app)
+
     from .middleware.correlation import register_correlation_middleware
     register_correlation_middleware(app)
 
@@ -69,7 +72,6 @@ def create_app(config_class=Config):
          methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'])
     socketio.init_app(app, cors_allowed_origins=cors_origins, async_mode='threading')
 
-    # JWT blocklist check for revoked sessions
     # JWT blocklist check for revoked sessions
     @jwt.token_in_blocklist_loader
     def check_if_token_revoked(jwt_header, jwt_payload):
