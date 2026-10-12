@@ -166,7 +166,7 @@ function writeReport(page: Page, scan: ScanDetail, mark: string | null) {
   const { label, tone } = describeResult(scan);
   const { title, text, next } = explain(scan);
 
-  if (mark) doc.addImage(mark, 'PNG', LEFT, page.y, 7.6, 8);
+  if (mark) doc.addImage(mark, 'PNG', LEFT, page.y, 7.6, 8, 'mark', 'FAST');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(...INK);
