@@ -28,7 +28,7 @@ class ForgotPasswordSchema(BaseModel):
 
 
 class MFASchema(BaseModel):
-    totp_code: str = Field(..., min_length=6, max_length=12)  # Covers recovery codes too
+    totp_code: str = Field(..., min_length=6, max_length=14)  # Covers recovery codes too
 
 
 class GoogleAuthSchema(BaseModel):
