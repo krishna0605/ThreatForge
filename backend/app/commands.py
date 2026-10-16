@@ -3,7 +3,6 @@ import uuid
 import click
 from datetime import datetime, timezone, timedelta
 from flask.cli import with_appcontext
-from werkzeug.security import generate_password_hash
 from .supabase_client import supabase, user_auth
 
 
@@ -54,7 +53,6 @@ def seed_db_command():
                     'email': email,
                     'display_name': 'Chief Analyst',
                     'role': 'admin',
-                    'password_hash': generate_password_hash('password123'),
                     'created_at': datetime.now(timezone.utc).isoformat()
                 }).execute()
             else:
