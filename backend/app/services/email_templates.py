@@ -10,125 +10,66 @@ MOST_FINDINGS = 5
 
 def level_color(level: str) -> str:
     """Green only for a scan that ran completely and found nothing."""
-    if level == 'clean':
-        return '#22c55e'
-    return '#ef4444' if level in ('critical', 'high') else '#f59e0b'
+    return LEVEL_COLORS.get(level, UNCLEAR_COLOR)
 
 
-def scan_complete_email(scan_id: str, filename: str, total_findings: int,
-                        threat_level: str, duration_seconds: float) -> dict:
-    """Generate scan completion email content."""
-    color = level_color(threat_level)
-    if threat_level == 'incomplete':
-        status = 'INCOMPLETE, SOME CHECKS COULD NOT RUN'
-    else:
-        status = f'{threat_level.upper()}, {total_findings} FINDING(S)'
+def level_text(level: str) -> str:
+    return f'{level.capitalize()} risk' if level in ('critical', 'high', 'medium') else level.capitalize()
 
-    mins = int(duration_seconds // 60)
-    secs = int(duration_seconds % 60)
-    duration = f'{mins}m {secs}s' if mins > 0 else f'{secs}s'
 
-    content = f"""
-    <div style="margin-bottom:24px;">
-      <span style="display:inline-block;padding:4px 12px;background:{color}20;color:{color};font-size:11px;letter-spacing:2px;font-weight:bold;border:1px solid {color}40;">
-        ✓ SCAN COMPLETE
-      </span>
-    </div>
+def page(title: str, text: str, body: str = '', link: str = '', action: str = '', settings: str = '') -> str:
+    """One email: a title, a sentence, an optional table and an optional button."""
+    button = (
+        f'<p style="margin:28px 0 0"><a href="{escape(link)}" style="display:inline-block;padding:11px 18px;'
+        f'border-radius:10px;background:{BRAND};color:#ffffff;font-weight:600;text-decoration:none">'
+        f'{escape(action)}</a></p>'
+    ) if link else ''
+    choose = f'<a href="{escape(settings)}" style="color:{MUTE}">Choose which emails you get</a>' if settings else ''
+    return (
+        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+        f'<body style="margin:0;padding:32px 16px;background:#f4f7fc;{FONT};font-size:15px;line-height:24px;'
+        f'color:{BODY}"><div style="max-width:560px;margin:0 auto">'
+        f'<p style="margin:0 0 16px;color:{INK};font-size:17px;font-weight:600">ThreatForge</p>'
+        f'<div style="padding:28px;border:1px solid {LINE};border-radius:14px;background:#ffffff">'
+        f'<h1 style="margin:0 0 8px;color:{INK};font-size:20px;line-height:28px;font-weight:600">{escape(title)}</h1>'
+        f'<p style="margin:0">{escape(text)}</p>{body}{button}</div>'
+        f'<p style="margin:16px 0 0;color:{MUTE};font-size:13px">{choose}</p></div></body></html>'
+    )
 
-    <p style="color:#d1d5db;font-size:13px;line-height:1.6;margin:0 0 16px;">
-      Your file scan has completed processing. Here's a summary:
-    </p>
 
-    <table style="width:100%;border-collapse:collapse;">
-      <tr style="background:#0d1117;">
-        <td style="padding:10px 12px;color:#6b7280;font-size:10px;letter-spacing:1px;">FILE</td>
-        <td style="padding:10px 12px;color:#fff;font-size:12px;">{escape(filename)}</td>
-      </tr>
-      <tr>
-        <td style="padding:10px 12px;color:#6b7280;font-size:10px;letter-spacing:1px;">SCAN ID</td>
-        <td style="padding:10px 12px;color:#9ca3af;font-size:11px;font-family:monospace;">{scan_id[:8]}...</td>
-      </tr>
-      <tr style="background:#0d1117;">
-        <td style="padding:10px 12px;color:#6b7280;font-size:10px;letter-spacing:1px;">DURATION</td>
-        <td style="padding:10px 12px;color:#9ca3af;font-size:12px;">{duration}</td>
-      </tr>
-      <tr>
-        <td style="padding:10px 12px;color:#6b7280;font-size:10px;letter-spacing:1px;">RESULT</td>
-        <td style="padding:10px 12px;">
-          <span style="color:{color};font-weight:bold;font-size:13px;">{status}</span>
-        </td>
-      </tr>
-    </table>
-    """
+def _table(rows: list[tuple[str, str, str]]) -> str:
+    """Rows of a label, a value and the color of the value."""
+    cells = ''.join(
+        f'<tr><td style="padding:10px 12px 10px 0;border-top:1px solid {LINE};color:{BODY};'
+        f'overflow-wrap:anywhere">{escape(label)}</td>'
+        f'<td style="padding:10px 0;border-top:1px solid {LINE};color:{color};font-weight:600;text-align:right;'
+        f'white-space:nowrap">{escape(value)}</td></tr>'
+        for label, value, color in rows
+    )
+    return f'<table role="presentation" style="width:100%;margin-top:20px;border-collapse:collapse">{cells}</table>'
 
+
+def scan_email(title: str, text: str, findings: list[dict], link: str, settings: str) -> dict:
+    """The result of one scan, with its most serious findings."""
+    rows = [
+        (finding.get('title') or 'Finding', (finding.get('severity') or 'info').capitalize(),
+         level_color(finding.get('severity') or 'info'))
+        for finding in findings[:MOST_FINDINGS]
+    ]
     return {
-        'subject': f'Scan complete: {filename} — {status}',
-        'html': _base_wrapper(content),
+        'subject': title,
+        'html': page(title, text, _table(rows) if rows else '', link, 'Open the result', settings),
     }
 
 
-def weekly_digest_email(total_scans: int, total_threats: int,
-                        critical_count: int, high_count: int,
-                        recent_scans: list) -> dict:
-    """Generate weekly digest email content."""
-    scans_html = ''
-    for s in recent_scans[:10]:
-        sev = s.get('threat_level') or 'not rated'
-        color = level_color(sev)
-        scans_html += f"""
-        <tr>
-          <td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#d1d5db;font-size:11px;">{escape(s.get('filename') or 'Unknown')}</td>
-          <td style="padding:6px 12px;border-bottom:1px solid #1f2937;">
-            <span style="color:{color};font-size:10px;font-weight:bold;">{sev.upper()}</span>
-          </td>
-          <td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#6b7280;font-size:10px;">{s.get('created_at', '')[:10]}</td>
-        </tr>"""
-
-    content = f"""
-    <div style="margin-bottom:24px;">
-      <span style="display:inline-block;padding:4px 12px;background:#3b82f620;color:#3b82f6;font-size:11px;letter-spacing:2px;font-weight:bold;border:1px solid #3b82f640;">
-        📊 WEEKLY SECURITY DIGEST
-      </span>
-    </div>
-
-    <p style="color:#d1d5db;font-size:13px;line-height:1.6;margin:0 0 24px;">
-      Here's your security summary for the past 7 days.
-    </p>
-
-    <!-- Stats Grid -->
-    <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
-      <tr>
-        <td style="width:25%;padding:16px;text-align:center;background:#0d1117;border:1px solid #1f2937;">
-          <div style="color:#3b82f6;font-size:24px;font-weight:bold;">{total_scans}</div>
-          <div style="color:#6b7280;font-size:9px;letter-spacing:2px;margin-top:4px;">SCANS</div>
-        </td>
-        <td style="width:25%;padding:16px;text-align:center;background:#0d1117;border:1px solid #1f2937;">
-          <div style="color:#f59e0b;font-size:24px;font-weight:bold;">{total_threats}</div>
-          <div style="color:#6b7280;font-size:9px;letter-spacing:2px;margin-top:4px;">THREATS</div>
-        </td>
-        <td style="width:25%;padding:16px;text-align:center;background:#0d1117;border:1px solid #1f2937;">
-          <div style="color:#ef4444;font-size:24px;font-weight:bold;">{critical_count}</div>
-          <div style="color:#6b7280;font-size:9px;letter-spacing:2px;margin-top:4px;">CRITICAL</div>
-        </td>
-        <td style="width:25%;padding:16px;text-align:center;background:#0d1117;border:1px solid #1f2937;">
-          <div style="color:#f97316;font-size:24px;font-weight:bold;">{high_count}</div>
-          <div style="color:#6b7280;font-size:9px;letter-spacing:2px;margin-top:4px;">HIGH</div>
-        </td>
-      </tr>
-    </table>
-
-    <h3 style="color:#fff;font-size:11px;letter-spacing:2px;margin:0 0 12px;">RECENT SCANS</h3>
-    <table style="width:100%;border-collapse:collapse;">
-      <tr style="background:#0d1117;">
-        <th style="padding:8px 12px;text-align:left;color:#6b7280;font-size:9px;letter-spacing:1px;">FILE</th>
-        <th style="padding:8px 12px;text-align:left;color:#6b7280;font-size:9px;letter-spacing:1px;">STATUS</th>
-        <th style="padding:8px 12px;text-align:left;color:#6b7280;font-size:9px;letter-spacing:1px;">DATE</th>
-      </tr>
-      {scans_html}
-    </table>
-    """
-
+def weekly_email(text: str, scans: list[dict], link: str, settings: str) -> dict:
+    """The scans of the last seven days."""
+    rows = [
+        (scan.get('filename') or 'Unknown file', level_text(scan['threat_level']), level_color(scan['threat_level']))
+        for scan in scans
+    ]
     return {
-        'subject': f'ThreatForge Weekly Digest — {total_scans} scans, {total_threats} threats',
-        'html': _base_wrapper(content),
+        'subject': 'Your week in ThreatForge',
+        'html': page('Your week in ThreatForge', text, _table(rows) if rows else '', link, 'Open your scans', settings),
     }
