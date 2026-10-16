@@ -1,5 +1,4 @@
 """Auth Endpoints — Supabase Implementation"""
-import hmac
 import os
 
 from flask import g, jsonify, request
@@ -7,13 +6,11 @@ from flask_jwt_extended import (
     create_access_token, create_refresh_token,
     jwt_required, get_jwt_identity, get_jwt
 )
-from werkzeug.security import generate_password_hash
-import pyotp
 import requests
 import uuid
 import logging
 import threading
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from supabase import AuthApiError
 
@@ -22,15 +19,11 @@ from ..extensions import limiter
 from ..supabase_client import supabase, user_auth
 from ..models.user import UserModel
 from .security import parse_user_agent
+from ..services import activity, allowlist, second_step
 from ..services.auth_service import revoke_token, token_session
 from ..utils.responses import success_response, error_response
 from ..utils.auth import get_current_user_id
-from ..utils.crypto import (
-    CryptoConfigurationError,
-    CryptoDecryptionError,
-    decrypt_data,
-    encrypt_data,
-)
+from ..utils.crypto import CryptoError
 from ..utils.validation import validate_json
 from ..schemas.auth import (
     ForgotPasswordSchema, GoogleAuthSchema, LoginSchema, MFASchema, ProfileSchema, SignupSchema,
@@ -146,17 +139,11 @@ def signup():
 
         user_id = auth_response.user.id
 
-        # We store the password hash in profiles ONLY because we are porting legacy logic.
-        # Ideally we rely solely on Supabase Auth login.
-        # But to keep 'login' endpoint working as is without frontend changes for now:
-        profile_update = {
-             'password_hash': generate_password_hash(password),
-             'display_name': display_name or email.split('@')[0],
-             'role': 'analyst'
-        }
-
-        # Profiles trigger might have created the row. Let's update or upsert it.
-        supabase.table('profiles').update(profile_update).eq('id', user_id).execute()
+        # The database already made a profile for the new account.
+        supabase.table('profiles').update({
+            'display_name': display_name or email.split('@')[0],
+            'role': 'analyst',
+        }).eq('id', user_id).execute()
 
         # Fetch fresh profile
         user = get_user_by_id(user_id)
