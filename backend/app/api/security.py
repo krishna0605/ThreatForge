@@ -158,33 +158,7 @@ def _preferences(user_id: str) -> dict | None:
 @security_bp.route('/security/preferences', methods=['GET'])
 @jwt_required()
 def get_preferences():
-    """Get security preferences for the authenticated user."""
-    user_id = get_current_user_id()
-
-    try:
-        response = supabase.table('security_preferences') \
-            .select('*') \
-            .eq('user_id', user_id) \
-            .limit(1) \
-            .execute()
-
-        if response.data:
-            prefs = response.data[0]
-        else:
-            # Return defaults (row not yet created)
-            prefs = {
-                'user_id': user_id,
-                'session_timeout_enabled': True,
-                'session_timeout_minutes': 15,
-                'ip_whitelist_enabled': False,
-                'audit_logging_enabled': False,
-            }
-
-        return jsonify(prefs), 200
-
-    except Exception as e:
-        logger.error("Failed to get security preferences: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
+    return jsonify(_preferences(get_current_user_id()) or DEFAULTS), 200
 
 
 @security_bp.route('/security/preferences', methods=['PUT'])
