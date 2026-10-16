@@ -20,18 +20,6 @@ shared_bp = Blueprint('shared', __name__)
 LINK_DAYS = 7
 
 
-def frontend_url() -> str:
-    """Where people open the app. The request itself comes through the app's own server."""
-    allowed = [origin.strip() for origin in current_app.config.get('CORS_ORIGINS') or []]
-    address = (
-        current_app.config.get('FRONTEND_URL')
-        or next((origin for origin in allowed if origin and origin != '*'), None)
-        or request.headers.get('Origin')
-        or 'http://localhost:3000'
-    )
-    return address.rstrip('/')
-
-
 def _present(link: dict) -> dict:
     return {
         'id': link['id'],
