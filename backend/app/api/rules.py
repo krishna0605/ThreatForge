@@ -20,13 +20,48 @@ logger = logging.getLogger('threatforge.rules')
 
 yara_engine = YaraEngine()
 
-# Category mapping from directory names
-CATEGORY_MAP = {
-    'malware': 'malware',
-    'network': 'network',
-    'suspicious': 'custom',
-    'packer': 'malware',
-}
+MOST_RULES = 100
+LARGEST_TEST_FILE = 10 * 1024 * 1024
+LIST_FIELDS = ('id', 'name', 'category', 'severity', 'is_enabled', 'is_builtin', 'created_at', 'updated_at')
+
+
+def _summary(row: dict) -> dict:
+    """What the list shows. The description comes from the rule itself."""
+    content = row.get('rule_content') or ''
+    described = re.search(r'description\s*=\s*"((?:[^"\\]|\\.)*)"', content)
+    return {
+        **{name: row.get(name) for name in LIST_FIELDS},
+        'description': described[1] if described else None,
+        'rule_count': len(re.findall(r'^\s*(?:private\s+|global\s+)*rule\s+\w+', content, re.MULTILINE)),
+    }
+
+
+def _load(rule_id) -> dict | None:
+    """One rule this person may read."""
+    rows = supabase.table('yara_rules').select('*').eq('id', str(rule_id)).limit(1).execute().data
+    if rows and (rows[0].get('is_builtin') or rows[0].get('user_id') == get_current_user_id()):
+        return rows[0]
+    return None
+
+
+def _load_own(rule_id):
+    """One rule this person may change, or the answer that says why not."""
+    rule = _load(rule_id)
+    if not rule:
+        return None, (jsonify({'error': 'This rule does not exist.'}), 404)
+    if rule.get('is_builtin'):
+        return None, (jsonify({'error': 'Built-in rules cannot be changed. Copy the rule to make your own.'}), 403)
+    return rule, None
+
+
+def _refusal(content: str):
+    """The answer for a rule that cannot be used, or None when it is fine."""
+    checked = yara_engine.validate_rule(content)
+    if checked['valid']:
+        return None
+    first = checked['errors'][0]
+    where = f"Line {first['line']}: " if first['line'] else ''
+    return jsonify({'error': f"{where}{first['message']}", 'errors': checked['errors']}), 400
 
 
 @api_bp.route('/rules', methods=['GET'])
