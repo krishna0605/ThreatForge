@@ -13,6 +13,8 @@ except ImportError:
 
 MATCH_TIMEOUT_SECONDS = 60
 MAX_PLACES_PER_RULE = 50
+TRY_TIMEOUT_SECONDS = 10
+MOST_SHOWN_BYTES = 50
 
 
 class YaraEngine:
@@ -61,9 +63,6 @@ class YaraEngine:
 
         Raises yara.Error when the file cannot be checked.
         """
-        if not YARA_AVAILABLE:
-            return self._fallback_match(file_path, rules_list or [])
-
         if rules_list:
             self.compile_rules_from_sources(rules_list)
         if not self.compiled_rules:
