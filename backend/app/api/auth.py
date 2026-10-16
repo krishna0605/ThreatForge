@@ -407,61 +407,24 @@ def mfa_verify():
 @jwt_required()
 @validate_json(MFASchema)
 def mfa_verify_login():
-    """Verify TOTP code for login (2nd factor)."""
-    claims = get_jwt()
-    identity = get_jwt_identity()
-
-    if claims.get('purpose') != MFA_LOGIN_PURPOSE:
+    """Finish a sign-in with a code from the app, or with a recovery code."""
+    if get_jwt().get('purpose') != MFA_LOGIN_PURPOSE:
         return error_response('Invalid token type for this endpoint', 403)
 
-    user_id = str(identity)
-    user = get_user_by_id(user_id)
+    user = get_user_by_id(str(get_jwt_identity()))
     if not user:
         return error_response('User not found', 404)
-
-    data = request.validated_data
-    totp_code = data.totp_code
-
-    if not user.mfa_secret:
-        record_mfa_unavailable(user.id, 'secret_missing')
-        return error_response(MFA_UNAVAILABLE_MESSAGE, 503)
-
     try:
-        secret = decrypt_data(user.mfa_secret)
-    except (CryptoConfigurationError, CryptoDecryptionError):
-        record_mfa_unavailable(user.id, 'secret_decryption_failed')
+        correct, codes_left = second_step.accepts(
+            request.validated_data.totp_code, user.mfa_secret, user.recovery_codes)
+    except CryptoError as error:
+        record_mfa_unavailable(user.id, type(error).__name__)
         return error_response(MFA_UNAVAILABLE_MESSAGE, 503)
-    if not secret:
-        record_mfa_unavailable(user.id, 'secret_decryption_empty')
-        return error_response(MFA_UNAVAILABLE_MESSAGE, 503)
-
-    totp = pyotp.TOTP(secret)
-    if not totp.verify(totp_code):
-        valid_recovery = False
-        if user.recovery_codes and len(totp_code) > 6:
-            updated_codes = []
-            try:
-                for enc_code in user.recovery_codes:
-                    dec_code = decrypt_data(enc_code)
-                    if not dec_code:
-                        raise CryptoDecryptionError('Recovery code decrypted to an empty value')
-                    if not valid_recovery and hmac.compare_digest(dec_code, totp_code):
-                        valid_recovery = True
-                    else:
-                        updated_codes.append(enc_code)
-            except (CryptoConfigurationError, CryptoDecryptionError):
-                record_mfa_unavailable(user.id, 'recovery_code_decryption_failed')
-                return error_response(MFA_UNAVAILABLE_MESSAGE, 503)
-
-            if valid_recovery:
-                supabase.table('profiles').update(
-                    {'recovery_codes': updated_codes}
-                ).eq('id', str(user.id)).execute()
-
-        if not valid_recovery:
-            return error_response('Invalid TOTP or recovery code', 401)
-
-    return success_response(start_session(user, 'login_mfa'))
+    if not correct:
+        return error_response('Invalid code', 401)
+    if codes_left is not None:
+        supabase.table('profiles').update({'recovery_codes': codes_left}).eq('id', str(user.id)).execute()
+    return open_session(user, 'login_mfa')
 
 
 @api_bp.route('/auth/google', methods=['POST'])
@@ -516,7 +479,7 @@ def google_auth():
                 'temp_token': temp_token
             }, message='MFA verification required')
 
-        return success_response(start_session(user, 'login_google'))
+        return open_session(user, 'login_google')
 
     except Exception as e:
         logger.error("Google Auth Error: %s", e)
