@@ -6,12 +6,11 @@ from pydantic import BaseModel, Field, field_validator
 
 class ChangePasswordSchema(BaseModel):
     current_password: str = Field(..., min_length=1)
-    new_password: str = Field(..., min_length=8)
-    confirm_password: str = Field(..., min_length=8)
+    new_password: str = Field(..., min_length=8, max_length=72)
 
 
-class DisableMFASchema(BaseModel):
-    totp_code: str = Field(..., min_length=6, max_length=12)
+class SecondStepSchema(BaseModel):
+    totp_code: str = Field(..., min_length=6, max_length=14)
 
 
 class UpdatePreferencesSchema(BaseModel):
