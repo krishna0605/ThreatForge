@@ -204,6 +204,14 @@ def start_session(user, action):
     }
 
 
+def open_session(user, action):
+    """Answer a completed sign-in, unless the account only allows other networks."""
+    if allowlist.refuses(str(user.id), request.remote_addr):
+        activity.record(str(user.id), 'login_refused', details={'reason': 'allowlist'})
+        return error_response('This account does not allow sign-ins from your address.', 403)
+    return success_response(start_session(user, action))
+
+
 @api_bp.route('/auth/login', methods=['POST'])
 @limiter.limit("10/minute")
 @validate_json(LoginSchema)
@@ -250,7 +258,7 @@ def login():
             'temp_token': temp_token,
         }, message='MFA verification required')
 
-    return success_response(start_session(user, 'login'))
+    return open_session(user, 'login')
 
 
 @api_bp.route('/auth/me', methods=['GET'])
@@ -292,6 +300,7 @@ def public_profile(user: UserModel) -> dict:
         'role': user.role,
         'avatar_url': user.avatar_url,
         'mfa_enabled': user.mfa_enabled,
+        'recovery_codes_left': len(user.recovery_codes or []) if user.mfa_enabled else 0,
         'created_at': user.created_at,
     }
 
@@ -319,10 +328,15 @@ def logout():
 @api_bp.route('/auth/refresh', methods=['POST'])
 @jwt_required(refresh=True)
 def refresh():
-    """Refresh JWT token."""
-    identity = get_jwt_identity()
-    claims = {'sid': token_session(get_jwt())}
-    access_token = create_access_token(identity=identity, additional_claims=claims)
+    """Issue the next access token and note that this device is still in use."""
+    session = token_session(get_jwt())
+    try:
+        supabase.table('user_sessions').update({
+            'last_active_at': datetime.now(timezone.utc).isoformat(),
+        }).eq('token_jti', session).execute()
+    except Exception:
+        logger.exception("Could not note that a session is in use")
+    access_token = create_access_token(identity=get_jwt_identity(), additional_claims={'sid': session})
     return success_response({'access_token': access_token})
 
 
