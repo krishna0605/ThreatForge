@@ -113,82 +113,46 @@ def mfa_disable():
 @security_bp.route('/security/sessions', methods=['GET'])
 @jwt_required()
 def get_sessions():
-    """List active sessions for the authenticated user."""
-    user_id = get_current_user_id()
-    current_jti = token_session(get_jwt())
-
-    try:
-        response = supabase.table('user_sessions') \
-            .select('*') \
-            .eq('user_id', user_id) \
-            .eq('is_revoked', False) \
-            .order('created_at', desc=True) \
-            .limit(20) \
-            .execute()
-
-        sessions = []
-        for s in response.data:
-            sessions.append({
-                'id': s['id'],
-                'browser': s.get('browser', 'Unknown'),
-                'os': s.get('os', 'Unknown'),
-                'ip_address': s.get('ip_address', 'Unknown'),
-                'last_active_at': s.get('last_active_at'),
-                'created_at': s.get('created_at'),
-                'is_current': s.get('token_jti') == current_jti,
-            })
-
-        return jsonify({'sessions': sessions}), 200
-
-    except Exception as e:
-        logger.error("Failed to get sessions: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
+    """The devices that are signed in, the most recently used one first."""
+    current = token_session(get_jwt())
+    return jsonify({'sessions': [{
+        **{name: session.get(name) for name in ('id', 'browser', 'os', 'ip_address', 'last_active_at', 'created_at')},
+        'is_current': session['token_jti'] == current,
+    } for session in _open_sessions(get_current_user_id())[:50]]}), 200
 
 
-@security_bp.route('/security/sessions/<session_id>', methods=['DELETE'])
+@security_bp.route('/security/sessions', methods=['DELETE'])
 @jwt_required()
-def revoke_session(session_id):
-    """Revoke a specific session."""
+def end_other_sessions():
+    """Sign out every device except this one."""
     user_id = get_current_user_id()
-    current_jti = token_session(get_jwt())
+    ended = _end_other_sessions(user_id)
+    if ended:
+        activity.record(user_id, 'sessions_ended', 'session', details={'signed_out': ended})
+    return jsonify({'message': 'Other devices signed out', 'signed_out': ended}), 200
 
-    try:
-        # Fetch the session
-        response = supabase.table('user_sessions') \
-            .select('*') \
-            .eq('id', session_id) \
-            .eq('user_id', user_id) \
-            .limit(1) \
-            .execute()
 
-        if not response.data:
-            return jsonify({'error': 'Session not found'}), 404
+@security_bp.route('/security/sessions/<uuid:session_id>', methods=['DELETE'])
+@jwt_required()
+def end_session(session_id):
+    """Sign out one device."""
+    user_id = get_current_user_id()
+    session = next((item for item in _open_sessions(user_id) if item['id'] == str(session_id)), None)
+    if not session:
+        return jsonify({'error': 'This device is already signed out.'}), 404
+    if session['token_jti'] == token_session(get_jwt()):
+        return jsonify({'error': 'This is the device you are using. Use Sign out instead.'}), 400
+    _end_sessions([session])
+    activity.record(user_id, 'session_ended', 'session', str(session_id),
+                    {'browser': session.get('browser'), 'os': session.get('os')})
+    return jsonify({'message': 'Device signed out'}), 200
 
-        session = response.data[0]
-        if session.get('token_jti') == current_jti:
-            return jsonify({'error': 'Cannot revoke your current session'}), 400
 
-        # Mark as revoked
-        supabase.table('user_sessions').update({
-            'is_revoked': True
-        }).eq('id', session_id).execute()
-
-        # Add JTI to blocklist (Redis + in-memory)
-        from ..services.auth_service import revoke_token
-        revoke_token(session.get('token_jti'))
-
-        log_audit(user_id, 'session_revoked', 'session', session_id,
-                  details={'revoked_ip': session.get('ip_address')})
-
-        return jsonify({'message': 'Session revoked successfully'}), 200
-
-    except Exception as e:
-        logger.error("Failed to revoke session: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-# ═══════════════════════════════════════════════════════
-#  SECURITY PREFERENCES
-# ═══════════════════════════════════════════════════════
+def _preferences(user_id: str) -> dict | None:
+    """What this person has chosen, or None when they never changed anything."""
+    rows = supabase.table('security_preferences').select(', '.join(DEFAULTS)) \
+        .eq('user_id', user_id).limit(1).execute().data
+    return {name: rows[0].get(name, value) for name, value in DEFAULTS.items()} if rows else None
 
 
 @security_bp.route('/security/preferences', methods=['GET'])
