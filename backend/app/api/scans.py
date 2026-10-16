@@ -12,7 +12,7 @@ from . import api_bp
 from ..supabase_client import supabase
 from ..models.scan import ScanModel, ScanFileModel
 from ..utils.responses import success_response
-from ..utils.auth import get_current_user_id
+from ..utils.auth import get_current_user_id, person_or_key
 from ..utils.paging import page_arguments
 from ..services.report_research_evidence import assemble_research_evidence
 from ..schemas.scans import ReviewSchema
@@ -42,7 +42,7 @@ def allowed_file(filename):
 
 
 @api_bp.route('/scans', methods=['POST'])
-@jwt_required()
+@person_or_key
 def create_scan():
     """Create a new scan with file upload."""
     user_id = get_current_user_id()
@@ -134,7 +134,7 @@ def create_scan():
 
 
 @api_bp.route('/scans', methods=['GET'])
-@jwt_required()
+@person_or_key
 def list_scans():
     """List the person's scans.
 
@@ -157,7 +157,7 @@ def list_scans():
 
 
 @api_bp.route('/scans/<scan_id>', methods=['GET'])
-@jwt_required()
+@person_or_key
 def get_scan(scan_id):
     """Get full scan details with findings."""
     user_id = get_current_user_id()
@@ -261,7 +261,7 @@ def delete_scan(scan_id):
 
 
 @api_bp.route('/scans/<scan_id>/report', methods=['GET'])
-@jwt_required()
+@person_or_key
 def get_scan_report(scan_id):
     """Get formatted report data."""
     user_id = get_current_user_id()
