@@ -307,7 +307,7 @@ class TestMFAVerifyLogin:
         user.recovery_codes = recovery_codes
         return user
 
-    @patch('app.api.auth.decrypt_data')
+    @patch('app.services.second_step.decrypt_data')
     @patch('app.api.auth.get_user_by_id')
     @patch('app.api.auth.supabase')
     def test_verify_login_valid_totp(self, mock_sb, mock_get_user, mock_decrypt, client, app):
@@ -330,7 +330,7 @@ class TestMFAVerifyLogin:
         assert 'access_token' in data['data']
         assert 'user' in data['data']
 
-    @patch('app.api.auth.decrypt_data')
+    @patch('app.services.second_step.decrypt_data')
     @patch('app.api.auth.get_user_by_id')
     @patch('app.api.auth.supabase')
     def test_verify_login_invalid_totp(self, mock_sb, mock_get_user, mock_decrypt, client, app):
@@ -382,7 +382,7 @@ class TestMFAVerifyLogin:
         mock_sb.table.return_value.update.assert_not_called()
 
     @pytest.mark.parametrize('decrypt_result', [None, ''])
-    @patch('app.api.auth.decrypt_data')
+    @patch('app.services.second_step.decrypt_data')
     @patch('app.api.auth.get_user_by_id')
     @patch('app.api.auth.supabase')
     def test_empty_decryption_returns_503_and_preserves_mfa(
@@ -398,7 +398,7 @@ class TestMFAVerifyLogin:
         assert response.status_code == 503
         mock_sb.table.return_value.update.assert_not_called()
 
-    @patch('app.api.auth.decrypt_data')
+    @patch('app.services.second_step.decrypt_data')
     @patch('app.api.auth.get_user_by_id')
     @patch('app.api.auth.supabase')
     def test_decryption_exception_returns_503_and_preserves_mfa(
@@ -418,7 +418,7 @@ class TestMFAVerifyLogin:
         assert 'ciphertext' not in str(body)
         mock_sb.table.return_value.update.assert_not_called()
 
-    @patch('app.api.auth.decrypt_data')
+    @patch('app.services.second_step.decrypt_data')
     @patch('app.api.auth.get_user_by_id')
     @patch('app.api.auth.supabase')
     def test_recovery_code_succeeds_once_and_is_removed(
@@ -447,7 +447,7 @@ class TestMFAVerifyLogin:
         update_payload = mock_sb.table.return_value.update.call_args.args[0]
         assert update_payload == {'recovery_codes': ['encrypted-remaining']}
 
-    @patch('app.api.auth.decrypt_data')
+    @patch('app.services.second_step.decrypt_data')
     @patch('app.api.auth.get_user_by_id')
     @patch('app.api.auth.supabase')
     def test_used_recovery_code_cannot_be_reused(
@@ -470,7 +470,7 @@ class TestMFAVerifyLogin:
         assert response.status_code == 401
         mock_sb.table.return_value.update.assert_not_called()
 
-    @patch('app.api.auth.decrypt_data')
+    @patch('app.services.second_step.decrypt_data')
     @patch('app.api.auth.get_user_by_id')
     @patch('app.api.auth.supabase')
     def test_recovery_code_decryption_failure_returns_503(
