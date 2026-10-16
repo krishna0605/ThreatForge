@@ -1,19 +1,20 @@
-"""YARA Rule Endpoints — Supabase Implementation"""
-from datetime import datetime, timezone
-import uuid
-import os
-import glob
-from flask import request, jsonify
-from flask_jwt_extended import jwt_required
+"""Detection rules: the built-in ones, and those a person writes."""
 import logging
+import re
+from datetime import datetime, timezone
+
+import yara
+from flask import jsonify, request
+from flask_jwt_extended import jwt_required
 
 from . import api_bp
-from ..supabase_client import supabase
-
+from ..extensions import limiter
+from ..schemas.rules import MOST_CHARACTERS, CreateRuleSchema, RuleTextSchema, UpdateRuleSchema
+from ..services import activity
 from ..services.yara_engine import YaraEngine
+from ..supabase_client import supabase
 from ..utils.auth import get_current_user_id
 from ..utils.validation import validate_json
-from ..schemas.rules import CreateRuleSchema, UpdateRuleSchema, ValidateRuleSchema
 
 logger = logging.getLogger('threatforge.rules')
 
