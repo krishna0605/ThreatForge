@@ -1,95 +1,61 @@
-"""Security Settings Endpoints — Change Password, Sessions, Preferences, IP Whitelist, Audit Logs"""
-from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required, get_jwt
-from werkzeug.security import generate_password_hash
+"""Security settings: password, second step, sessions, allowlist and activity."""
+import logging
 from datetime import datetime, timezone
 
-import logging
+from flask import Blueprint, jsonify, request
+from flask_jwt_extended import get_jwt, jwt_required
 
-from ..services.auth_service import token_session
-from ..supabase_client import supabase, user_auth
 from ..extensions import limiter
-from ..utils.auth import get_current_user_id
-from ..utils.crypto import decrypt_data
-from ..utils.validation import validate_json
 from ..schemas.security import (
-    ChangePasswordSchema, DisableMFASchema,
-    UpdatePreferencesSchema, AddIPWhitelistSchema
+    AddNetworkSchema, ChangePasswordSchema, SecondStepSchema, UpdatePreferencesSchema,
 )
+from ..services import activity, allowlist
+from ..services.auth_service import revoke_token, token_session
+from ..services.second_step import accepts
+from ..supabase_client import supabase, user_auth
+from ..utils.auth import get_current_user_id
+from ..utils.crypto import CryptoError
+from ..utils.validation import validate_json
 
 logger = logging.getLogger('threatforge.security')
 
 security_bp = Blueprint('security', __name__)
 
-# ─── Helper: parse User-Agent ───────────────────────────────────────
+MOST_NETWORKS = 20
+DEFAULTS = {'session_timeout_enabled': False, 'session_timeout_minutes': 30, 'ip_whitelist_enabled': False}
+
+# The first match wins, because browsers also name the ones they are related to.
+BROWSERS = (('edg', 'Edge'), ('opr/', 'Opera'), ('firefox/', 'Firefox'), ('fxios/', 'Firefox'),
+            ('chrome/', 'Chrome'), ('crios/', 'Chrome'), ('safari/', 'Safari'))
+SYSTEMS = (('iphone', 'iPhone'), ('ipad', 'iPad'), ('android', 'Android'), ('windows', 'Windows'),
+           ('mac os', 'macOS'), ('macintosh', 'macOS'), ('cros', 'ChromeOS'), ('linux', 'Linux'))
 
 
-def parse_user_agent(ua_string: str) -> dict:
-    """Extract browser and OS from User-Agent string."""
-    ua = ua_string or ''
-    ua_lower = ua.lower()
+def parse_user_agent(text: str) -> dict:
+    """The browser and system named in a User-Agent header."""
+    text = (text or '').lower()
 
-    # Browser detection
-    browser = 'Unknown Browser'
-    if 'edg/' in ua_lower or 'edge/' in ua_lower:
-        browser = 'Microsoft Edge'
-    elif 'opr/' in ua_lower or 'opera' in ua_lower:
-        browser = 'Opera'
-    elif 'chrome/' in ua_lower and 'chromium' not in ua_lower:
-        browser = 'Chrome'
-    elif 'firefox/' in ua_lower:
-        browser = 'Firefox'
-    elif 'safari/' in ua_lower and 'chrome' not in ua_lower:
-        browser = 'Safari'
-
-    # Try to get version
-    for token in ['Chrome/', 'Firefox/', 'Edg/', 'OPR/', 'Safari/', 'Edge/']:
-        if token in ua:
-            idx = ua.index(token)
-            rest = ua[idx + len(token):]
-            version = rest.split(' ')[0].split('.')[0]
-            if version.isdigit():
-                browser += f' {version}'
-            break
-
-    # OS detection
-    os_name = 'Unknown OS'
-    if 'windows nt 10' in ua_lower:
-        os_name = 'Windows'
-    elif 'windows' in ua_lower:
-        os_name = 'Windows'
-    elif 'mac os x' in ua_lower or 'macintosh' in ua_lower:
-        os_name = 'macOS'
-    elif 'linux' in ua_lower:
-        os_name = 'Linux'
-    elif 'android' in ua_lower:
-        os_name = 'Android'
-    elif 'iphone' in ua_lower or 'ipad' in ua_lower:
-        os_name = 'iOS'
-
-    return {'browser': browser, 'os': os_name}
-
-# ─── Helper: log audit event ───────────────────────────────────────
+    def named(options, otherwise):
+        return next((name for sign, name in options if sign in text), otherwise)
+    return {'browser': named(BROWSERS, 'Unknown browser'), 'os': named(SYSTEMS, 'unknown system')}
 
 
-def log_audit(user_id: str, action: str, resource_type: str = None,
-              resource_id: str = None, details: dict = None, ip: str = None):
-    """Write an entry to audit_logs."""
-    try:
-        supabase.table('audit_logs').insert({
-            'user_id': user_id,
-            'action': action,
-            'resource_type': resource_type,
-            'resource_id': resource_id,
-            'details': details or {},
-            'ip_address': ip or request.remote_addr,
-        }).execute()
-    except Exception as e:
-        logger.error("Audit log error: %s", e)
+def _end_sessions(sessions: list[dict]):
+    for session in sessions:
+        supabase.table('user_sessions').update({'is_revoked': True}).eq('id', session['id']).execute()
+        revoke_token(session['token_jti'])
 
-# ═══════════════════════════════════════════════════════
-#  CHANGE PASSWORD
-# ═══════════════════════════════════════════════════════
+
+def _open_sessions(user_id: str) -> list[dict]:
+    return supabase.table('user_sessions').select('*').eq('user_id', user_id).eq('is_revoked', False) \
+        .order('last_active_at', desc=True).execute().data or []
+
+
+def _end_other_sessions(user_id: str) -> int:
+    current = token_session(get_jwt())
+    others = [session for session in _open_sessions(user_id) if session['token_jti'] != current]
+    _end_sessions(others)
+    return len(others)
 
 
 @security_bp.route('/auth/change-password', methods=['PUT'])
