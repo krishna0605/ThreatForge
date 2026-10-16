@@ -1,6 +1,8 @@
 """A small stand-in for the Supabase client that keeps its rows in memory."""
 import copy
 import re
+import uuid
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from postgrest.exceptions import APIError
@@ -63,6 +65,10 @@ class Query:
 
     def insert(self, rows):
         return self._do('insert', rows)
+
+    def upsert(self, row):
+        """Rows of these tables are told apart by the person they belong to."""
+        return self._do('upsert', row)
 
     def update(self, changes):
         return self._do('update', changes)
