@@ -253,86 +253,31 @@ def test_rule(rule_id):
 
 @api_bp.route('/rules/validate', methods=['POST'])
 @jwt_required()
-@validate_json(ValidateRuleSchema)
+@validate_json(RuleTextSchema)
 def validate_rule():
-    """Validate YARA syntax without saving."""
-    data = request.validated_data
-    rule_content = data.rule_content
-
-    result = yara_engine.validate_rule(rule_content)
-    return jsonify(result), 200
+    """Check a rule without saving it."""
+    return jsonify(yara_engine.validate_rule(request.validated_data.rule_content)), 200
 
 
-@api_bp.route('/rules/seed', methods=['POST'])
+@api_bp.route('/rules/test', methods=['POST'])
 @jwt_required()
-def seed_rules():
-    """Seed built-in YARA rules from the yara_rules/ directory."""
-    import re
+@limiter.limit('30/minute')
+def test_rule():
+    """Try a rule on a file or on some text, without saving either."""
+    content = request.form.get('rule_content', '')
+    if not content.strip() or len(content) > MOST_CHARACTERS:
+        return jsonify({'error': 'Write a rule first.'}), 400
+    sample = request.files.get('file')
+    data = sample.read(LARGEST_TEST_FILE + 1) if sample else request.form.get('text', '').encode()
+    if not data:
+        return jsonify({'error': 'Choose a file or enter some text to try the rule on.'}), 400
+    if len(data) > LARGEST_TEST_FILE:
+        return jsonify({'error': 'Rules can be tried on files of up to 10 MB.'}), 400
 
-    rules_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'yara_rules')
-    if not os.path.exists(rules_dir):
-        return jsonify({'error': 'yara_rules directory not found'}), 404
-
-    seeded = 0
-    skipped = 0
-    errors = []
-
-    # Get existing built-in rule names to avoid duplicates
-    existing_res = supabase.table('yara_rules').select('name').eq('is_builtin', True).execute()
-    existing_names = {r['name'] for r in (existing_res.data or [])}
-
-    for yar_file in glob.glob(os.path.join(rules_dir, '**', '*.yar'), recursive=True):
-        # Determine category from parent directory name
-        parent_dir = os.path.basename(os.path.dirname(yar_file))
-        category = CATEGORY_MAP.get(parent_dir, 'custom')
-
-        with open(yar_file, 'r', encoding='utf-8') as f:
-            content = f.read()
-
-        # Extract individual rules from the file
-        rule_blocks = re.split(r'\n(?=rule\s+\w+)', content)
-        for block in rule_blocks:
-            block = block.strip()
-            if not block.startswith('rule '):
-                continue
-
-            # Extract rule name
-            match = re.match(r'rule\s+(\w+)', block)
-            if not match:
-                continue
-            rule_name = match.group(1)
-
-            if rule_name in existing_names:
-                skipped += 1
-                continue
-
-            # Extract severity from meta section
-            severity = 'medium'
-            sev_match = re.search(r'severity\s*=\s*"(\w+)"', block)
-            if sev_match:
-                severity = sev_match.group(1)
-
-            try:
-                supabase.table('yara_rules').insert({
-                    'id': str(uuid.uuid4()),
-                    'name': rule_name,
-                    'category': category,
-                    'severity': severity,
-                    'rule_content': block,
-                    'is_enabled': True,
-                    'is_builtin': True,
-                    'created_at': datetime.now(timezone.utc).isoformat(),
-                    'updated_at': datetime.now(timezone.utc).isoformat(),
-                }).execute()
-                seeded += 1
-                existing_names.add(rule_name)
-            except Exception as e:
-                errors.append(f'{rule_name}: {str(e)}')
-                logger.error("Failed to seed rule %s: %s", rule_name, e)
-
-    return jsonify({
-        'message': f'Seeded {seeded} rules, skipped {skipped} existing',
-        'seeded': seeded,
-        'skipped': skipped,
-        'errors': errors[:10],
-    }), 200
+    refused = _refusal(content)
+    if refused:
+        return refused
+    try:
+        return jsonify({'matches': yara_engine.try_rule(content, data)}), 200
+    except yara.TimeoutError:
+        return jsonify({'error': 'The rule took too long. Simplify its patterns and try again.'}), 400
