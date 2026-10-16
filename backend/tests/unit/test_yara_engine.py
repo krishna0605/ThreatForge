@@ -111,13 +111,25 @@ class TestMatchFile:
         assert engine.compile_rules_from_sources([{'name': 'Include', 'content': rule}]) == ['Include']
 
 
-class TestConvenienceMethods:
-    """Tests for convenience wrapper methods."""
+class TestWritingRules:
+    """What someone sees while they write a rule."""
 
-    def test_engine_instantiation(self, engine):
-        assert engine is not None
+    @pytest.mark.parametrize('content, line, message', [
+        (INVALID_YARA_RULE, 6, 'Undefined string "$b"'),
+        ('rule a {\n condition:\n}', 3, "Syntax error, unexpected '}'"),
+        ('// nothing yet', None, 'There is no rule in this text.'),
+    ])
+    def test_mistakes_name_their_line(self, engine, content, line, message):
+        answer = engine.validate_rule(content)
+        assert (answer['valid'], answer['errors']) == (False, [{'line': line, 'message': message}])
 
-    def test_validate_returns_dict(self, engine):
-        result = engine.validate_rule(VALID_YARA_RULE)
-        assert isinstance(result, dict)
-        assert 'valid' in result
+    def test_names_and_slow_patterns_are_reported(self, engine):
+        answer = engine.validate_rule('rule a {\n strings:\n $a = /.*x/\n condition: $a\n}\nrule b { condition: true }')
+        assert (answer['valid'], answer['names']) == (True, ['a', 'b'])
+        assert {warning['line'] for warning in answer['warnings']} == {3}
+
+    def test_trying_a_rule_shows_where_it_matches(self, engine):
+        found = engine.try_rule(VALID_YARA_RULE, b'a test_string here')
+        assert found == [{'rule_name': 'TestRule', 'places': [
+            {'offset': 2, 'identifier': '$a', 'data': b'test_string'.hex()}]}]
+        assert engine.try_rule(VALID_YARA_RULE, b'nothing') == []
