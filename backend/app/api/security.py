@@ -165,144 +165,82 @@ def get_preferences():
 @jwt_required()
 @validate_json(UpdatePreferencesSchema)
 def update_preferences():
-    """Update security preferences (upsert)."""
+    """Change some of the preferences and return all of them."""
     user_id = get_current_user_id()
-    data = request.validated_data
-
-    # Pydantic model dump with exclude_unset=True matches original logic
-    update_data = data.model_dump(exclude_unset=True)
-
-    if not update_data:
-        return jsonify({'message': 'No changes provided'}), 200
-
-    update_data['user_id'] = user_id
-    update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
-
-    try:
-        supabase.table('security_preferences').upsert(update_data).execute()
-
-        log_audit(user_id, 'preferences_updated', 'security_preferences', user_id,
-                  details=update_data)
-
-        return jsonify({'message': 'Preferences updated', **update_data}), 200
-
-    except Exception as e:
-        logger.error("Failed to update security preferences: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-# ═══════════════════════════════════════════════════════
-#  IP WHITELIST
-# ═══════════════════════════════════════════════════════
-
-
-@security_bp.route('/security/ip-whitelist', methods=['GET'])
-@jwt_required()
-def get_ip_whitelist():
-    """List IP whitelist entries for the authenticated user."""
-    user_id = get_current_user_id()
-
-    try:
-        response = supabase.table('ip_whitelist') \
-            .select('*') \
-            .eq('user_id', user_id) \
-            .order('created_at', desc=True) \
-            .execute()
-
-        return jsonify({'entries': response.data}), 200
-
-    except Exception as e:
-        logger.error("Failed to get IP whitelist: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-
-@security_bp.route('/security/ip-whitelist', methods=['POST'])
-@jwt_required()
-@validate_json(AddIPWhitelistSchema)
-def add_ip_whitelist():
-    """Add a CIDR range to the whitelist."""
-    user_id = get_current_user_id()
-    data = request.validated_data
-
-    cidr_range = data.cidr_range.strip()
-    label = data.label.strip() if data.label else None
-
-    # Basic CIDR validation
-    import ipaddress
-    try:
-        ipaddress.ip_network(cidr_range, strict=False)
-    except ValueError:
-        return jsonify({'error': 'Invalid CIDR range format (e.g. 192.168.1.0/24 or 10.0.0.1/32)'}), 400
-
-    try:
-        entry = {
-            'user_id': user_id,
-            'cidr_range': cidr_range,
-            'label': label or None,
-        }
-        response = supabase.table('ip_whitelist').insert(entry).execute()
-
-        log_audit(user_id, 'ip_whitelist_added', 'ip_whitelist', None,
-                  details={'cidr_range': cidr_range, 'label': label})
-
-        return jsonify({'message': 'IP range added', 'entry': response.data[0] if response.data else entry}), 201
-
-    except Exception as e:
-        logger.error("Failed to add IP whitelist: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-
-@security_bp.route('/security/ip-whitelist/<entry_id>', methods=['DELETE'])
-@jwt_required()
-def remove_ip_whitelist(entry_id):
-    """Remove a CIDR range from the whitelist."""
-    user_id = get_current_user_id()
-
-    try:
-        supabase.table('ip_whitelist') \
-            .delete() \
-            .eq('id', entry_id) \
-            .eq('user_id', user_id) \
-            .execute()
-
-        log_audit(user_id, 'ip_whitelist_removed', 'ip_whitelist', entry_id)
-
-        return jsonify({'message': 'IP range removed'}), 200
-
-    except Exception as e:
-        logger.error("Failed to remove IP whitelist: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-# ═══════════════════════════════════════════════════════
-#  AUDIT LOGS
-# ═══════════════════════════════════════════════════════
-
-
-@security_bp.route('/security/audit-logs', methods=['GET'])
-@jwt_required()
-def get_audit_logs():
-    """Get paginated audit logs for the authenticated user."""
-    user_id = get_current_user_id()
-    page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 20, type=int)
-    per_page = min(per_page, 100)  # Cap at 100
-
-    offset = (page - 1) * per_page
-
-    try:
-        response = supabase.table('audit_logs') \
-            .select('*', count='exact') \
-            .eq('user_id', user_id) \
-            .order('created_at', desc=True) \
-            .range(offset, offset + per_page - 1) \
-            .execute()
-
+    changes = request.validated_data.model_dump(exclude_none=True)
+    current = _preferences(user_id) or DEFAULTS
+    if changes.get('ip_whitelist_enabled') and not allowlist.covers(allowlist.networks(user_id), request.remote_addr):
         return jsonify({
-            'logs': response.data,
-            'total': response.count or 0,
-            'page': page,
-            'per_page': per_page,
-        }), 200
+            'error': 'Add the address you are using now first. Otherwise you could not sign in again.',
+        }), 400
 
-    except Exception as e:
-        logger.error("Failed to get audit logs: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
+    preferences = {**current, **changes}
+    if preferences != current:
+        supabase.table('security_preferences').upsert({
+            'user_id': user_id, **preferences, 'updated_at': datetime.now(timezone.utc).isoformat(),
+        }).execute()
+        activity.record(user_id, 'preferences_changed', details=changes)
+    return jsonify(preferences), 200
+
+
+@security_bp.route('/security/allowlist', methods=['GET'])
+@jwt_required()
+def get_allowlist():
+    """The allowed networks, and whether they include the address of this request."""
+    user_id = get_current_user_id()
+    entries = allowlist.networks(user_id)
+    return jsonify({
+        'enabled': allowlist.is_on(user_id),
+        'entries': entries,
+        'your_address': request.remote_addr,
+        'covers_you': allowlist.covers(entries, request.remote_addr),
+    }), 200
+
+
+@security_bp.route('/security/allowlist', methods=['POST'])
+@jwt_required()
+@validate_json(AddNetworkSchema)
+def add_network():
+    """Allow one address or a whole network."""
+    user_id = get_current_user_id()
+    wanted = request.validated_data
+    entries = allowlist.networks(user_id)
+    if any(entry['cidr_range'] == wanted.network for entry in entries):
+        return jsonify({'error': 'This network is already on the list.'}), 400
+    if len(entries) >= MOST_NETWORKS:
+        return jsonify({'error': f'The list can hold {MOST_NETWORKS} networks.'}), 400
+    entry = supabase.table('ip_whitelist').insert({
+        'user_id': user_id, 'cidr_range': wanted.network, 'label': wanted.label,
+    }).execute().data[0]
+    activity.record(user_id, 'network_allowed', 'allowlist', entry.get('id'), {'network': wanted.network})
+    return jsonify({'entry': {name: entry.get(name) for name in ('id', 'cidr_range', 'label', 'created_at')}}), 201
+
+
+@security_bp.route('/security/allowlist/<uuid:entry_id>', methods=['DELETE'])
+@jwt_required()
+def remove_network(entry_id):
+    """Take a network off the list, unless that would lock this person out."""
+    user_id = get_current_user_id()
+    entries = allowlist.networks(user_id)
+    gone = next((entry for entry in entries if entry['id'] == str(entry_id)), None)
+    if not gone:
+        return jsonify({'error': 'This network is not on the list any more.'}), 404
+    left = [entry for entry in entries if entry is not gone]
+    if allowlist.is_on(user_id) and not allowlist.covers(left, request.remote_addr):
+        return jsonify({'error': 'You are using this network now. Turn the allowlist off before removing it.'}), 400
+    supabase.table('ip_whitelist').delete().eq('id', str(entry_id)).eq('user_id', user_id).execute()
+    activity.record(user_id, 'network_removed', 'allowlist', str(entry_id), {'network': gone['cidr_range']})
+    return jsonify({'message': 'Network removed'}), 200
+
+
+@security_bp.route('/security/activity', methods=['GET'])
+@jwt_required()
+def get_activity():
+    """What happened in this account, newest first."""
+    before = request.args.get('before')
+    if before:
+        try:
+            datetime.fromisoformat(before)
+        except ValueError:
+            return jsonify({'error': 'Unknown place in the list.'}), 400
+    return jsonify(activity.recent(get_current_user_id(), before)), 200
