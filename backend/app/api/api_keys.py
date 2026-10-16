@@ -74,44 +74,32 @@ def create_api_key():
 @api_bp.route('/api-keys', methods=['GET'])
 @jwt_required()
 def list_api_keys():
-    """List user's API keys."""
-    user_id = get_current_user_id()
-    try:
-        res = supabase.table('api_keys').select('id, label, created_at, last_used_at, is_active')\
-            .eq('user_id', user_id).order('created_at', desc=True).execute()
-
-        return success_response({'api_keys': res.data})
-    except Exception as e:
-        logger.error("Failed to list API keys: %s", e)
-        return error_response('Internal server error', 500)
+    """List the person's API keys, without their secrets."""
+    return jsonify({'keys': api_keys.list_keys(get_current_user_id()), 'most': api_keys.MOST_KEYS}), 200
 
 
-@api_bp.route('/api-keys/<key_id>', methods=['DELETE'])
+@api_bp.route('/api-keys', methods=['POST'])
 @jwt_required()
-def revoke_api_key(key_id):
-    """Revoke (delete) an API key."""
+@validate_json(CreateApiKeySchema)
+def create_api_key():
+    """Create an API key. This answer is the only place its secret is ever shown."""
     user_id = get_current_user_id()
-    try:
-        # Verify ownership
-        count_res = supabase.table('api_keys').select('id', count='exact', head=True)\
-            .eq('id', key_id).eq('user_id', user_id).execute()
+    wanted = request.validated_data
+    if len(api_keys.list_keys(user_id)) >= api_keys.MOST_KEYS:
+        return jsonify({'error': f'You can have {api_keys.MOST_KEYS} keys. Delete one you no longer use.'}), 400
 
-        if not count_res.count:
-            return error_response('API key not found', 404)
+    key = api_keys.create_key(user_id, wanted.label, wanted.expires_in_days)
+    activity.record(user_id, 'api_key_created', 'api_key', key['id'], {'label': key['label']})
+    return jsonify({'key': key}), 201
 
-        supabase.table('api_keys').delete().eq('id', key_id).execute()
 
-        # Log action
-        supabase.table('activity_logs').insert({
-            'user_id': user_id,
-            'action': 'api_key_revoked',
-            'resource_type': 'api_key',
-            'resource_id': key_id,
-            'ip_address': request.remote_addr
-        }).execute()
-
-        return success_response(message='API key revoked')
-
-    except Exception as e:
-        logger.error("Failed to revoke API key: %s", e)
-        return error_response('Internal server error', 500)
+@api_bp.route('/api-keys/<uuid:key_id>', methods=['DELETE'])
+@jwt_required()
+def delete_api_key(key_id):
+    """Delete an API key. Programs that use it are refused from then on."""
+    user_id = get_current_user_id()
+    gone = api_keys.delete_key(user_id, str(key_id))
+    if not gone:
+        return jsonify({'error': 'This key does not exist any more.'}), 404
+    activity.record(user_id, 'api_key_deleted', 'api_key', str(key_id), {'label': gone.get('label')})
+    return jsonify({'message': 'Key deleted'}), 200
