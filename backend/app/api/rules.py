@@ -67,74 +67,21 @@ def _refusal(content: str):
 @api_bp.route('/rules', methods=['GET'])
 @jwt_required()
 def list_rules():
-    """List all YARA rules (user's own + builtin)."""
+    """The person's own rules, newest first, and then the built-in ones."""
     user_id = get_current_user_id()
-    category = request.args.get('category')
-    severity = request.args.get('severity')
-    mode = request.args.get('mode', 'detail')
-
-    # Supabase query: user_id = me OR is_builtin = true
-    # Syntax: .or_(f"user_id.eq.{user_id},is_builtin.eq.true")
-    query = supabase.table('yara_rules').select('*')\
-        .or_(f"user_id.eq.{user_id},is_builtin.eq.true")
-
-    if category:
-        query = query.eq('category', category)
-    if severity:
-        query = query.eq('severity', severity)
-
-    result = query.order('created_at', desc=True).execute()
-    rules = result.data
-
-    if mode == 'summary':
-        return jsonify({
-            'rules': [{
-                'id': r['id'],
-                'name': r['name'],
-                'category': r['category'],
-                'severity': r['severity'],
-                'rule_preview': (r.get('rule_content') or '')[:240],
-                'is_enabled': r['is_enabled'],
-                'is_builtin': r['is_builtin'],
-                'created_at': r['created_at'],
-                'updated_at': r['updated_at'],
-            } for r in rules],
-            'total': len(rules),
-        }), 200
-
-    return jsonify({
-        'rules': [{
-            'id': r['id'],
-            'name': r['name'],
-            'category': r['category'],
-            'severity': r['severity'],
-            'rule_content': r['rule_content'],
-            'is_enabled': r['is_enabled'],
-            'is_builtin': r['is_builtin'],
-            'created_at': r['created_at'],
-            'updated_at': r['updated_at'],
-        } for r in rules],
-        'total': len(rules),
-    }), 200
+    rows = supabase.table('yara_rules').select('*') \
+        .or_(f'user_id.eq.{user_id},is_builtin.eq.true').order('created_at', desc=True).execute().data or []
+    rows.sort(key=lambda row: bool(row.get('is_builtin')))
+    return jsonify({'rules': [_summary(row) for row in rows], 'total': len(rows)}), 200
 
 
-@api_bp.route('/rules/<rule_id>', methods=['GET'])
+@api_bp.route('/rules/<uuid:rule_id>', methods=['GET'])
 @jwt_required()
 def get_rule(rule_id):
-    """Get one YARA rule."""
-    user_id = get_current_user_id()
-    try:
-        rule_res = supabase.table('yara_rules').select('*').eq('id', rule_id).single().execute()
-    except Exception:
-        return jsonify({'error': 'Rule not found'}), 404
-    if not rule_res.data:
-        return jsonify({'error': 'Rule not found'}), 404
-
-    rule = rule_res.data
-    if not rule.get('is_builtin') and rule.get('user_id') != user_id:
-        return jsonify({'error': 'Rule not owned by you'}), 403
-
-    return jsonify({'rule': rule}), 200
+    rule = _load(rule_id)
+    if not rule:
+        return jsonify({'error': 'This rule does not exist.'}), 404
+    return jsonify({'rule': {**_summary(rule), 'rule_content': rule['rule_content']}}), 200
 
 
 @api_bp.route('/rules', methods=['POST'])
