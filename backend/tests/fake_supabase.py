@@ -140,10 +140,17 @@ class Query:
 
     def execute(self):
         rows = self.database.rows(self.name)
-        if self.action == 'insert':
+        if self.action == 'upsert':
+            old = next((row for row in rows if row['user_id'] == self.payload['user_id']), None)
+            if old:
+                old.update(copy.deepcopy(self.payload))
+                return SimpleNamespace(data=[old], count=None)
+        if self.action in ('insert', 'upsert'):
             added = self.payload if isinstance(self.payload, list) else [self.payload]
-            rows.extend(copy.deepcopy(added))
-            return SimpleNamespace(data=added, count=None)
+            made = {'id': str(uuid.uuid4()), 'created_at': datetime.now(timezone.utc).isoformat()}
+            added = [{**made, **copy.deepcopy(row)} for row in added]
+            rows.extend(added)
+            return SimpleNamespace(data=copy.deepcopy(added), count=None)
 
         matching = [row for row in rows if all(test(row) for test in self.filters)]
         if self.action == 'update':
