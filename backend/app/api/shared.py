@@ -4,13 +4,14 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify
 from flask_jwt_extended import jwt_required
 
 from ..services.report_research_evidence import assemble_research_evidence
 from ..services.scan_results import detail, load_files, load_findings, load_scan, now
 from ..supabase_client import supabase
 from ..utils.auth import get_current_user_id
+from ..utils.links import frontend_url
 
 logger = logging.getLogger('threatforge.shared')
 
