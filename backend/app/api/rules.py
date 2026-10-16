@@ -88,167 +88,49 @@ def get_rule(rule_id):
 @jwt_required()
 @validate_json(CreateRuleSchema)
 def create_rule():
-    """Create a new YARA rule."""
     user_id = get_current_user_id()
-    data = request.validated_data
+    wanted = request.validated_data
+    refused = _refusal(wanted.rule_content)
+    if refused:
+        return refused
+    own = supabase.table('yara_rules').select('id').eq('user_id', user_id).execute().data or []
+    if len(own) >= MOST_RULES:
+        return jsonify({'error': f'You can keep {MOST_RULES} rules. Delete one you no longer use.'}), 400
 
-    name = data.name.strip()
-    rule_content = data.rule_content.strip()
-    category = data.category
-    severity = data.severity
-
-    # Validate syntax
-    validation = yara_engine.validate_rule(rule_content)
-    if not validation['valid']:
-        return jsonify({'error': 'Invalid YARA syntax', 'details': validation['errors']}), 400
-
-    rule_id = str(uuid.uuid4())
-    new_rule = {
-        'id': rule_id,
-        'user_id': user_id,
-        'name': name,
-        'category': category,
-        'severity': severity,
-        'rule_content': rule_content,
-        'is_enabled': True,
-        'is_builtin': False,
-        'created_at': datetime.now(timezone.utc).isoformat(),
-        'updated_at': datetime.now(timezone.utc).isoformat()
-    }
-
-    try:
-        supabase.table('yara_rules').insert(new_rule).execute()
-
-        supabase.table('activity_logs').insert({
-            'user_id': user_id,
-            'action': 'rule_created',
-            'resource_type': 'yara_rule',
-            'metadata': {'rule_name': name},
-            'ip_address': request.remote_addr
-        }).execute()
-
-        return jsonify({
-            'message': 'Rule created successfully',
-            'rule': {
-                'id': rule_id,
-                'name': name,
-                'category': category,
-                'severity': severity,
-            },
-        }), 201
-    except Exception as e:
-        logger.error("Failed to create rule: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
+    rule = supabase.table('yara_rules').insert({
+        **wanted.model_dump(), 'user_id': user_id, 'is_enabled': True, 'is_builtin': False,
+    }).execute().data[0]
+    activity.record(user_id, 'rule_created', 'yara_rule', rule.get('id'), {'name': wanted.name})
+    return jsonify({'rule': {**_summary(rule), 'rule_content': rule['rule_content']}}), 201
 
 
-@api_bp.route('/rules/<rule_id>', methods=['PUT'])
+@api_bp.route('/rules/<uuid:rule_id>', methods=['PUT'])
 @jwt_required()
 @validate_json(UpdateRuleSchema)
 def update_rule(rule_id):
-    """Update a YARA rule."""
-    user_id = get_current_user_id()
-
-    # Check ownership
-    try:
-        rule_res = supabase.table('yara_rules').select('*').eq('id', rule_id).single().execute()
-    except Exception:
-        return jsonify({'error': 'Rule not found'}), 404
-    if not rule_res.data:
-        return jsonify({'error': 'Rule not found'}), 404
-
-    rule = rule_res.data
-    # Check if built-in
-    if rule.get('is_builtin'):
-        return jsonify({'error': 'Cannot edit builtin rules'}), 403
-    # Check if owned by user
-    if rule.get('user_id') != user_id:
-        return jsonify({'error': 'Rule not owned by you'}), 403
-
-    data = request.validated_data
-
-    updates = {'updated_at': datetime.now(timezone.utc).isoformat()}
-
-    if data.name:
-        updates['name'] = data.name.strip()
-    if data.category:
-        updates['category'] = data.category
-    if data.severity:
-        updates['severity'] = data.severity
-    if data.rule_content:
-        validation = yara_engine.validate_rule(data.rule_content)
-        if not validation['valid']:
-            return jsonify({'error': 'Invalid YARA syntax', 'details': validation['errors']}), 400
-        updates['rule_content'] = data.rule_content
-    if data.is_enabled is not None:
-        updates['is_enabled'] = data.is_enabled
-
-    try:
-        supabase.table('yara_rules').update(updates).eq('id', rule_id).execute()
-        return jsonify({'message': 'Rule updated successfully'}), 200
-    except Exception as e:
-        logger.error("Failed to update rule: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
+    rule, refused = _load_own(rule_id)
+    if refused:
+        return refused
+    changes = request.validated_data.model_dump(exclude_none=True)
+    if 'rule_content' in changes:
+        refused = _refusal(changes['rule_content'])
+        if refused:
+            return refused
+    changes['updated_at'] = datetime.now(timezone.utc).isoformat()
+    supabase.table('yara_rules').update(changes).eq('id', str(rule_id)).execute()
+    rule = {**rule, **changes}
+    return jsonify({'rule': {**_summary(rule), 'rule_content': rule['rule_content']}}), 200
 
 
-@api_bp.route('/rules/<rule_id>', methods=['DELETE'])
+@api_bp.route('/rules/<uuid:rule_id>', methods=['DELETE'])
 @jwt_required()
 def delete_rule(rule_id):
-    """Delete a YARA rule."""
-    user_id = get_current_user_id()
-
-    # Check ownership
-    try:
-        rule_res = supabase.table('yara_rules').select('*').eq('id', rule_id).single().execute()
-    except Exception:
-        return jsonify({'error': 'Rule not found'}), 404
-    if not rule_res.data:
-        return jsonify({'error': 'Rule not found'}), 404
-
-    rule = rule_res.data
-    if rule.get('is_builtin'):
-        return jsonify({'error': 'Cannot delete builtin rules'}), 403
-    if rule.get('user_id') != user_id:
-        return jsonify({'error': 'Rule not owned by you'}), 403
-
-    try:
-        supabase.table('yara_rules').delete().eq('id', rule_id).execute()
-        return jsonify({'message': 'Rule deleted successfully'}), 200
-    except Exception as e:
-        logger.error("Failed to delete rule: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-
-@api_bp.route('/rules/<rule_id>/test', methods=['POST'])
-@jwt_required()
-def test_rule(rule_id):
-    """Test a rule against uploaded file content."""
-    # Get rule content regardless of ownership (can test builtin rules)
-    try:
-        rule_res = supabase.table('yara_rules').select('name, rule_content').eq('id', rule_id).single().execute()
-    except Exception:
-        return jsonify({'error': 'Rule not found'}), 404
-    if not rule_res.data:
-        return jsonify({'error': 'Rule not found'}), 404
-    rule = rule_res.data
-
-    if 'file' not in request.files:
-        return jsonify({'error': 'No test file provided'}), 400
-
-    file = request.files['file']
-    import tempfile
-    import os
-    tmp = tempfile.NamedTemporaryFile(delete=False, suffix='_test')
-    file.save(tmp.name)
-    tmp.close()
-
-    try:
-        matches = yara_engine.test_rule(rule['rule_content'], tmp.name)
-        return jsonify({'matches': matches, 'rule_name': rule['name']}), 200
-    except Exception as e:
-        logger.error("Failed to test rule: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-    finally:
-        os.unlink(tmp.name)
+    rule, refused = _load_own(rule_id)
+    if refused:
+        return refused
+    supabase.table('yara_rules').delete().eq('id', str(rule_id)).execute()
+    activity.record(get_current_user_id(), 'rule_deleted', 'yara_rule', str(rule_id), {'name': rule['name']})
+    return jsonify({'message': 'Rule deleted'}), 200
 
 
 @api_bp.route('/rules/validate', methods=['POST'])
