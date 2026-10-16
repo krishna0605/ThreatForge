@@ -60,103 +60,54 @@ def _end_other_sessions(user_id: str) -> int:
 
 @security_bp.route('/auth/change-password', methods=['PUT'])
 @jwt_required()
-@limiter.limit("5/minute")
+@limiter.limit('5/minute')
 @validate_json(ChangePasswordSchema)
 def change_password():
-    """Change the authenticated user's password."""
+    """Change the password and sign out every other device."""
     user_id = get_current_user_id()
-    data = request.validated_data
+    wanted = request.validated_data
+    if wanted.current_password == wanted.new_password:
+        return jsonify({'error': 'The new password is the same as the current one.'}), 400
 
-    current_password = data.current_password
-    new_password = data.new_password
-    confirm_password = data.confirm_password
-
-    if new_password != confirm_password:
-        return jsonify({'error': 'Passwords do not match'}), 400
-    if current_password == new_password:
-        return jsonify({'error': 'New password must be different from current'}), 400
-
+    profile = supabase.table('profiles').select('email').eq('id', user_id).limit(1).execute().data
+    if not profile:
+        return jsonify({'error': 'Account not found.'}), 404
     try:
-        # Verify current password by attempting Supabase sign-in
-        profile = supabase.table('profiles').select('email').eq('id', user_id).limit(1).execute()
-        if not profile.data:
-            return jsonify({'error': 'User not found'}), 404
+        user_auth().sign_in_with_password({'email': profile[0]['email'], 'password': wanted.current_password})
+    except Exception:
+        # Not 401: that would sign the person out of the app.
+        return jsonify({'error': 'The current password is not correct.'}), 400
 
-        email = profile.data[0]['email']
-
-        try:
-            user_auth().sign_in_with_password({
-                "email": email,
-                "password": current_password
-            })
-        except Exception:
-            return jsonify({'error': 'Current password is incorrect'}), 401
-
-        # Update password in Supabase Auth
-        supabase.auth.admin.update_user_by_id(user_id, {"password": new_password})
-
-        # Also update local hash for legacy compatibility
-        supabase.table('profiles').update({
-            'password_hash': generate_password_hash(new_password)
-        }).eq('id', user_id).execute()
-
-        log_audit(user_id, 'password_changed', 'profile', user_id)
-
-        return jsonify({'message': 'Password changed successfully'}), 200
-
-    except Exception as e:
-        logger.error("Failed to change password: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-# ═══════════════════════════════════════════════════════
-#  MFA - DISABLE
-# ═══════════════════════════════════════════════════════
+    supabase.auth.admin.update_user_by_id(user_id, {'password': wanted.new_password})
+    ended = _end_other_sessions(user_id)
+    activity.record(user_id, 'password_changed', details={'signed_out': ended})
+    return jsonify({'message': 'Password changed', 'signed_out': ended}), 200
 
 
 @security_bp.route('/auth/mfa/disable', methods=['POST'])
 @jwt_required()
-@validate_json(DisableMFASchema)
+@limiter.limit('10/minute')
+@validate_json(SecondStepSchema)
 def mfa_disable():
-    """Disable 2FA for the authenticated user."""
+    """Turn the second step off. Takes a code from the app or a recovery code."""
     user_id = get_current_user_id()
-    data = request.validated_data
-    totp_code = data.totp_code
-
+    rows = supabase.table('profiles').select('mfa_enabled, mfa_secret, recovery_codes') \
+        .eq('id', user_id).limit(1).execute().data
+    if not rows or not rows[0].get('mfa_enabled'):
+        return jsonify({'error': 'The second step is already off.'}), 400
     try:
-        import pyotp
-        profile = supabase.table('profiles').select('mfa_secret, mfa_enabled').eq('id', user_id).limit(1).execute()
-        if not profile.data or not profile.data[0].get('mfa_enabled'):
-            return jsonify({'error': 'MFA is not enabled'}), 400
+        correct, _ = accepts(
+            request.validated_data.totp_code, rows[0]['mfa_secret'], rows[0].get('recovery_codes'))
+    except CryptoError:
+        logger.error('The second step of an account cannot be read')
+        return jsonify({'error': 'Codes cannot be checked right now. Please try again later.'}), 503
+    if not correct:
+        return jsonify({'error': 'This code is not correct.'}), 400
 
-        encrypted_secret = profile.data[0].get('mfa_secret')
-        if not encrypted_secret:
-            return jsonify({'error': 'MFA secret not found'}), 400
-
-        secret = decrypt_data(encrypted_secret)
-        if not secret:
-            logger.error(f"Failed to decrypt MFA secret for user {user_id}")
-            return jsonify({'error': 'Internal auth error'}), 500
-
-        totp = pyotp.TOTP(secret)
-        if not totp.verify(totp_code):
-            return jsonify({'error': 'Invalid TOTP code'}), 401
-
-        supabase.table('profiles').update({
-            'mfa_enabled': False,
-            'mfa_secret': None
-        }).eq('id', user_id).execute()
-
-        log_audit(user_id, 'mfa_disabled', 'profile', user_id)
-
-        return jsonify({'message': 'MFA disabled successfully'}), 200
-
-    except Exception as e:
-        logger.error("Failed to disable MFA: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-# ═══════════════════════════════════════════════════════
-#  ACTIVE SESSIONS
-# ═══════════════════════════════════════════════════════
+    supabase.table('profiles').update({'mfa_enabled': False, 'mfa_secret': None, 'recovery_codes': None}) \
+        .eq('id', user_id).execute()
+    activity.record(user_id, 'mfa_disabled')
+    return jsonify({'message': 'Second step turned off'}), 200
 
 
 @security_bp.route('/security/sessions', methods=['GET'])
