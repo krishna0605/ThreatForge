@@ -380,40 +380,26 @@ def mfa_enroll():
 
 @api_bp.route('/auth/mfa/verify', methods=['POST'])
 @jwt_required()
+@limiter.limit("10/minute")
 @validate_json(MFASchema)
 def mfa_verify():
-    """Verify TOTP code and enable MFA."""
-    user_id = 'unknown'
+    """Turn the second step on, once a code shows that the app is set up correctly."""
+    user = get_user_by_id(get_current_user_id())
+    if not user:
+        return error_response('User not found', 404)
+    if not user.mfa_secret:
+        return error_response('Start the setup again to get a new code to scan.', 400)
     try:
-        user_id = get_current_user_id()
-        user = get_user_by_id(user_id)
-        if not user:
-            return error_response('User not found', 404)
-
-        data = request.validated_data
-        totp_code = data.totp_code
-
-        if not user.mfa_secret:
-            return error_response('MFA not enrolled. Call /auth/mfa/enroll first', 400)
-
-        secret = decrypt_data(user.mfa_secret)
-        if not secret:
-            record_mfa_unavailable(user.id, 'secret_decryption_empty')
-            return error_response(MFA_UNAVAILABLE_MESSAGE, 503)
-
-        totp = pyotp.TOTP(secret)
-        if not totp.verify(totp_code):
-            return error_response('Invalid TOTP code', 401)
-
-        supabase.table('profiles').update({'mfa_enabled': True}).eq('id', str(user_id)).execute()
-
-        return success_response(message='MFA enabled successfully')
-    except (CryptoConfigurationError, CryptoDecryptionError):
-        record_mfa_unavailable(user_id, 'secret_decryption_failed')
+        correct, _ = second_step.accepts(request.validated_data.totp_code, user.mfa_secret)
+    except CryptoError as error:
+        record_mfa_unavailable(user.id, type(error).__name__)
         return error_response(MFA_UNAVAILABLE_MESSAGE, 503)
-    except Exception as e:
-        logger.error(f"MFA verify failed: {e}")
-        return error_response('MFA verification failed. Please try again.', 500)
+    if not correct:
+        return error_response('This code is not correct. Wait for the next one and try again.', 400)
+
+    supabase.table('profiles').update({'mfa_enabled': True}).eq('id', str(user.id)).execute()
+    activity.record(str(user.id), 'mfa_enabled')
+    return success_response(message='Second step turned on')
 
 
 @api_bp.route('/auth/mfa/verify-login', methods=['POST'])
