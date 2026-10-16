@@ -40,3 +40,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT ON TABL
 REVOKE SELECT ON public.profiles FROM authenticated;
 GRANT SELECT (id, email, display_name, avatar_url, mfa_enabled, role, created_at, updated_at)
     ON public.profiles TO authenticated;
+
+-- 4. Passwords are checked by Supabase Auth. The copies kept here were never read.
+UPDATE public.profiles SET password_hash = NULL WHERE password_hash IS NOT NULL;
