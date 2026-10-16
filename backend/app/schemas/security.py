@@ -15,11 +15,25 @@ class SecondStepSchema(BaseModel):
 
 class UpdatePreferencesSchema(BaseModel):
     session_timeout_enabled: Optional[bool] = None
-    session_timeout_minutes: Optional[int] = Field(None, ge=1, le=1440)
+    session_timeout_minutes: Optional[Literal[15, 30, 60, 240]] = None
     ip_whitelist_enabled: Optional[bool] = None
-    audit_logging_enabled: Optional[bool] = None
 
 
-class AddIPWhitelistSchema(BaseModel):
-    cidr_range: str = Field(..., min_length=7)  # Min length for x.x.x.x
-    label: Optional[str] = Field(None, max_length=100)
+class AddNetworkSchema(BaseModel):
+    network: str = Field(..., max_length=50)
+    label: Optional[str] = Field(None, max_length=60)
+
+    @field_validator('network')
+    @classmethod
+    def read_network(cls, value):
+        """Store 10.0.0.7/24 as 10.0.0.0/24, and one address as a network of its own."""
+        try:
+            network = ipaddress.ip_network(value.strip(), strict=False)
+        except ValueError:
+            raise ValueError('not an address or a network')
+        return str(network)
+
+    @field_validator('label')
+    @classmethod
+    def tidy_label(cls, value):
+        return ' '.join(value.split()) or None if value else None
