@@ -92,62 +92,43 @@ class YaraEngine:
             })
         return results
 
-    def validate_rule(self, rule_content: str) -> Dict[str, Any]:
-        """Validate YARA rule syntax."""
-        if not YARA_AVAILABLE:
-            return self._fallback_validate(rule_content)
-
+    def validate_rule(self, content: str) -> Dict[str, Any]:
+        """Whether a rule can be used, the rules it names, and what is wrong with it on which line."""
         try:
-            yara.compile(source=rule_content, includes=False)
-            return {'valid': True, 'errors': []}
-        except yara.SyntaxError as e:
-            return {'valid': False, 'errors': [str(e)]}
-        except Exception as e:
-            return {'valid': False, 'errors': [f'Unexpected error: {str(e)}']}
+            compiled = yara.compile(source=content, includes=False)
+        except yara.Error as error:
+            return {'valid': False, 'errors': [_with_line(str(error), content)], 'warnings': [], 'names': []}
+        names = [rule.identifier for rule in compiled]
+        if not names:
+            return {'valid': False, 'errors': [{'line': None, 'message': 'There is no rule in this text.'}],
+                    'warnings': [], 'names': []}
+        return {'valid': True, 'errors': [], 'warnings': [_with_line(text, content) for text in compiled.warnings],
+                'names': names}
 
-    def test_rule(self, rule_content: str, file_path: str) -> List[Dict[str, Any]]:
-        """Test a single rule against a file."""
-        temp_rules = [{'name': 'test_rule', 'content': rule_content}]
-        return self.match_file(file_path, temp_rules)
+    def try_rule(self, content: str, data: bytes) -> List[Dict[str, Any]]:
+        """The rules in `content` that find something in `data`, and where."""
+        compiled = yara.compile(source=content, includes=False)
+        return [{
+            'rule_name': match.rule,
+            'places': [
+                {'offset': instance.offset, 'identifier': string.identifier,
+                 'data': instance.matched_data[:MOST_SHOWN_BYTES].hex()}
+                for string, instance in islice(
+                    ((string, instance) for string in match.strings for instance in string.instances),
+                    MAX_PLACES_PER_RULE)
+            ],
+        } for match in compiled.match(data=data, timeout=TRY_TIMEOUT_SECONDS)]
 
-    @staticmethod
-    def _fallback_validate(rule_content: str) -> Dict[str, Any]:
-        """Basic regex validation when yara-python is not available."""
-        errors = []
-        if not re.search(r'rule\s+\w+', rule_content):
-            errors.append('Missing rule declaration (expected: rule RuleName { ... })')
-        if rule_content.count('{') != rule_content.count('}'):
-            errors.append('Mismatched braces')
-        if 'condition:' not in rule_content:
-            errors.append('Missing condition section')
-        return {'valid': len(errors) == 0, 'errors': errors, 'fallback': True}
 
-    @staticmethod
-    def _fallback_match(file_path: str, rules_list: List[Dict[str, str]]) -> List[Dict[str, Any]]:
-        """Basic string matching fallback when yara-python is unavailable."""
-        results = []
-        try:
-            with open(file_path, 'rb') as f:
-                content = f.read()
-            for rule in rules_list:
-                # Very basic extraction of double-quoted strings in strings section
-                # This is a fallback and not a full parser
-                string_matches = re.findall(
-                    r'strings:\s*(.*?)(?:condition:|$)',
-                    rule.get('content', ''), re.DOTALL
-                )
-                if string_matches:
-                    for match_block in string_matches:
-                        # Find $var = "string" patterns
-                        patterns = re.findall(r'\$\w+\s*=\s*"([^"]+)"', match_block)
-                        for pattern in patterns:
-                            if pattern.encode() in content:
-                                results.append({
-                                    'rule_name': rule.get('name', 'unknown'),
-                                    'namespace': 'fallback',
-                                    'tags': [],
-                                    'matched_strings': [{'identifier': pattern, 'data': pattern.encode().hex()}],
-                                })
-        except Exception:
-            pass
-        return results
+def _with_line(text: str, content: str) -> Dict[str, Any]:
+    """Split 'line 8: undefined string "$b"' into the line and the message."""
+    found = re.match(r'(?:.*?)\(?line (\d+)\)?: (?:error: |warning: )?(.*)', text, re.DOTALL)
+    if not found:
+        return {'line': None, 'message': text}
+    line, message = int(found[1]), found[2]
+    named = re.search(r'"([^"]+)"', message)
+    if named:
+        # YARA notices some mistakes one word too late, which can be on a later line.
+        above = content.splitlines()[:line]
+        line = next((number for number in range(len(above), 0, -1) if named[1] in above[number - 1]), line)
+    return {'line': line, 'message': message[:1].upper() + message[1:]}
