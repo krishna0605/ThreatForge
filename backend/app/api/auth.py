@@ -360,44 +360,22 @@ def forgot_password():
 
 @api_bp.route('/auth/mfa/enroll', methods=['POST'])
 @jwt_required()
+@limiter.limit("10/minute")
 def mfa_enroll():
-    """Enable 2FA for user. Returns TOTP secret and QR URI."""
+    """Make a secret for an authenticator app. It has no effect until a code confirms it."""
+    user = get_user_by_id(get_current_user_id())
+    if not user:
+        return error_response('User not found', 404)
+    if user.mfa_enabled:
+        # A new secret here would lock the person out of their account.
+        return error_response('The second step is already on. Turn it off first to set up another app.', 409)
     try:
-        user_id = get_current_user_id()
-        user = get_user_by_id(user_id)
-        if not user:
-            return error_response('User not found', 404)
-
-        secret = pyotp.random_base32()
-        totp = pyotp.TOTP(secret)
-        provisioning_uri = totp.provisioning_uri(name=user.email, issuer_name='ThreatForge')
-
-        # Encrypt secret before storing
-        encrypted_secret = encrypt_data(secret)
-
-        # Generate recovery codes (10 codes, 12 chars each)
-        import secrets
-        recovery_codes = [secrets.token_hex(6) for _ in range(10)]
-        encrypted_recovery_codes = [encrypt_data(code) for code in recovery_codes]
-
-        # Store secret temporarily
-        supabase.table('profiles').update({
-            'mfa_secret': encrypted_secret,
-            'recovery_codes': encrypted_recovery_codes
-        }).eq('id', str(user_id)).execute()
-
-        return success_response({
-            'secret': secret,
-            'qr_uri': provisioning_uri,
-            'recovery_codes': recovery_codes,
-        }, message='Scan the QR code with your authenticator app, '
-           'then verify with a code. Save your recovery codes safely.')
-    except CryptoConfigurationError as e:
-        logger.error(f"MFA enrollment failed (config issue): {e}")
-        return error_response('MFA enrollment failed: encryption not configured. Contact administrator.', 500)
-    except Exception as e:
-        logger.error(f"MFA enrollment failed: {e}")
-        return error_response('MFA enrollment failed. Please try again later.', 500)
+        created = second_step.create(user.email)
+    except CryptoError:
+        logger.exception("Could not encrypt a new second step")
+        return error_response('This cannot be set up right now. Please try again later.', 503)
+    supabase.table('profiles').update(created['stored']).eq('id', str(user.id)).execute()
+    return success_response(created['shown'])
 
 
 @api_bp.route('/auth/mfa/verify', methods=['POST'])
