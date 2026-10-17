@@ -8,7 +8,7 @@ from flask import current_app
 
 from ..models.finding import FindingModel, RuleMatchModel
 from ..supabase_client import supabase
-from .notifications import notify_scan_complete, notify_threat_detected
+from .notifications import notify_scan_finished
 from .scan_checks import CheckFailed, failed_checks
 from .scan_results import result_changes
 from .scanner import ScanOrchestrator
@@ -162,11 +162,6 @@ def _tell_the_user(job: dict, result: dict, threats: int):
         }).execute()
 
         findings = sorted(result['findings'], key=lambda finding: WORST_FIRST.index(finding['severity']))
-        level = threat_level(result)
-        notify_scan_complete(
-            job['user_id'], job['scan_id'], job['filename'], len(findings), level, result['duration_seconds'])
-        if level in ('critical', 'high'):
-            notify_threat_detected(
-                job['user_id'], job['scan_id'], job['filename'], level, threats, findings[:5])
+        notify_scan_finished(job['user_id'], job['scan_id'], job['filename'], threat_level(result), findings)
     except Exception:
         logger.warning("Could not send the notifications for scan %s", job['scan_id'], exc_info=True)
