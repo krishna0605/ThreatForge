@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -307,8 +308,13 @@ def _allowed_file(root: Path, path: Path) -> Path:
     return resolved
 
 
+def _parse(text: str) -> Any:
+    """Read JSON. NaN and Infinity, which Python writes but a database refuses, become None."""
+    return json.loads(text, parse_constant=lambda _: None)
+
+
 def _read_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return _parse(path.read_text(encoding="utf-8"))
 
 
 def _read_csv_rows(path: Path, limit: int) -> list[dict[str, str]]:
