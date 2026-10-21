@@ -230,20 +230,6 @@ function Choice({ label, value, options, onChange }: { label: string; value: str
   );
 }
 
-function Turn({ to, on, label, icon: Icon, change }: {
-  to: number;
-  on: boolean;
-  label: string;
-  icon: typeof ArrowLeft;
-  change: (changes: Record<string, string>) => void;
-}) {
-  return (
-    <button type="button" aria-label={label} disabled={!on} onClick={() => change({ page: to > 1 ? String(to) : '' })} className="tool disabled:cursor-default disabled:bg-transparent disabled:text-line">
-      <Icon size={18} strokeWidth={1.75} />
-    </button>
-  );
-}
-
 /** Spreadsheets run a cell that starts with one of these signs as a formula. */
 const cell = (value: unknown) => `"${String(value ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
 
