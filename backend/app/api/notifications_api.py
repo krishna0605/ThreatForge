@@ -1,22 +1,38 @@
-"""Notifications API — Preferences, history, push subscription, test"""
-from flask import Blueprint, request, jsonify
-from flask_jwt_extended import jwt_required
-from datetime import datetime, timezone
+"""Notifications: what happened, and how someone wants to hear about it."""
 import logging
+from datetime import datetime, timezone
 
+from flask import Blueprint, jsonify, request
+from flask_jwt_extended import jwt_required
+
+from ..extensions import limiter
+from ..schemas.notifications import PushSubscriptionSchema, UpdateNotificationPrefsSchema
+from ..services.notifications import DEFAULTS, email_ready, preferences, push_key, send_test_notification
 from ..supabase_client import supabase
-from ..services.notifications import send_test_notification, send_weekly_digest
 from ..utils.auth import get_current_user_id
 from ..utils.validation import validate_json
-from ..schemas.notifications import (
-    UpdateNotificationPrefsSchema, PushSubscriptionSchema, TestNotificationSchema
-)
 
 logger = logging.getLogger('threatforge.notifications_api')
 
 notifications_bp = Blueprint('notifications', __name__)
 
-# ── Preferences ──────────────────────────────────
+
+def _change(user_id: str, **changes):
+    supabase.table('notification_preferences').upsert({
+        **preferences(user_id), **changes,
+        'user_id': user_id, 'updated_at': datetime.now(timezone.utc).isoformat(),
+    }).execute()
+
+
+def _shown(user_id: str) -> dict:
+    """The choices, and which channels this server can use at all."""
+    chosen = preferences(user_id)
+    return {
+        **{name: chosen[name] for name in DEFAULTS},
+        'email_ready': email_ready(),
+        'push_key': push_key(),
+        'push_on': bool(chosen['push_subscription']),
+    }
 
 
 @notifications_bp.route('/notifications/preferences', methods=['GET'])
