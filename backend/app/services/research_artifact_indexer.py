@@ -378,7 +378,8 @@ def _float(value: Any) -> float | None:
     try:
         if value in (None, ""):
             return None
-        return float(value)
+        number = float(value)
+        return number if math.isfinite(number) else None
     except (TypeError, ValueError):
         return None
 
@@ -389,7 +390,7 @@ def _json_or_list(value: Any) -> list[Any]:
     if isinstance(value, list):
         return value
     try:
-        parsed = json.loads(value)
+        parsed = _parse(value)
         return parsed if isinstance(parsed, list) else [parsed]
     except (TypeError, ValueError, json.JSONDecodeError):
         return [value]
