@@ -264,7 +264,8 @@ def results(filters: dict[str, str | None], user_id: str | None = None) -> dict[
                 "latency_ms_per_sample": metric.get("latency_ms_per_sample"),
             }
         )
-    return {"filters": {k: v for k, v in filters.items() if v}, "metrics": metrics, "limitations": limitations}
+    return {"filters": {k: v for k, v in filters.items() if v}, "metrics": metrics,
+            "limitations": list(dict.fromkeys(limitations))}
 
 
 def explainability(
