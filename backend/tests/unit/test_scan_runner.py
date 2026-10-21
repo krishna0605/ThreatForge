@@ -26,8 +26,7 @@ def setup(request, app, tmp_path, monkeypatch):
     monkeypatch.setattr(scan_results, '_columns', {'ready': False, 'checked_at': None})
     for module in (scan_results, scan_runner):
         monkeypatch.setattr(module, 'supabase', database)
-    monkeypatch.setattr(scan_runner, 'notify_scan_complete', lambda *args: told.append(('done', *args[2:5])))
-    monkeypatch.setattr(scan_runner, 'notify_threat_detected', lambda *args: told.append(('threat', args[3])))
+    monkeypatch.setattr(scan_runner, 'notify_scan_finished', lambda *args: told.append((*args[2:4], len(args[4]))))
 
     def run(contents=b'plain text', **extra):
         path = tmp_path / 'upload'
@@ -48,14 +47,14 @@ def test_a_clean_file(setup):
     scan = setup()
     assert (scan['status'], scan['verdict'], scan['score'], scan['threats_found']) == ('completed', 'clean', 0, 0)
     assert len(scan['checks']) == 8 and scan['findings'] == []
-    assert setup.told == [('done', 'note.txt', 0, 'clean')]
+    assert setup.told == [('note.txt', 'clean', 0)]
     assert not setup.upload.exists()
 
 
 def test_a_matching_rule(setup):
     scan = setup(b'a marker in the text')
     assert (scan['verdict'], scan['threats_found']) == ('suspicious', 1)
-    assert setup.told == [('done', 'note.txt', 1, 'high'), ('threat', 'high')]
+    assert setup.told == [('note.txt', 'high', 1)]
     [match] = setup.database.rows('rule_matches')
     assert (match['rule_name'], match['rule_id']) == ('Marker', RULE['id'])
 
@@ -77,7 +76,7 @@ def test_a_failed_check_can_be_tried_again(setup, monkeypatch):
     monkeypatch.setitem(RULE, 'severity', 'low')
     first = setup(picture, filename='photo.png')
     assert (first['verdict'], first['complete'], first['can_retry']) == ('incomplete', False, True)
-    assert setup.told[-1] == ('done', 'photo.png', 1, 'incomplete')
+    assert setup.told[-1] == ('photo.png', 'incomplete', 1)
 
     monkeypatch.setattr(scanner, 'MLClient', Awake)
     second = setup(picture, filename='photo.png', retry=True)
@@ -110,7 +109,7 @@ def test_a_crash_marks_the_scan_as_failed(setup, monkeypatch):
 def test_a_notification_problem_does_not_undo_the_scan(setup, monkeypatch):
     def broken(*args):
         raise ConnectionError('mail service down')
-    monkeypatch.setattr(scan_runner, 'notify_scan_complete', broken)
+    monkeypatch.setattr(scan_runner, 'notify_scan_finished', broken)
     assert setup()['verdict'] == 'clean'
 
 
