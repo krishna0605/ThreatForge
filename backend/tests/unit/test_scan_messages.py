@@ -46,24 +46,68 @@ def messages(app, monkeypatch):
     sent = []
     for module in (notifications, scan_results):
         monkeypatch.setattr(module, 'supabase', database)
+    monkeypatch.setenv('RESEND_API_KEY', 'test-key')
     monkeypatch.setattr(scan_results, '_columns', {'ready': True, 'checked_at': None})
-    monkeypatch.setattr(notifications, '_send_email', lambda to, subject, html: sent.append((to, subject, html)))
-    return database, sent
+    monkeypatch.setattr(notifications, '_send_email', lambda to, subject, html: sent.append((to, subject, html)) or True)
+    with app.app_context():
+        yield database, sent
 
 
-def test_incomplete_scan_notification(messages):
+def finish(level, count, name='1.exe'):
+    findings = [{'severity': 'high', 'title': f'Finding {n}'} for n in range(count)]
+    notifications.notify_scan_finished('user-1', 'scan-1', name, level, findings)
+
+
+def test_messages_say_what_was_found_in_plain_words(messages):
     database, sent = messages
-    notifications.notify_scan_complete('user-1', 'scan-2', '2.exe', 0, 'incomplete', 2)
-    assert 'could not run' in database.rows('notifications')[0]['message']
-    assert 'INCOMPLETE' in sent[0][1]
+    for level, count in (('clean', 0), ('clean', 2), ('medium', 1), ('high', 3), ('incomplete', 0)):
+        finish(level, count)
+    stored = database.rows('notifications')
+    assert [row['message'] for row in stored] == [
+        'Clean. No check found anything unusual.',
+        'Clean. 2 findings noted, none of them serious.',
+        'Medium risk. 1 finding to look at.',
+        'Do not open this file. 3 findings to look at.',
+        'Some checks could not run, so the result is incomplete. Open the scan to see which ones.',
+    ]
+    assert [row['title'] for row in stored][2:4] == ['Scan complete: 1.exe', 'High risk: 1.exe']
+    assert all('Clean' not in mail[2] for mail in sent[2:])
+
+
+def test_a_dangerous_file_is_reported_once_on_each_channel(messages, monkeypatch):
+    database, sent = messages
+    pushed = []
+    monkeypatch.setattr(notifications, '_send_push', lambda _, title, *rest: pushed.append(title) or True)
+    finish('critical', 7)
+    assert len(database.rows('notifications')) == len(sent) == len(pushed) == 1
+    assert 'Finding 4' in sent[0][2] and 'Finding 5' not in sent[0][2]
+
+
+def test_choices_are_respected(messages, monkeypatch):
+    database, sent = messages
+    database.rows('notification_preferences')[0].update(email_scan_completions=False, email_threat_alerts=True)
+    finish('clean', 0)
+    assert sent == []
+    finish('high', 1)
+    assert len(sent) == 1
+    database.rows('notification_preferences')[0]['email_threat_alerts'] = False
+    finish('high', 1)
+    assert len(sent) == 1 and len(database.rows('notifications')) == 3
+
+
+def test_a_browser_that_left_is_forgotten(messages, monkeypatch):
+    database, _ = messages
+    database.rows('notification_preferences')[0]['push_subscription'] = {'endpoint': 'x'}
+    monkeypatch.setattr(notifications, '_send_push', lambda *_: None)
+    finish('high', 1)
+    assert database.rows('notification_preferences')[0]['push_subscription'] is None
 
 
 def test_weekly_digest_counts_the_stored_results(messages):
-    database, sent = messages
-    notifications.send_weekly_digest('user-1')
-    assert database.rows('notifications')[0]['metadata'] == {'total_scans': 3, 'total_threats': 1}
-    html = sent[0][2]
-    assert all(word in html for word in ('CRITICAL', 'INCOMPLETE', 'NOT RATED'))
+    _, sent = messages
+    assert notifications.send_weekly_digest('user-1')
+    assert '3 files were scanned in the last seven days, and 1 of them needs attention.' in sent[0][2]
+    assert all(word in sent[0][2] for word in ('Critical risk', 'Incomplete', 'Not rated'))
 
 
 def test_no_digest_without_the_data(messages, monkeypatch):
