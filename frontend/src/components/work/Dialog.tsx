@@ -40,19 +40,9 @@ export function DeleteDialog({ count, name, busy, onDelete, onClose }: {
 }) {
   const what = count === 1 ? 'this scan' : `${count} scans`;
   return (
-    <Dialog title={`Delete ${what}?`} onClose={onClose}>
-      <p className="mt-2 [overflow-wrap:anywhere]">
-        {name && <>The result of <span className="font-medium text-ink">{name}</span> will be gone. </>}
-        This also removes the notes and shared links, and it cannot be undone.
-      </p>
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <button type="button" onClick={onClose} className="btn btn-quiet btn-small">
-          Keep
-        </button>
-        <button type="button" onClick={onDelete} aria-disabled={busy} className="btn btn-small bg-danger text-canvas">
-          Delete {what}
-        </button>
-      </div>
-    </Dialog>
+    <ConfirmDialog title={`Delete ${what}?`} action={`Delete ${what}`} busy={busy} onConfirm={onDelete} onClose={onClose}>
+      {name && <>The result of <span className="font-medium text-ink">{name}</span> will be gone. </>}
+      This also removes the notes and shared links, and it cannot be undone.
+    </ConfirmDialog>
   );
 }
