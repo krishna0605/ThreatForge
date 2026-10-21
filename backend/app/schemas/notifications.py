@@ -1,11 +1,16 @@
-from pydantic import BaseModel, Field
-from typing import Optional, Any, Dict
+from typing import Optional
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, Field, field_validator
+
+# The services browsers receive their messages through. The server sends requests to these
+# addresses, so any other one could be used to reach things inside its own network.
+PUSH_SERVICES = ('fcm.googleapis.com', 'push.services.mozilla.com', 'notify.windows.com', 'push.apple.com')
 
 
 class UpdateNotificationPrefsSchema(BaseModel):
     email_threat_alerts: Optional[bool] = None
     email_scan_completions: Optional[bool] = None
-    email_weekly_digest: Optional[bool] = None
     push_critical_alerts: Optional[bool] = None
     push_scan_updates: Optional[bool] = None
 
