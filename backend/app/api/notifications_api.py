@@ -38,28 +38,7 @@ def _shown(user_id: str) -> dict:
 @notifications_bp.route('/notifications/preferences', methods=['GET'])
 @jwt_required()
 def get_notification_prefs():
-    """Get user's notification preferences."""
-    user_id = get_current_user_id()
-    try:
-        res = supabase.table('notification_preferences') \
-            .select('*').eq('user_id', user_id).limit(1).execute()
-        if res.data:
-            prefs = res.data[0]
-            # Don't expose push subscription details to frontend
-            prefs.pop('push_subscription', None)
-            return jsonify(prefs), 200
-        # Return defaults
-        return jsonify({
-            'user_id': user_id,
-            'email_threat_alerts': True,
-            'email_scan_completions': True,
-            'email_weekly_digest': False,
-            'push_critical_alerts': True,
-            'push_scan_updates': False,
-        }), 200
-    except Exception as e:
-        logger.error("Failed to get preferences: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
+    return jsonify(_shown(get_current_user_id())), 200
 
 
 @notifications_bp.route('/notifications/preferences', methods=['PUT'])
