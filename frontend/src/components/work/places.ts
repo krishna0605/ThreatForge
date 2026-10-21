@@ -8,8 +8,8 @@ export const MAIN_PAGES = [
   { href: '/rules', title: 'Rules', note: 'Page', icon: Braces },
 ];
 export const MORE_PAGES = [
-  { href: '/threats/feed', title: 'Threat feed', note: 'Page', icon: Radio, about: 'Recent entries from the feed' },
-  { href: '/threats/map', title: 'Threat map', note: 'Page', icon: Globe, about: 'Where entries come from' },
+  { href: '/threats/feed', title: 'Threat feed', note: 'Page', icon: Radio, about: 'Serious findings and known attacks' },
+  { href: '/threats/map', title: 'Threat map', note: 'Page', icon: Globe, about: 'Countries found in your files' },
   { href: '/research', title: 'Research', note: 'Page', icon: FlaskConical, about: 'Datasets, experiments and results' },
 ];
 export const ALL_PAGES = [
