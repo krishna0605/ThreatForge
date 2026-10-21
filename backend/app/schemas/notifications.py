@@ -15,10 +15,24 @@ class UpdateNotificationPrefsSchema(BaseModel):
     push_scan_updates: Optional[bool] = None
 
 
+class PushKeys(BaseModel):
+    p256dh: str = Field(..., max_length=200)
+    auth: str = Field(..., max_length=100)
+
+
+class PushSubscription(BaseModel):
+    endpoint: str = Field(..., max_length=1000)
+    keys: PushKeys
+
+    @field_validator('endpoint')
+    @classmethod
+    def known_service(cls, address):
+        parts = urlsplit(address)
+        host = parts.hostname or ''
+        if parts.scheme != 'https' or not any(host == name or host.endswith(f'.{name}') for name in PUSH_SERVICES):
+            raise ValueError('not a known push service')
+        return address
+
+
 class PushSubscriptionSchema(BaseModel):
-    # Subscription object structure depends on browser but usually contains endpoint and keys
-    subscription: Dict[str, Any] = Field(..., description="Push subscription object")
-
-
-class TestNotificationSchema(BaseModel):
-    channel: Optional[str] = Field('all', pattern='^(all|email|push)$')
+    subscription: PushSubscription
