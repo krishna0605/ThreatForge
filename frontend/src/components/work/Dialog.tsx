@@ -31,6 +31,32 @@ export default function Dialog({ title, onClose, children }: { title: string; on
   );
 }
 
+interface ConfirmProps {
+  title: string;
+  action: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+/** Asks before something is lost. */
+export function ConfirmDialog({ title, action, busy, onConfirm, onClose, children }: ConfirmProps) {
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <div className="mt-2 [overflow-wrap:anywhere]">{children}</div>
+      <div className="mt-6 flex flex-wrap justify-end gap-3">
+        <button type="button" onClick={onClose} className="btn btn-quiet btn-small">
+          Keep
+        </button>
+        <button type="button" onClick={onConfirm} aria-disabled={busy} className="btn btn-small bg-danger text-canvas">
+          {action}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
 export function DeleteDialog({ count, name, busy, onDelete, onClose }: {
   count: number;
   name?: string;
