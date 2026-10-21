@@ -201,18 +201,7 @@ export default function Library({ reports = false }: { reports?: boolean }) {
         </div>
 
         {pages && pages.total > 0 && (
-          <nav aria-label="Pages" className="flex items-center justify-between gap-4 border-t border-line px-5 py-3">
-            <p className="tabular-nums">
-              {pages.pages > 1 && `${(page - 1) * PER_PAGE + 1} to ${(page - 1) * PER_PAGE + scans.length} of `}
-              {plural(pages.total, reports ? 'report' : 'scan')}
-            </p>
-            {pages.pages > 1 && (
-              <div className="flex gap-1">
-                <Turn to={page - 1} on={pages.has_prev} label="Previous page" icon={ArrowLeft} change={change} />
-                <Turn to={page + 1} on={pages.has_next} label="Next page" icon={ArrowRight} change={change} />
-              </div>
-            )}
-          </nav>
+          <Pager page={page} perPage={PER_PAGE} total={pages.total} what={reports ? 'report' : 'scan'} onTurn={(to) => change({ page: to > 1 ? String(to) : '' })} />
         )}
       </section>
 
