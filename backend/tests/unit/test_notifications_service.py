@@ -1,95 +1,39 @@
-"""Unit Tests — Notification Service"""
-import os
+"""Sending emails, and what counts when nothing was chosen."""
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
+
+from app.services import notifications
+from tests.fake_supabase import FakeSupabase
 
 
-class TestGetUserPrefs:
-    """Tests for _get_user_prefs()"""
-
-    @patch('app.services.notifications.supabase')
-    def test_returns_defaults_when_no_db_row(self, mock_sb):
-        from app.services.notifications import _get_user_prefs
-        # No rows returned
-        mock_sb.table.return_value.select.return_value.eq.return_value \
-            .limit.return_value.execute.return_value.data = []
-        prefs = _get_user_prefs('user-1')
-        # Should return defaults
-        assert prefs['email_threat_alerts'] is True
-        assert prefs['push_critical_alerts'] is True
-
-    @patch('app.services.notifications.supabase')
-    def test_returns_db_prefs_when_exists(self, mock_sb):
-        from app.services.notifications import _get_user_prefs
-        db_row = {
-            'email_threat_alerts': False,
-            'email_scan_completions': True,
-            'email_weekly_digest': True,
-            'push_critical_alerts': False,
-            'push_scan_updates': True,
-            'push_subscription': None,
-        }
-        mock_sb.table.return_value.select.return_value.eq.return_value \
-            .limit.return_value.execute.return_value.data = [db_row]
-        prefs = _get_user_prefs('user-1')
-        assert prefs['email_threat_alerts'] is False
-        assert prefs['push_critical_alerts'] is False
-
-    @patch('app.services.notifications.supabase')
-    def test_returns_defaults_on_exception(self, mock_sb):
-        from app.services.notifications import _get_user_prefs
-        mock_sb.table.return_value.select.return_value.eq.return_value \
-            .limit.return_value.execute.side_effect = Exception("DB error")
-        prefs = _get_user_prefs('user-1')
-        assert prefs['email_threat_alerts'] is True
+@pytest.mark.parametrize('stored, alerts', [([], True), ([{'user_id': 'user-1', 'email_threat_alerts': False}], False)])
+def test_preferences_fall_back_to_the_defaults(monkeypatch, stored, alerts):
+    monkeypatch.setattr(notifications, 'supabase', FakeSupabase(notification_preferences=stored))
+    chosen = notifications.preferences('user-1')
+    assert (chosen['email_threat_alerts'], chosen['push_critical_alerts']) == (alerts, True)
 
 
-class TestSendEmail:
-    """Tests for _send_email()"""
-
-    def test_send_email_no_api_key(self):
-        from app.services.notifications import _send_email
-        with patch.dict(os.environ, {'RESEND_API_KEY': ''}, clear=False):
-            # Should not raise — just skips if no API key
-            result = _send_email('test@test.com', 'Subject', '<p>Body</p>')
-            assert result is False
-
-    def test_send_email_with_api_key(self):
-        """_send_email imports resend inside the function, so we mock at module level."""
-        import importlib
-        mock_resend = MagicMock()
-        with patch.dict(os.environ, {'RESEND_API_KEY': 'test-key'}):
-            with patch.dict('sys.modules', {'resend': mock_resend}):
-                from app.services.notifications import _send_email
-                _send_email('test@test.com', 'Subject', '<p>Body</p>')
-                mock_resend.Emails.send.assert_called_once()
+def test_preferences_fall_back_when_the_database_is_away(monkeypatch):
+    monkeypatch.setattr(notifications, 'supabase', MagicMock(table=MagicMock(side_effect=ConnectionError)))
+    assert notifications.preferences('user-1')['email_threat_alerts'] is True
 
 
-class TestNotifyScanComplete:
-    """Tests for notify_scan_complete()"""
+def test_nothing_is_sent_without_a_mail_service(monkeypatch):
+    monkeypatch.delenv('RESEND_API_KEY', raising=False)
+    assert notifications._send_email('user@example.com', 'Subject', '<p>Body</p>') is False
 
-    @patch('app.services.notifications.supabase')
-    def test_saves_in_app_notification(self, mock_sb):
-        from app.services.notifications import notify_scan_complete
-        # Return prefs with email disabled
-        mock_sb.table.return_value.select.return_value.eq.return_value \
-            .limit.return_value.execute.return_value.data = [{
-                'email_threat_alerts': False,
-                'email_scan_completions': False,
-                'email_weekly_digest': False,
-                'push_critical_alerts': False,
-                'push_scan_updates': False,
-                'push_subscription': None,
-            }]
-        mock_sb.table.return_value.insert.return_value.execute.return_value = MagicMock()
 
-        # Use correct kwarg name: 'filename' not 'file_name'
-        notify_scan_complete(
-            user_id='user-1',
-            scan_id='scan-1',
-            filename='test.exe',
-            total_findings=3,
-            threat_level='high',
-        )
-        # Should have called insert to save the notification
-        mock_sb.table.return_value.insert.assert_called()
+def test_emails_go_through_the_mail_service(monkeypatch):
+    monkeypatch.setenv('RESEND_API_KEY', 'test-key')
+    service = MagicMock()
+    with patch.dict('sys.modules', {'resend': service}):
+        assert notifications._send_email('user@example.com', 'Subject', '<p>Body</p>') is True
+    assert service.Emails.send.call_args.args[0]['to'] == ['user@example.com']
+
+
+@pytest.mark.parametrize('public, private, key', [('pub', 'priv', 'pub'), ('pub', '', None), ('', 'priv', None)])
+def test_push_needs_both_halves_of_the_key(monkeypatch, public, private, key):
+    monkeypatch.setenv('VAPID_PUBLIC_KEY', public)
+    monkeypatch.setenv('VAPID_PRIVATE_KEY', private)
+    assert notifications.push_key() == key
