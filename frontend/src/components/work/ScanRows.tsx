@@ -100,9 +100,9 @@ export default function ScanRows({ scans, base = '/scans', chosen, onChoose }: P
   );
 }
 
-export function RowsLoading({ rows = 5 }: { rows?: number }) {
+export function RowsLoading({ rows = 5, what = 'scans' }: { rows?: number; what?: string }) {
   return (
-    <div role="status" aria-label="Loading scans" className="divide-y divide-line">
+    <div role="status" aria-label={`Loading ${what}`} className="divide-y divide-line">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex h-16 items-center gap-3 px-5">
           <span className="waiting size-10 rounded-[10px]" />
