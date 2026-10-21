@@ -181,20 +181,7 @@ def push_unsubscribe():
 
 @notifications_bp.route('/notifications/test', methods=['POST'])
 @jwt_required()
-@validate_json(TestNotificationSchema)
+@limiter.limit('5/minute')
 def test_notification():
-    """Send a test notification to verify setup."""
-    user_id = get_current_user_id()
-    data = request.validated_data
-    channel = data.channel
-    results = send_test_notification(user_id, channel)
-    return jsonify({'message': 'Test sent', 'results': results}), 200
-
-
-@notifications_bp.route('/notifications/weekly-digest', methods=['POST'])
-@jwt_required()
-def trigger_weekly_digest():
-    """Manually trigger weekly digest (for testing)."""
-    user_id = get_current_user_id()
-    send_weekly_digest(user_id)
-    return jsonify({'message': 'Weekly digest sent'}), 200
+    """Send one test message on every channel that is on."""
+    return jsonify({'sent': send_test_notification(get_current_user_id())}), 200
