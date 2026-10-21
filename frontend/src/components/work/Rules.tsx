@@ -1,0 +1,144 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { Braces, ChevronRight, Plus, Search } from 'lucide-react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { SeverityTag } from '@/components/result/Findings';
+import { plural } from '@/lib/format';
+import { categoryName, changeRule, useRules, type RuleRow } from '@/lib/rules';
+import { reasonOf, say } from './Notice';
+import { RowsLoading } from './ScanRows';
+import { Blank, LoadFailed, PageTitle } from './States';
+
+const GROUPS = [
+  ['all', 'All rules'],
+  ['own', 'Your rules'],
+  ['built-in', 'Built in'],
+  ['off', 'Turned off'],
+];
+
+function belongs(rule: RuleRow, group: string) {
+  if (group === 'own') return !rule.is_builtin;
+  if (group === 'built-in') return rule.is_builtin;
+  return group === 'all' || !rule.is_enabled;
+}
+
+export default function Rules() {
+  const { data: rules, isError, refetch } = useRules();
+  const [text, setText] = useState('');
+  const [group, setGroup] = useState('all');
+
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = rules?.filter((rule) => {
+    const about = `${rule.name} ${rule.description ?? ''} ${categoryName(rule.category)}`.toLowerCase();
+    return belongs(rule, group) && words.every((word) => about.includes(word));
+  });
+  const clear = () => {
+    setText('');
+    setGroup('all');
+  };
+
+  return (
+    <>
+      <PageTitle title="Rules" note="YARA patterns that every scan looks for in your files">
+        <Link href="/rules/new" className="btn btn-main btn-small">
+          <Plus size={18} strokeWidth={1.75} />
+          New rule
+        </Link>
+      </PageTitle>
+
+      <section className="panel" aria-label="Rules">
+        <div className="flex flex-wrap gap-2 p-4 md:p-5">
+          <label className="relative min-w-0 flex-1 basis-60">
+            <Search size={16} strokeWidth={1.75} className="absolute top-1/2 left-3 -translate-y-1/2 text-mute" />
+            <input
+              type="search"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder="Name or description"
+              aria-label="Search rules"
+              className="control w-full pl-9"
+            />
+          </label>
+          <select aria-label="Show" value={group} onChange={(event) => setGroup(event.target.value)} className="control">
+            {GROUPS.map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="border-t border-line">
+          {isError && !rules ? (
+            <LoadFailed what="Your rules" retry={refetch} />
+          ) : !shown ? (
+            <RowsLoading rows={5} what="rules" />
+          ) : shown.length ? (
+            <ul className="divide-y divide-line">
+              {shown.map((rule) => (
+                <Row key={rule.id} rule={rule} />
+              ))}
+            </ul>
+          ) : words.length || group !== 'own' ? (
+            <Blank icon={Search} title="Nothing matches" text="Try another word, or show all rules.">
+              <button type="button" onClick={clear} className="btn btn-quiet btn-small">
+                Show all rules
+              </button>
+            </Blank>
+          ) : (
+            <Blank icon={Braces} title="No rules of your own yet" text="Write one from scratch, or open a built-in rule and copy it.">
+              <Link href="/rules/new" className="btn btn-main btn-small">
+                New rule
+              </Link>
+            </Blank>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Row({ rule }: { rule: RuleRow }) {
+  return (
+    <li className="relative flex items-center gap-4 px-5 py-4 hover:bg-soft">
+      <div className="min-w-0 flex-1">
+        <Link href={`/rules/${rule.id}`} className="font-medium text-ink [overflow-wrap:anywhere] after:absolute after:inset-0">
+          {rule.name}
+        </Link>
+        {rule.description && <p className="line-clamp-2 max-w-[72ch]">{rule.description}</p>}
+        <p className="text-sm text-mute">
+          {categoryName(rule.category)}
+          {rule.rule_count > 1 && ` · ${plural(rule.rule_count, 'rule')} inside`}
+          {rule.is_builtin && ' · Built in'}
+        </p>
+      </div>
+      <SeverityTag severity={rule.severity ?? 'info'} />
+      <div className="grid w-9 justify-items-center">
+        {rule.is_builtin ? <ChevronRight size={18} strokeWidth={1.75} className="text-mute" /> : <OnSwitch rule={rule} />}
+      </div>
+    </li>
+  );
+}
+
+function OnSwitch({ rule }: { rule: RuleRow }) {
+  const client = useQueryClient();
+  const { mutate, isPending, variables } = useMutation({
+    mutationFn: (is_enabled: boolean) => changeRule(rule.id, { is_enabled }),
+    onError: (error) => say(reasonOf(error, 'The rule was not changed. Try again in a moment.'), true),
+    onSettled: () => client.invalidateQueries({ queryKey: ['rules'] }),
+  });
+  return (
+    <label className="relative z-10 -m-3 grid cursor-pointer place-items-center p-3">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={isPending ? variables : rule.is_enabled}
+        onChange={(event) => mutate(event.target.checked)}
+        aria-label={`Use ${rule.name} in new scans`}
+        className="switch"
+      />
+    </label>
+  );
+}
