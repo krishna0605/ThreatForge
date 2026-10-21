@@ -45,32 +45,9 @@ def get_notification_prefs():
 @jwt_required()
 @validate_json(UpdateNotificationPrefsSchema)
 def update_notification_prefs():
-    """Update notification preferences."""
     user_id = get_current_user_id()
-    data = request.validated_data
-
-    # Pydantic dump excluding None to only update sent fields
-    update = data.model_dump(exclude_unset=True)
-    update['updated_at'] = datetime.now(timezone.utc).isoformat()
-
-    try:
-        # Check if row exists
-        existing = supabase.table('notification_preferences') \
-            .select('user_id').eq('user_id', user_id).limit(1).execute()
-
-        if existing.data:
-            supabase.table('notification_preferences') \
-                .update(update).eq('user_id', user_id).execute()
-        else:
-            update['user_id'] = user_id
-            supabase.table('notification_preferences').insert(update).execute()
-
-        return jsonify({'message': 'Preferences updated'}), 200
-    except Exception as e:
-        logger.error("Failed to update preferences: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-# ── Notification History ─────────────────────────
+    _change(user_id, **request.validated_data.model_dump(exclude_none=True))
+    return jsonify(_shown(user_id)), 200
 
 
 @notifications_bp.route('/notifications', methods=['GET'])
