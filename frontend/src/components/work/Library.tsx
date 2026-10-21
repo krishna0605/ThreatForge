@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, FileDown, FileText, ScanLine, Search, Trash2 } from 'lucide-react';
+import { FileDown, FileText, ScanLine, Search, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { plural } from '@/lib/format';
 import { deleteScans, getScan, useScans, type ScanRow } from '@/lib/scans';
 import { DeleteDialog } from './Dialog';
 import { reasonOf, say } from './Notice';
+import Pager from './Pager';
 import ScanRows, { RowsLoading } from './ScanRows';
 import { Blank, LoadFailed, PageTitle } from './States';
 
