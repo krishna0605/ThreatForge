@@ -128,55 +128,23 @@ def mark_all_read():
         logger.error("Failed to mark all read: %s", e)
         return jsonify({'error': 'Internal server error'}), 500
 
-# ── Push Subscription ────────────────────────────
 
-
-@notifications_bp.route('/notifications/push/subscribe', methods=['POST'])
+@notifications_bp.route('/notifications/push', methods=['PUT'])
 @jwt_required()
 @validate_json(PushSubscriptionSchema)
 def push_subscribe():
-    """Store the browser's push subscription object."""
+    """Send messages to the browser that asks. It replaces an earlier one."""
     user_id = get_current_user_id()
-    data = request.validated_data
-    subscription = data.subscription
-
-    try:
-        existing = supabase.table('notification_preferences') \
-            .select('user_id').eq('user_id', user_id).limit(1).execute()
-
-        if existing.data:
-            supabase.table('notification_preferences') \
-                .update({'push_subscription': subscription,
-                         'updated_at': datetime.now(timezone.utc).isoformat()}) \
-                .eq('user_id', user_id).execute()
-        else:
-            supabase.table('notification_preferences').insert({
-                'user_id': user_id,
-                'push_subscription': subscription,
-            }).execute()
-
-        return jsonify({'message': 'Push subscription saved'}), 200
-    except Exception as e:
-        logger.error("Failed to subscribe push: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
+    _change(user_id, push_subscription=request.validated_data.subscription.model_dump())
+    return jsonify(_shown(user_id)), 200
 
 
-@notifications_bp.route('/notifications/push/unsubscribe', methods=['POST'])
+@notifications_bp.route('/notifications/push', methods=['DELETE'])
 @jwt_required()
 def push_unsubscribe():
-    """Remove push subscription."""
     user_id = get_current_user_id()
-    try:
-        supabase.table('notification_preferences') \
-            .update({'push_subscription': None,
-                     'updated_at': datetime.now(timezone.utc).isoformat()}) \
-            .eq('user_id', user_id).execute()
-        return jsonify({'message': 'Push subscription removed'}), 200
-    except Exception as e:
-        logger.error("Failed to unsubscribe push: %s", e)
-        return jsonify({'error': 'Internal server error'}), 500
-
-# ── Test & Weekly Digest ─────────────────────────
+    _change(user_id, push_subscription=None)
+    return jsonify(_shown(user_id)), 200
 
 
 @notifications_bp.route('/notifications/test', methods=['POST'])
