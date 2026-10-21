@@ -1,4 +1,4 @@
-"""Read-only helpers for Phase 10 research APIs."""
+"""Read-only access to the research datasets, runs and results."""
 from __future__ import annotations
 
 import json
@@ -253,6 +253,9 @@ def results(filters: dict[str, str | None], user_id: str | None = None) -> dict[
                 "experiment_id": experiment.get("experiment_id"),
                 "run_id": experiment.get("run_id"),
                 "model_name": row.get("model_name"),
+                "model_stage": row.get("model_stage"),
+                "task": row.get("task"),
+                "dataset_id": row.get("dataset_id"),
                 "accuracy": metric.get("accuracy"),
                 "precision": metric.get("precision"),
                 "recall": metric.get("recall"),
