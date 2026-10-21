@@ -136,3 +136,13 @@ def test_artifact_indexer_refuses_raw_processed_and_model_binary_paths(tmp_path)
     model_file.write_text("binary", encoding="utf-8")
     with pytest.raises(ValueError):
         indexer._allowed_file(tmp_path, model_file)
+
+
+def test_missing_numbers_do_not_stop_a_run(tmp_path):
+    from app.services import research_artifact_indexer as indexer
+
+    path = tmp_path / "metrics.json"
+    path.write_text('{"f1": 0.9, "roc_auc": NaN, "best": [Infinity, 1]}', encoding="utf-8")
+    assert indexer._read_json(path) == {"f1": 0.9, "roc_auc": None, "best": [None, 1]}
+    assert indexer._json_or_list('[NaN]') == [None]
+    assert indexer._float("nan") is None
