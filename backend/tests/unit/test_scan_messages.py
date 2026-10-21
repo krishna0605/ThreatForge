@@ -2,7 +2,7 @@
 import pytest
 
 from app.services import notifications, scan_results
-from app.services.email_templates import level_color, scan_complete_email, threat_alert_email
+from app.services.email_templates import level_color, scan_email
 from app.services.verdict import threat_level
 from tests.fake_supabase import FakeSupabase
 
@@ -23,25 +23,18 @@ def test_only_a_clean_scan_is_green():
     assert green not in {level_color(level) for level in ('incomplete', 'not rated', 'medium', 'critical')}
 
 
-def test_an_incomplete_scan_is_never_called_clean():
-    mail = scan_complete_email('scan-id-1', 'photo.png', 0, 'incomplete', 3)
-    assert 'INCOMPLETE' in mail['subject']
-    assert 'CLEAN' not in mail['subject'] + mail['html']
-
-
-def test_alert_shows_the_findings_as_text():
-    finding = {'finding_type': 'yara', 'severity': 'high', 'title': 'Rule matched: <b>x</b>'}
-    html = threat_alert_email('scan-id-1', 'a.exe', 'high', 1, [finding])['html']
-    assert 'yara' in html and '&lt;b&gt;x&lt;/b&gt;' in html
-    assert 'noqa' not in html
+def test_an_email_shows_the_findings_as_text():
+    finding = {'severity': 'high', 'title': 'Rule matched: <b>x</b>'}
+    mail = scan_email('High risk: a.exe', 'Look at it.', [finding], 'https://app.example.com/scans/1', '')
+    assert '&lt;b&gt;x&lt;/b&gt;' in mail['html'] and '<b>x' not in mail['html']
+    assert 'href="https://app.example.com/scans/1"' in mail['html']
 
 
 @pytest.fixture
-def messages(monkeypatch):
+def messages(app, monkeypatch):
     database = FakeSupabase(
-        profiles=[{'id': 'user-1', 'email': 'user@example.test'}],
-        notification_preferences=[{
-            'user_id': 'user-1', 'email_scan_completions': True, 'email_weekly_digest': True}],
+        profiles=[{'id': 'user-1', 'email': 'user@example.com'}],
+        notification_preferences=[{'user_id': 'user-1', 'email_weekly_digest': True}],
         scan_files=[{'id': f'file-{n}', 'scan_id': f'scan-{n}', 'filename': f'{n}.exe'} for n in (1, 2, 3)],
         scans=[
             {'id': f'scan-{n}', 'user_id': 'user-1', 'status': status, 'score': score, 'verdict': verdict,
