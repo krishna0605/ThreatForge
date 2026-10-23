@@ -31,13 +31,6 @@ const apiPost = api.apiPost as jest.Mock;
 const apiPut = api.apiPut as jest.Mock;
 const upload = uploadScan as jest.Mock;
 
-const show = (page: React.ReactNode) =>
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      {page}
-      <Notice />
-    </QueryClientProvider>,
-  );
 const pageOf = (scans: unknown[], total = scans.length) => ({
   scans,
   pagination: { page: 1, per_page: 15, total, pages: Math.ceil(total / 15), has_next: total > 15, has_prev: false },
