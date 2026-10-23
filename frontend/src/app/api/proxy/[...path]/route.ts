@@ -17,6 +17,8 @@ function forwardedHeaders(request: NextRequest, hasBody: boolean) {
   const headers: Record<string, string> = {
     Authorization: request.headers.get('Authorization') || '',
   };
+  const key = request.headers.get('X-API-Key');
+  if (key) headers['X-API-Key'] = key;
   const contentType = request.headers.get('Content-Type');
   if (hasBody) {
     // Keep the caller's type so multipart boundaries survive the hop.
