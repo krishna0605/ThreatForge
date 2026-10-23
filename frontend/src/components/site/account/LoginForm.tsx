@@ -12,6 +12,7 @@ export default function LoginForm() {
   const router = useRouter();
   const [step, setStep] = useState<'password' | 'code'>('password');
   const [error, setError] = useState('');
+  const [idle, setIdle] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // Google sign-in returns here, either with an error or for a second factor.
@@ -20,6 +21,7 @@ export default function LoginForm() {
     const query = new URLSearchParams(window.location.search);
     const timer = setTimeout(() => {
       if (query.get('error')) setError('Google sign-in did not finish. Try again, or use your email.');
+      if (query.get('idle')) setIdle(true);
       if (query.get('mfa') && hasPendingCode()) setStep('code');
     });
     return () => clearTimeout(timer);
@@ -81,6 +83,11 @@ export default function LoginForm() {
 
   return (
     <form key="password" onSubmit={submit} className="space-y-5">
+      {idle && (
+        <p role="status" className="rounded-[10px] bg-tint px-4 py-3 text-[0.9375rem] text-ink">
+          You were signed out because nobody used the app for a while.
+        </p>
+      )}
       <Field label="Email" name="email" type="email" autoComplete="email" required invalid={!!error} />
       <Field
         label="Password"
