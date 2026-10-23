@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { readPerson } from '@/lib/session';
+import { useSecurityChoices } from '@/lib/account';
+import { idleMs, noteUse, readPerson, signOut } from '@/lib/session';
 
 const subscribe = (notify: () => void) => {
   window.addEventListener('storage', notify);
