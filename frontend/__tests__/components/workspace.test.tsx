@@ -37,9 +37,6 @@ const pageOf = (scans: unknown[], total = scans.length) => ({
 });
 
 beforeAll(() => {
-  // jsdom knows the element, but not how to open it.
-  HTMLDialogElement.prototype.showModal = function open() { this.open = true; };
-  HTMLDialogElement.prototype.close = function close() { this.open = false; };
   Element.prototype.scrollIntoView = jest.fn();
 });
 beforeEach(() => {
@@ -54,7 +51,7 @@ describe('Session', () => {
   it('sends people without a login to the login page, and remembers the page', () => {
     window.location.pathname = '/scans';
     window.location.search = '?show=clean';
-    render(<Session>secret</Session>);
+    show(<Session>secret</Session>);
     expect(screen.queryByText('secret')).not.toBeInTheDocument();
     expect(window.location.replace).toHaveBeenCalledWith('/login?next=%2Fscans%3Fshow%3Dclean');
     window.location.search = '';
