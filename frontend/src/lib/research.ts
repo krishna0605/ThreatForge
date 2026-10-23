@@ -1,0 +1,148 @@
+/** The model experiments behind ThreatForge: public data, runs and measured results. */
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from './api';
+
+export interface Dataset {
+  dataset_id: string;
+  name: string;
+  priority: string;
+  task: string;
+  source_url: string | null;
+  notes: string | null;
+}
+
+export interface Run {
+  id: string;
+  experiment_id: string;
+  run_id: string;
+  task: string;
+  dataset_id: string;
+  model_stage: string | null;
+  seed: number | null;
+  limitations: string[];
+  created_at: string;
+}
+
+export interface Measured {
+  run_id: string | null;
+  model_name: string;
+  model_stage: string | null;
+  task: string;
+  dataset_id: string;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
+  false_positive_rate: number | null;
+  latency_ms_per_sample: number | null;
+}
+
+export interface Reason {
+  feature: string;
+  value?: unknown;
+  impact?: number | null;
+  direction?: string;
+}
+
+export interface Sample {
+  sample_id: string;
+  model_name: string | null;
+  dataset_id: string | null;
+  prediction_label: string | null;
+  true_label: number | null;
+  confidence: number | null;
+  error_type: string | null;
+  top_features: Reason[];
+}
+
+export interface Explanation {
+  sample_id: string;
+  model: string | null;
+  dataset_id: string | null;
+  prediction_label: string | null;
+  confidence: number | null;
+  top_features: Reason[];
+  analyst_explanation: string | null;
+  recommended_action: string | null;
+  limitations: string[];
+}
+
+export const SUBJECTS = [
+  { task: 'network_anomaly_detection', name: 'Network attacks', about: 'Telling attacks apart from normal traffic in recorded connections' },
+  { task: 'malware_feature_classification', name: 'Malware', about: 'Recognizing malicious Windows programs by their structure, without running them' },
+  { task: 'steganography_detection', name: 'Hidden data', about: 'Finding pictures that carry hidden messages in their pixels' },
+];
+export const subjectName = (task: string) => SUBJECTS.find((subject) => subject.task === task)?.name ?? words(task);
+
+const DATA: Record<string, { name: string; about: string }> = {
+  cicids2017: { name: 'CICIDS2017', about: 'Five days of recorded office traffic with staged attacks. Used for the network models.' },
+  unsw_nb15: { name: 'UNSW-NB15', about: 'A second collection of traffic with nine kinds of attack, meant to confirm the network results.' },
+  ember: { name: 'EMBER', about: 'Measurements of Windows programs, harmless and malicious. It holds numbers only, no programs.' },
+  generated_lsb_stego: { name: 'Generated pictures', about: 'A small set we made ourselves with data hidden in the lowest bits. It checks the method and says little about real pictures.' },
+  alaska2: { name: 'ALASKA2', about: 'A large, realistic set of pictures with hidden data. Not used yet.' },
+  bossbase: { name: 'BOSSBase', about: 'A classic set of pictures for hidden-data research. Not used yet.' },
+};
+export const datasetName = (id: string | null) => (id ? (DATA[id]?.name ?? words(id)) : 'Unknown data');
+export const datasetAbout = ({ dataset_id, notes }: Dataset) => DATA[dataset_id]?.about ?? notes ?? '';
+
+const MODELS: Record<string, string> = {
+  xgboost_classifier: 'XGBoost',
+  lightgbm_classifier: 'LightGBM',
+  mlp_classifier: 'Neural network',
+  autoencoder_anomaly: 'Autoencoder',
+  random_forest: 'Random forest',
+  malware_random_forest: 'Random forest',
+  histogram_random_forest: 'Random forest',
+  malware_logistic_regression: 'Logistic regression',
+  malware_xgboost_baseline: 'XGBoost, first version',
+  malware_lightgbm_baseline: 'LightGBM, first version',
+  hybrid_yara_ml_risk: 'Rules and model together',
+  yara_only_baseline: 'Rules only',
+  majority_classifier: 'Always answers "harmless"',
+  stego_statistical_ensemble: 'Several statistics together',
+  stego_small_cnn: 'Small image network',
+  chi_square_heuristic_baseline: 'Chi-square test',
+  lsb_heuristic_baseline: 'Lowest-bit test',
+};
+/** "decision_tree" as "Decision tree". */
+export const words = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replaceAll('_', ' ');
+export const modelName = (name: string | null) => (name ? (MODELS[name] ?? words(name)) : 'Unknown model');
+export const isImproved = (stage: string | null) => !!stage?.includes('improved');
+
+export function percent(part: number | null | undefined) {
+  if (part === null || part === undefined) return '';
+  const value = part * 100;
+  // A result just below 100 must not look perfect.
+  return `${(value > 99 && value < 100) || (value > 0 && value < 1) ? value.toFixed(1) : Math.round(value)}%`;
+}
+
+/** The newest result of every model on every dataset, best first. The answer lists new results first. */
+export function latestResults(rows: Measured[]) {
+  const seen = new Set<string>();
+  return rows
+    .filter(({ dataset_id, model_name }) => {
+      const key = `${dataset_id} ${model_name}`;
+      return !seen.has(key) && seen.add(key);
+    })
+    .toSorted((a, b) => (b.f1 ?? -1) - (a.f1 ?? -1));
+}
+
+const HOUR = 60 * 60_000;
+export const useDatasets = () =>
+  useQuery({ queryKey: ['research', 'datasets'], queryFn: () => apiGet<{ datasets: Dataset[] }>('/research/datasets').then(({ datasets }) => datasets), staleTime: HOUR });
+export const useRuns = () =>
+  useQuery({ queryKey: ['research', 'runs'], queryFn: () => apiGet<{ experiments: Run[] }>('/research/experiments?per_page=100').then(({ experiments }) => experiments), staleTime: HOUR });
+export const useResults = () =>
+  useQuery({ queryKey: ['research', 'results'], queryFn: () => apiGet<{ metrics: Measured[] }>('/research/results').then(({ metrics }) => metrics), staleTime: HOUR });
+export const useSamples = (kind = '') =>
+  useQuery({
+    queryKey: ['research', 'samples', kind],
+    queryFn: () => apiGet<{ errors: Sample[] }>(`/research/error-analysis?${new URLSearchParams({ limit: '100', ...(kind && { error_type: kind }) })}`).then(({ errors }) => errors),
+    staleTime: HOUR,
+  });
+export const useExplanation = (sample: string, model: string) =>
+  useQuery({
+    queryKey: ['research', 'explanation', sample, model],
+    queryFn: () => apiGet<Explanation>(`/research/explainability/${encodeURIComponent(sample)}?${new URLSearchParams({ model })}`),
+    enabled: !!sample,
+    staleTime: HOUR,
+  });
