@@ -1,48 +1,28 @@
-// ThreatForge Service Worker — Push Notifications
-self.addEventListener('push', function(event) {
-  let data = { title: 'ThreatForge', body: 'New notification', url: '/dashboard' };
-  
+// Shows messages about finished scans, also when no page is open.
+self.addEventListener('push', (event) => {
+  let message = {};
   try {
-    data = event.data.json();
+    message = event.data.json();
   } catch {
-    data.body = event.data ? event.data.text() : 'New notification';
+    // Browsers insist that something is shown, so an unreadable message still gets a title.
   }
-
-  const options = {
-    body: data.body,
-    icon: data.icon || '/icon-192.png',
-    badge: '/icon-192.png',
-    tag: 'threatforge-' + Date.now(),
-    data: { url: data.url || '/dashboard' },
-    actions: [
-      { action: 'view', title: 'View' },
-      { action: 'dismiss', title: 'Dismiss' },
-    ],
-  };
-
   event.waitUntil(
-    self.registration.showNotification(data.title, options)
+    self.registration.showNotification(message.title || 'ThreatForge', {
+      body: message.body || 'There is something new in your workspace.',
+      icon: '/icon-192.png',
+      data: { url: message.url || '/dashboard' },
+    }),
   );
 });
 
-self.addEventListener('notificationclick', function(event) {
+self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-
-  if (event.action === 'dismiss') return;
-
-  const url = event.notification.data?.url || '/dashboard';
-
+  const address = new URL(event.notification.data.url, self.location.origin);
+  if (address.origin !== self.location.origin) return;
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
-      // Focus existing window if open
-      for (const client of clientList) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
-          client.navigate(url);
-          return client.focus();
-        }
-      }
-      // Open new window
-      return clients.openWindow(url);
-    })
+    self.clients.matchAll({ type: 'window' }).then(async (pages) => {
+      const page = pages.find((candidate) => new URL(candidate.url).pathname === address.pathname);
+      return page ? page.focus() : self.clients.openWindow(address.href);
+    }),
   );
 });
