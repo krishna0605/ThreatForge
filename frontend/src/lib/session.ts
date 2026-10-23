@@ -46,6 +46,7 @@ function settle({ ok, code, message, data }: Reply, refused: string): Outcome {
     localStorage.setItem('access_token', String(data.access_token));
     localStorage.setItem('refresh_token', String(data.refresh_token ?? ''));
     localStorage.setItem('user', JSON.stringify(data.user));
+    noteUse();
     sessionStorage.removeItem('mfa_temp_token');
     sessionStorage.removeItem('mfa_source');
     return { status: 'signed-in' };
@@ -168,10 +169,26 @@ export function readPerson(): Person | null {
   return known.person;
 }
 
+/** Shows a changed name in every open tab. */
+export function savePerson({ id, email, display_name, role }: Person) {
+  localStorage.setItem('user', JSON.stringify({ id, email, display_name, role }));
+  // Browsers send this event to the other tabs only.
+  window.dispatchEvent(new Event('storage'));
+}
+
+const LAST_USE = 'last_use';
+export const noteUse = () => localStorage.setItem(LAST_USE, String(Date.now()));
+/** How long nobody has used the app in this browser, in any tab. */
+export function idleMs() {
+  const last = Number(localStorage.getItem(LAST_USE));
+  if (!last) noteUse();
+  return last ? Date.now() - last : 0;
+}
+
 export async function signOut() {
   const token = localStorage.getItem('access_token');
   const withGoogle = Object.keys(localStorage).some((key) => key.startsWith('sb-'));
-  ['access_token', 'refresh_token', 'user'].forEach((key) => localStorage.removeItem(key));
+  ['access_token', 'refresh_token', 'user', LAST_USE].forEach((key) => localStorage.removeItem(key));
   await Promise.allSettled([
     token && send('/auth/logout', {}, token),
     withGoogle && import('./supabase').then(({ supabase }) => supabase.auth.signOut({ scope: 'local' })),
