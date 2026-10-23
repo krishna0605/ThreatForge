@@ -1,0 +1,277 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useState } from 'react';
+import { Laptop, Smartphone, Trash2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  allowNetwork,
+  changePassword,
+  endDevice,
+  endOtherDevices,
+  removeNetwork,
+  saveSecurityChoices,
+  useAllowlist,
+  useDevices,
+  useMe,
+  useSecurityChoices,
+  type Device,
+} from '@/lib/account';
+import { plural, shortDate } from '@/lib/format';
+import { reasonOf, say } from '../Notice';
+import { Input, Part, SwitchRow, useSave, Waiting } from './Pieces';
+
+const SecondStepOn = dynamic(() => import('./SecondStep').then((all) => all.SecondStepOn), { ssr: false });
+const SecondStepOff = dynamic(() => import('./SecondStep').then((all) => all.SecondStepOff), { ssr: false });
+
+export default function Security() {
+  return (
+    <>
+      <Password />
+      <SecondStep />
+      <Devices />
+      <IdleTime />
+      <Networks />
+    </>
+  );
+}
+
+function Password() {
+  const [busy, setBusy] = useState(false);
+  const client = useQueryClient();
+  const save = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setBusy(true);
+    try {
+      const { signed_out } = await changePassword(String(values.get('current')), String(values.get('new')));
+      form.reset();
+      client.invalidateQueries({ queryKey: ['devices'] });
+      say(signed_out ? `Password changed. ${plural(signed_out, 'other device')} signed out.` : 'Password changed');
+    } catch (error) {
+      say(reasonOf(error, 'The password was not changed. Try again in a moment.'), true);
+    }
+    setBusy(false);
+  };
+  return (
+    <Part
+      title="Password"
+      note={
+        <>
+          Changing it signs out your other devices. If you joined with Google, you can{' '}
+          <Link href="/forgot-password" className="text-accent underline underline-offset-4">
+            create a password by email
+          </Link>
+          .
+        </>
+      }
+    >
+      <form onSubmit={save} className="max-w-md space-y-4">
+        <Input label="Current password" name="current" type="password" autoComplete="current-password" required />
+        <Input label="New password" name="new" type="password" autoComplete="new-password" required minLength={8} maxLength={72} hint="At least 8 characters" />
+        <button type="submit" aria-disabled={busy} className="btn btn-quiet btn-small">
+          Change password
+        </button>
+      </form>
+    </Part>
+  );
+}
+
+function SecondStep() {
+  const { data: me } = useMe();
+  const [open, setOpen] = useState(false);
+  const left = me?.recovery_codes_left ?? 0;
+  return (
+    <Part title="Second step at sign-in" note="After your password, you also enter a code from an app on your phone.">
+      {!me ? (
+        <Waiting what="the second step" />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className={`font-medium ${me.mfa_enabled ? 'text-good' : 'text-ink'}`}>{me.mfa_enabled ? 'On' : 'Off'}</p>
+            {me.mfa_enabled && (
+              <p className={left < 3 ? 'text-caution' : ''}>
+                {left ? `${plural(left, 'recovery code')} left` : 'No recovery codes left'}
+                {left < 3 && '. Turn the second step off and on again to get new ones.'}
+              </p>
+            )}
+          </div>
+          <button type="button" onClick={() => setOpen(true)} className={`btn btn-small ${me.mfa_enabled ? 'btn-quiet' : 'btn-main'}`}>
+            {me.mfa_enabled ? 'Turn off' : 'Set up'}
+          </button>
+        </div>
+      )}
+      {open && me && (me.mfa_enabled ? <SecondStepOff onClose={() => setOpen(false)} /> : <SecondStepOn onClose={() => setOpen(false)} />)}
+    </Part>
+  );
+}
+
+function Devices() {
+  const { data: devices, isError } = useDevices();
+  const one = useSave(endDevice, { refresh: [['devices']], failure: 'The device is still signed in. Try again in a moment.', done: 'Device signed out' });
+  const others = useSave(endOtherDevices, {
+    refresh: [['devices']],
+    failure: 'The other devices are still signed in. Try again in a moment.',
+    done: ({ signed_out }) => `${plural(signed_out, 'device')} signed out`,
+  });
+  return (
+    <Part title="Your devices" note="Where your account is signed in right now.">
+      {isError && !devices ? (
+        <p>The devices did not load. Reload the page to try again.</p>
+      ) : !devices ? (
+        <Waiting what="your devices" />
+      ) : (
+        <>
+          <ul className="divide-y divide-line">
+            {devices.map((device) => (
+              <DeviceRow key={device.id} device={device} onEnd={() => !one.isPending && one.mutate(device.id)} />
+            ))}
+          </ul>
+          {devices.length > 1 && (
+            <button type="button" onClick={() => !others.isPending && others.mutate(undefined)} aria-disabled={others.isPending} className="btn btn-quiet btn-small mt-4">
+              Sign out all other devices
+            </button>
+          )}
+        </>
+      )}
+    </Part>
+  );
+}
+
+const PHONES = ['iPhone', 'iPad', 'Android'];
+
+function DeviceRow({ device, onEnd }: { device: Device; onEnd: () => void }) {
+  const name = `${device.browser ?? 'Unknown browser'} on ${device.os ?? 'unknown system'}`;
+  const Icon = PHONES.includes(device.os ?? '') ? Smartphone : Laptop;
+  return (
+    <li className="flex items-center gap-4 py-3 first:pt-0">
+      <Icon size={20} strokeWidth={1.5} className="shrink-0 text-mute" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-ink">{name}</p>
+        <p className="text-sm text-mute [overflow-wrap:anywhere]">
+          {device.is_current ? <span className="text-good">This device</span> : `Last used ${shortDate(device.last_active_at ?? device.created_at)}`}
+          {device.ip_address && ` · ${device.ip_address}`}
+        </p>
+      </div>
+      {!device.is_current && (
+        <button type="button" onClick={onEnd} aria-label={`Sign out ${name}`} className="choice text-danger hover:text-danger">
+          Sign out
+        </button>
+      )}
+    </li>
+  );
+}
+
+const TIMES = [
+  [15, '15 minutes'],
+  [30, '30 minutes'],
+  [60, '1 hour'],
+  [240, '4 hours'],
+] as const;
+
+function IdleTime() {
+  const { data: choices } = useSecurityChoices();
+  const { mutate } = useSave(saveSecurityChoices, { refresh: [['security-choices']], failure: 'The setting was not saved. Try again in a moment.', done: 'Setting saved' });
+  return (
+    <Part title="Sign out when idle" note="Protects your account on shared computers. It applies to every device you use.">
+      {!choices ? (
+        <Waiting what="the setting" />
+      ) : (
+        <>
+          <SwitchRow
+            label="Sign me out when I am away"
+            on={choices.session_timeout_enabled}
+            onChange={(session_timeout_enabled) => mutate({ session_timeout_enabled })}
+          />
+          {choices.session_timeout_enabled && (
+            <label className="mt-3 flex flex-wrap items-center gap-3">
+              After
+              <select
+                value={choices.session_timeout_minutes}
+                onChange={(event) => mutate({ session_timeout_minutes: Number(event.target.value) })}
+                className="control"
+              >
+                {TIMES.map(([minutes, name]) => (
+                  <option key={minutes} value={minutes}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              without a click or key press
+            </label>
+          )}
+        </>
+      )}
+    </Part>
+  );
+}
+
+function Networks() {
+  const { data: list } = useAllowlist();
+  const refresh = [['allowlist'], ['security-choices']];
+  const failure = 'The list was not changed. Try again in a moment.';
+  const turn = useSave((ip_whitelist_enabled: boolean) => saveSecurityChoices({ ip_whitelist_enabled }), { refresh, failure, done: 'Setting saved' });
+  const add = useSave(({ network, label }: { network: string; label: string }) => allowNetwork(network, label), { refresh, failure, done: 'Address added' });
+  const remove = useSave(removeNetwork, { refresh, failure, done: 'Address removed' });
+
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (add.isPending) return;
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    add.mutate({ network: String(values.get('network')).trim(), label: String(values.get('label')).trim() }, { onSuccess: () => form.reset() });
+  };
+
+  return (
+    <Part title="Allowed addresses" note="Accepts new sign-ins and API keys from these internet addresses only. Devices that are already signed in stay signed in.">
+      {!list ? (
+        <Waiting what="the allowed addresses" />
+      ) : (
+        <>
+          <SwitchRow label="Only allow the addresses below" on={list.enabled} onChange={(on) => turn.mutate(on)} />
+          {list.entries.length > 0 && (
+            <ul className="mt-3 divide-y divide-line border-y border-line">
+              {list.entries.map(({ id, cidr_range, label }) => (
+                <li key={id} className="flex items-center gap-4 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="font-mono text-sm text-ink [overflow-wrap:anywhere]">{cidr_range.replace(/\/(32|128)$/, '')}</span>
+                    {label && <span className="block truncate text-sm text-mute">{label}</span>}
+                  </span>
+                  <button type="button" onClick={() => !remove.isPending && remove.mutate(id)} aria-label={`Remove ${cidr_range}`} className="tool">
+                    <Trash2 size={16} strokeWidth={1.75} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {list.your_address && (
+            <p className="mt-4 flex flex-wrap items-center gap-x-3">
+              <span>
+                Your address now: <span className="font-mono text-sm text-ink">{list.your_address}</span>
+              </span>
+              {!list.covers_you && (
+                <button
+                  type="button"
+                  onClick={() => !add.isPending && add.mutate({ network: list.your_address!, label: '' })}
+                  className="font-medium text-accent underline underline-offset-4"
+                >
+                  Add it
+                </button>
+              )}
+            </p>
+          )}
+          <form onSubmit={submit} className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <Input label="Address or network" name="network" placeholder="203.0.113.0/24" required maxLength={50} spellCheck={false} />
+            <Input label="Name" name="label" placeholder="Office" maxLength={60} />
+            <button type="submit" aria-disabled={add.isPending} className="btn btn-quiet btn-small">
+              Add
+            </button>
+          </form>
+        </>
+      )}
+    </Part>
+  );
+}
