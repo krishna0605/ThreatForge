@@ -57,11 +57,34 @@ describe('Session', () => {
     window.location.search = '';
   });
 
-  it('shows the page to signed-in people', () => {
+  const signIn = (choices: Record<string, unknown>, lastUse: number) => {
     localStorage.setItem('access_token', 'token');
     localStorage.setItem('user', JSON.stringify({ id: 'u1', email: 'a@example.com', display_name: 'A' }));
-    render(<Session>secret</Session>);
-    expect(screen.getByText('secret')).toBeInTheDocument();
+    localStorage.setItem('last_use', String(lastUse));
+    apiGet.mockResolvedValue({ session_timeout_enabled: false, session_timeout_minutes: 30, ...choices });
+    show(<Session>secret</Session>);
+  };
+  const HOUR = 60 * 60_000;
+
+  it('shows the page to signed-in people', async () => {
+    signIn({}, Date.now() - HOUR);
+    expect(await screen.findByText('secret')).toBeInTheDocument();
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/security/preferences'));
+    expect(localStorage.getItem('access_token')).toBe('token');
+  });
+
+  it('signs out after the chosen time without use', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true, status: 200, json: async () => ({}) });
+    signIn({ session_timeout_enabled: true }, Date.now() - HOUR);
+    await waitFor(() => expect(window.location.replace).toHaveBeenCalledWith('/login?idle=1&next=%2Fscans'));
+    expect(localStorage.getItem('access_token')).toBeNull();
+  });
+
+  it('stays signed in while the app is used', async () => {
+    signIn({ session_timeout_enabled: true }, Date.now() - HOUR / 4);
+    await waitFor(() => expect(apiGet).toHaveBeenCalled());
+    await act(async () => {});
+    expect(localStorage.getItem('access_token')).toBe('token');
   });
 });
 
