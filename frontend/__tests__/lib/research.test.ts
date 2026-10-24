@@ -1,0 +1,23 @@
+import { startOf } from '@/components/work/research/Lists';
+import { latestResults, modelName, percent, type Measured } from '@/lib/research';
+
+const measured = (model_name: string, f1: number | null, run_id = 'run') => ({ model_name, f1, run_id, dataset_id: 'ember' }) as Measured;
+
+it('keeps the newest result of each model, best first', () => {
+  const rows = latestResults([measured('a', 0.5, 'new'), measured('b', 0.9), measured('a', 0.99, 'old'), measured('c', null)]);
+  expect(rows.map(({ model_name, run_id }) => `${model_name} ${run_id}`)).toEqual(['b run', 'a new', 'c run']);
+});
+
+it.each([[0.99817, '99.8%'], [1, '100%'], [0.901, '90%'], [0.0007, '0.1%'], [0, '0%'], [null, '']])(
+  'never rounds %s up to a perfect result',
+  (value, text) => expect(percent(value)).toBe(text),
+);
+
+it('reads the start of a run from its name', () => {
+  expect(startOf('network_xgboost_cicids2017_20260608T165149227451Z')).toBe('2026-06-08T16:51:00Z');
+  expect(startOf('local')).toBeNull();
+});
+
+it('names models in words', () => {
+  expect([modelName('xgboost_classifier'), modelName('decision_tree'), modelName(null)]).toEqual(['XGBoost', 'Decision tree', 'Unknown model']);
+});
