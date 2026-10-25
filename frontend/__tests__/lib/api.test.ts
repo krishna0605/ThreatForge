@@ -1,137 +1,65 @@
-/**
- * Unit Tests — API Client Functions (src/lib/api.ts)
- */
+/** Requests to the backend, and what happens when a sign-in runs out. */
+import { apiGet, apiPost, apiUpload } from '@/lib/api';
 
-// We need to import after mocking
 const mockFetch = global.fetch as jest.Mock;
+const answer = (status: number, body: unknown = {}) => ({ ok: status < 400, status, json: async () => body });
+const sentTokens = () => mockFetch.mock.calls.map(([url, { headers }]) => [url.split('/').pop(), headers.Authorization]);
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  (window.localStorage.getItem as jest.Mock).mockReturnValue(null);
+  localStorage.clear();
+  mockFetch.mockReset();
+  (window.location.replace as jest.Mock).mockClear();
 });
 
-describe('getHeaders', () => {
-  it('adds Authorization header when token exists', async () => {
-    (window.localStorage.getItem as jest.Mock).mockReturnValue('test-token-123');
-    const { apiGet } = await import('@/lib/api');
-
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: () => Promise.resolve({ data: 'test' }),
-    });
-
-    await apiGet('/test');
-
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    const [, options] = mockFetch.mock.calls[0];
-    expect(options.headers).toHaveProperty('Authorization', 'Bearer test-token-123');
-  });
-
-  it('has no Authorization header when no token', async () => {
-    (window.localStorage.getItem as jest.Mock).mockReturnValue(null);
-    const { apiGet } = await import('@/lib/api');
-
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: () => Promise.resolve({ data: 'test' }),
-    });
-
-    await apiGet('/test');
-
-    const [, options] = mockFetch.mock.calls[0];
-    expect(options.headers).not.toHaveProperty('Authorization');
-  });
+it('sends the token and the body', async () => {
+  localStorage.setItem('access_token', 'one');
+  mockFetch.mockResolvedValue(answer(200, { id: 1 }));
+  await expect(apiPost('/things', { name: 'x' })).resolves.toEqual({ id: 1 });
+  const [url, options] = mockFetch.mock.calls[0];
+  expect(url).toContain('/things');
+  expect(options.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer one' });
+  expect(JSON.parse(options.body)).toEqual({ name: 'x' });
 });
 
-describe('apiPost', () => {
-  it('sends JSON body with Content-Type', async () => {
-    (window.localStorage.getItem as jest.Mock).mockReturnValue('test-token');
-    const { apiPost } = await import('@/lib/api');
-
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: () => Promise.resolve({ success: true }),
-    });
-
-    await apiPost('/auth/login', { email: 'test@test.com', password: 'pass' });
-
-    const [url, options] = mockFetch.mock.calls[0];
-    expect(url).toContain('/auth/login');
-    expect(options.method).toBe('POST');
-    expect(options.headers['Content-Type']).toBe('application/json');
-    expect(JSON.parse(options.body)).toEqual({ email: 'test@test.com', password: 'pass' });
-  });
+it('leaves the type of an upload to the browser', async () => {
+  mockFetch.mockResolvedValue(answer(201));
+  await apiUpload('/scans', new FormData());
+  expect(mockFetch.mock.calls[0][1].headers).toEqual({});
 });
 
-describe('handleResponse', () => {
-  it('clears tokens on 401', async () => {
-    const { apiGet } = await import('@/lib/api');
-
-    mockFetch.mockResolvedValueOnce({
-      ok: false,
-      status: 401,
-      json: () => Promise.resolve({ error: 'Unauthorized' }),
-    });
-
-    // Should clear localStorage on 401
-    try {
-      await apiGet('/protected');
-    } catch {
-      // expected to throw
-    }
-
-    expect(window.localStorage.removeItem).toHaveBeenCalledWith('access_token');
-    expect(window.localStorage.removeItem).toHaveBeenCalledWith('refresh_token');
-    expect(window.localStorage.removeItem).toHaveBeenCalledWith('user');
-  });
-
-  it('parses successful JSON response', async () => {
-    const { apiGet } = await import('@/lib/api');
-
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: () => Promise.resolve({ total_scans: 10, total_threats: 3 }),
-    });
-
-    const result = await apiGet('/dashboard/stats');
-    expect(result).toEqual({ total_scans: 10, total_threats: 3 });
-  });
-
-  it('throws on error response', async () => {
-    const { apiGet } = await import('@/lib/api');
-
-    mockFetch.mockResolvedValueOnce({
-      ok: false,
-      status: 500,
-      json: () => Promise.resolve({ error: 'Internal server error' }),
-    });
-
-    await expect(apiGet('/broken')).rejects.toThrow('Internal server error');
-  });
+it('says why a request was refused', async () => {
+  mockFetch.mockResolvedValue(answer(400, { error: 'Validation error', details: ['name: too long'] }));
+  await expect(apiGet('/things')).rejects.toMatchObject({ message: 'Validation error (name: too long)', status: 400 });
 });
 
-describe('apiUpload', () => {
-  it('does not set Content-Type for FormData', async () => {
-    (window.localStorage.getItem as jest.Mock).mockReturnValue('test-token');
-    const { apiUpload } = await import('@/lib/api');
+describe('when the token has run out', () => {
+  beforeEach(() => {
+    localStorage.setItem('access_token', 'old');
+    localStorage.setItem('refresh_token', 'renewal');
+  });
 
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: () => Promise.resolve({ scan_id: '123' }),
+  it('renews it once for all requests and tries again', async () => {
+    mockFetch.mockImplementation(async (url: string, { headers }) => {
+      if (url.endsWith('/auth/refresh')) return answer(200, { data: { access_token: 'new' } });
+      return headers.Authorization === 'Bearer new' ? answer(200, { url }) : answer(401);
     });
+    await Promise.all([apiGet('/a'), apiGet('/b')]);
+    expect(sentTokens().filter(([path]) => path === 'refresh')).toEqual([['refresh', 'Bearer renewal']]);
+    expect(localStorage.getItem('access_token')).toBe('new');
+    expect(window.location.replace).not.toHaveBeenCalled();
+  });
 
-    const formData = new FormData();
-    formData.append('file', new Blob(['test']), 'test.exe');
+  it('goes to the login page when the sign-in is over', async () => {
+    mockFetch.mockResolvedValue(answer(401, { error: 'Expired' }));
+    await expect(apiGet('/a')).rejects.toMatchObject({ status: 401 });
+    expect(localStorage.getItem('refresh_token')).toBeNull();
+    expect(window.location.replace).toHaveBeenCalledWith('/login?next=%2F');
+  });
 
-    await apiUpload('/scans', formData);
-
-    const [, options] = mockFetch.mock.calls[0];
-    // Content-Type should NOT be explicitly set for multipart
-    expect(options.headers['Content-Type']).toBeUndefined();
+  it('keeps the person signed in while the server is away', async () => {
+    mockFetch.mockImplementation(async (url: string) => answer(url.endsWith('/auth/refresh') ? 503 : 401));
+    await expect(apiGet('/a')).rejects.toMatchObject({ status: 503 });
+    expect(localStorage.getItem('refresh_token')).toBe('renewal');
+    expect(window.location.replace).not.toHaveBeenCalled();
   });
 });
