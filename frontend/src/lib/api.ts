@@ -1,42 +1,9 @@
-'use client';
+/** Sends requests to the backend as the person who is signed in. */
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/proxy';
 
-// Refresh token concurrency control
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value: unknown) => void;
-  reject: (reason?: unknown) => void;
-}> = [];
-
 // The proxy adds /api itself. A direct backend address needs it here.
 export const apiUrl = (path: string) => (API_BASE.startsWith('/') ? `${API_BASE}${path}` : `${API_BASE}/api${path}`);
-
-// Helper to construct headers
-function getHeaders(token: string | null = null, isMultipart = false): HeadersInit {
-  const headers: HeadersInit = {};
-  if (!isMultipart) {
-    headers['Content-Type'] = 'application/json';
-  }
-  
-  const accessToken = token || (typeof window !== 'undefined' ? localStorage.getItem('access_token') : null);
-  if (accessToken) {
-    headers['Authorization'] = `Bearer ${accessToken}`;
-  }
-  return headers;
-}
-
-// Process queued requests
-const processQueue = (error: Error | null, token: string | null = null) => {
-  failedQueue.forEach(prom => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
