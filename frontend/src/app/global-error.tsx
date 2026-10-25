@@ -9,26 +9,19 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   }, [error]);
 
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <div className="flex flex-col items-center justify-center min-h-screen bg-background-light dark:bg-[#0d1117] text-text-main dark:text-white p-4">
-          <div className="text-center space-y-4 max-w-md">
-            <div className="text-6xl mb-4">💥</div>
-            <h2 className="text-2xl font-display font-bold text-red-500">System Critical Error</h2>
-            <p className="text-text-muted dark:text-gray-400 font-mono text-sm">
-              A critical error occurred in the application root layout.
-            </p>
-            <div className="bg-red-500/10 border border-red-500/20 p-4 rounded-md text-left overflow-auto max-h-40 font-mono text-xs text-red-400">
-               {error.message || "Unknown error"}
-            </div>
-            <button
-              onClick={() => reset()}
-              className="px-6 py-2 bg-primary hover:bg-green-600 text-white font-mono text-sm rounded transition-colors shadow-neon"
-            >
-              Try to recover
-            </button>
-          </div>
-        </div>
+    <html lang="en" style={{ colorScheme: 'light dark' }}>
+      <body style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', margin: 0, padding: 20, boxSizing: 'border-box', fontFamily: 'system-ui, sans-serif', textAlign: 'center' }}>
+        <main>
+          <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em' }}>ThreatForge did not load</h1>
+          <p>Try again. If it keeps happening, come back in a few minutes.</p>
+          <button
+            type="button"
+            onClick={reset}
+            style={{ marginTop: 12, padding: '12px 20px', border: 0, borderRadius: 10, background: '#204fff', color: '#fff', font: 'inherit', fontWeight: 500, cursor: 'pointer' }}
+          >
+            Try again
+          </button>
+        </main>
       </body>
     </html>
   );
