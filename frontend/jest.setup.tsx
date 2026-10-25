@@ -57,6 +57,3 @@ if (typeof window !== 'undefined') {
     },
   });
 }
-
-// Enable manual mock for framer-motion
-jest.mock('framer-motion');
