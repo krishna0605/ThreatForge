@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ChartNoAxesColumn } from 'lucide-react';
-import { datasetName, isImproved, latestResults, modelName, percent, SUBJECTS, useResults, type Measured } from '@/lib/research';
+import { datasetName, latestResults, modelName, percent, SUBJECTS, useResults, type Measured } from '@/lib/research';
 import { RowsLoading } from '../ScanRows';
 import { Blank, LoadFailed } from '../States';
 
@@ -27,7 +27,8 @@ export default function Results() {
         ))}
       </nav>
       {rows.length ? <Table rows={rows} /> : <p className="p-7 text-center">No results for this subject yet.</p>}
-      <div className="max-w-[76ch] space-y-1 border-t border-line p-5 text-sm md:px-7">
+      <div className="space-y-1 border-t border-line p-5 text-sm md:pr-[30%] md:pl-7">
+        <p>{subject.note}</p>
         <p>
           <span className="font-medium text-ink">Found</span> is the share of threats a model recognized. <span className="font-medium text-ink">False alarms</span> is the share of harmless samples it
           called a threat. <span className="font-medium text-ink">Balance</span> (the F1 score) is high only when a model finds many threats and is rarely wrong.
