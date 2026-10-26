@@ -22,11 +22,16 @@ _lock = threading.Lock()
 _kept = {'entries': [], 'published': None, 'refresh_at': 0.0}
 
 
+def _product(maker: str, name: str) -> str:
+    """Maker and product. Many products already carry the name of their maker."""
+    return name if name.lower().startswith(maker.lower()) else f'{maker} {name}'.strip()
+
+
 def _entry(row: dict) -> dict:
     return {
         'id': row['cveID'],
         'title': row.get('vulnerabilityName') or row['cveID'],
-        'product': ' '.join(filter(None, (row.get('vendorProject'), row.get('product')))),
+        'product': _product(row.get('vendorProject') or '', row.get('product') or ''),
         'description': row.get('shortDescription'),
         'action': row.get('requiredAction'),
         'added': row['dateAdded'],
