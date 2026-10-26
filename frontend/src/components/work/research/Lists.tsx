@@ -77,11 +77,4 @@ export function Experiments() {
   );
 }
 
-const titleOf = (models: Measured[], improved: boolean) =>
-  !models.length ? (improved ? 'Improved model' : 'Simple methods') : models.length === 1 ? modelName(models[0].model_name) : `${plural(models.length, 'method')} compared`;
-
-/** The name of a run ends with the moment it started, for example 20260608T165149227451Z. */
-export function startOf(run: string) {
-  const [, year, month, day, hour, minute] = run.match(/_(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)\d*Z$/) ?? [];
-  return year ? `${year}-${month}-${day}T${hour}:${minute}:00Z` : null;
-}
+const titleOf = (models: Measured[]) => (models.length === 1 ? modelName(models[0].model_name) : `${plural(models.length, 'method')} compared`);
