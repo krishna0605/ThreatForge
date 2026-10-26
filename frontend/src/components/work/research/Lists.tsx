@@ -39,20 +39,19 @@ export function Experiments() {
   if (!runs.length) return <Blank icon={FlaskConical} title="No experiments yet" text="They appear here once their results have been published." />;
   return (
     <ul className="divide-y divide-line">
-      {runs.map((run) => {
+      {runs.toSorted((a, b) => startOf(b.run_id).localeCompare(startOf(a.run_id))).map((run) => {
         const models = (results ?? []).filter(({ run_id }) => run_id === run.run_id).toSorted((a, b) => (b.f1 ?? -1) - (a.f1 ?? -1));
-        const started = startOf(run.run_id) ?? run.created_at;
         return (
           <li key={run.id}>
             <details className="group">
               <summary className="grid list-none gap-x-6 gap-y-1 px-5 py-4 hover:bg-soft md:grid-cols-[minmax(0,1fr)_auto] md:px-7 [&::-webkit-details-marker]:hidden">
                 <span>
-                  <span className="block font-medium text-ink group-open:text-accent">{titleOf(models, isImproved(run.model_stage))}</span>
+                  <span className="block font-medium text-ink group-open:text-accent">{models.length ? titleOf(models) : subjectName(run.task)}</span>
                   <span className="block text-sm text-mute">
                     {subjectName(run.task)} on {datasetName(run.dataset_id)}
                   </span>
                 </span>
-                <span className="text-mute max-md:text-sm">{dayDate(started)}</span>
+                <span className="text-mute max-md:text-sm">{fullDate(startOf(run.run_id) || run.created_at)}</span>
               </summary>
               <div className="space-y-3 px-5 pb-5 md:px-7">
                 <ul className="max-w-xl">
