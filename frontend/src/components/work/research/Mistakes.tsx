@@ -28,29 +28,23 @@ export default function Mistakes() {
           </button>
         ))}
       </div>
-      {isError && !samples ? (
+      {isError && !mistakes ? (
         <LoadFailed what="The mistakes" retry={refetch} />
-      ) : !samples ? (
+      ) : !mistakes ? (
         <RowsLoading rows={8} what="mistakes" />
-      ) : samples.length ? (
+      ) : mistakes.length ? (
         <>
           <p className="border-b border-line px-5 py-4 md:px-7">{kind.about}</p>
           <ul className="divide-y divide-line">
-            {samples.slice(0, SHOWN).map((sample, index) => (
-              <li key={`${sample.sample_id} ${sample.model_name} ${index}`} className="relative flex items-center gap-4 px-5 py-3 hover:bg-soft md:px-7">
+            {mistakes.slice(0, SHOWN).map((mistake) => (
+              <li key={`${mistake.sample_id} ${mistake.model_name} ${mistake.dataset_id}`} className="flex items-center gap-4 px-5 py-3 md:px-7">
                 <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/research/explainability?${new URLSearchParams({ sample: sample.sample_id, model: sample.model_name ?? '' })}`}
-                    className="font-medium text-ink [overflow-wrap:anywhere] after:absolute after:inset-0"
-                  >
-                    {sample.sample_id}
-                  </Link>
+                  <p className="font-medium text-ink [overflow-wrap:anywhere]">{mistake.sample_id}</p>
                   <p className="text-sm text-mute">
-                    {modelName(sample.model_name)} on {datasetName(sample.dataset_id)}
+                    {modelName(mistake.model_name)} on {datasetName(mistake.dataset_id)}
                   </p>
                 </div>
-                {sample.confidence !== null && <span className="shrink-0 text-sm tabular-nums">{percent(sample.confidence)} sure</span>}
-                <ChevronRight size={18} strokeWidth={1.75} className="shrink-0 text-mute" />
+                {mistake.confidence !== null && <span className="shrink-0 text-sm tabular-nums">{percent(mistake.confidence)} sure</span>}
               </li>
             ))}
           </ul>
