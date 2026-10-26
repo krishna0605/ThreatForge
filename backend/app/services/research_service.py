@@ -271,6 +271,24 @@ def results(filters: dict[str, str | None], user_id: str | None = None) -> dict[
             "limitations": list(dict.fromkeys(limitations))}
 
 
+def _once(rows: list[dict[str, Any]], *names: str) -> list[dict[str, Any]]:
+    """Rows without repeats: several runs of one model contain the same sample."""
+    kept: dict[tuple, dict[str, Any]] = {}
+    for row in rows:
+        kept.setdefault(tuple(row.get(name) for name in names), row)
+    return list(kept.values())
+
+
+def explained_samples(user_id: str | None = None) -> dict[str, Any]:
+    """The samples that have reasons for the answer of a model. Mistakes are stored without reasons."""
+    visible_ids = _visible_experiment_ids(user_id)
+    rows = supabase.table("model_outputs") \
+        .select("sample_id, model_name, dataset_id, prediction_label") \
+        .in_("experiment_id", visible_ids).is_("error_type", "null") \
+        .order("dataset_id").order("sample_id").limit(500).execute().data or [] if visible_ids else []
+    return {"samples": _once(rows, "model_name", "dataset_id", "sample_id")}
+
+
 def explainability(
     sample_id: str, filters: dict[str, str | None], user_id: str | None = None
 ) -> dict[str, Any] | None:
@@ -293,7 +311,7 @@ def explainability(
         ]
     if not rows:
         return None
-    row = rows[0]
+    row = min(rows, key=lambda row: row.get("error_type") is not None)
     explanation = row.get("explanation") or {}
     return {
         "sample_id": row.get("sample_id"),
@@ -335,7 +353,7 @@ def error_analysis(filters: dict[str, str | None], limit: int, user_id: str | No
         query = query.eq("model_name", filters["model"])
     if filters.get("error_type"):
         query = query.eq("error_type", filters["error_type"])
-    rows = query.order("confidence", desc=True).limit(limit).execute().data or []
+    rows = query.order("confidence", desc=True).limit(limit * 3).execute().data or []
     if filters.get("run_id"):
         rows = [row for row in rows if (row.get("research_experiments") or {}).get("run_id") == filters["run_id"]]
     if filters.get("experiment_id"):
@@ -345,6 +363,7 @@ def error_analysis(filters: dict[str, str | None], limit: int, user_id: str | No
             if (row.get("research_experiments") or {}).get("experiment_id") == filters["experiment_id"]
             or row.get("experiment_id") == filters["experiment_id"]
         ]
+    rows = _once(rows, "error_type", "model_name", "dataset_id", "sample_id")[:limit]
     summary = {
         "false_positive_count": sum(1 for row in rows if row.get("error_type") == "false_positive"),
         "false_negative_count": sum(1 for row in rows if row.get("error_type") == "false_negative"),
