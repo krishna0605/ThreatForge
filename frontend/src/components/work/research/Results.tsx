@@ -32,10 +32,6 @@ export default function Results() {
           <span className="font-medium text-ink">Found</span> is the share of threats a model recognized. <span className="font-medium text-ink">False alarms</span> is the share of harmless samples it
           called a threat. <span className="font-medium text-ink">Balance</span> (the F1 score) is high only when a model finds many threats and is rarely wrong.
         </p>
-        {subject.task === 'steganography_detection' && (
-          <p>Several methods reach 100% because we made these pictures ourselves in one simple way. Real pictures are much harder.</p>
-        )}
-        {subject.task === 'network_anomaly_detection' && <p>Training and test data come from the same recording, so expect lower numbers on another network.</p>}
       </div>
     </>
   );
