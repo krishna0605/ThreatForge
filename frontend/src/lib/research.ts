@@ -57,17 +57,29 @@ export interface Explanation {
   model: string | null;
   dataset_id: string | null;
   prediction_label: string | null;
-  confidence: number | null;
+  risk_score: number | null;
   top_features: Reason[];
-  analyst_explanation: string | null;
-  recommended_action: string | null;
-  limitations: string[];
 }
 
 export const SUBJECTS = [
-  { task: 'network_anomaly_detection', name: 'Network attacks', about: 'Telling attacks apart from normal traffic in recorded connections' },
-  { task: 'malware_feature_classification', name: 'Malware', about: 'Recognizing malicious Windows programs by their structure, without running them' },
-  { task: 'steganography_detection', name: 'Hidden data', about: 'Finding pictures that carry hidden messages in their pixels' },
+  {
+    task: 'network_anomaly_detection',
+    name: 'Network attacks',
+    about: 'Telling attacks apart from normal traffic in recorded connections',
+    note: 'Training and test data come from the same recording, so expect lower numbers on another network.',
+  },
+  {
+    task: 'malware_feature_classification',
+    name: 'Malware',
+    about: 'Recognizing malicious Windows programs by their structure, without running them',
+    note: 'EMBER holds measurements of programs, not the programs themselves. Rules have nothing to read there, so the methods that rely on them find nothing.',
+  },
+  {
+    task: 'steganography_detection',
+    name: 'Hidden data',
+    about: 'Finding pictures that carry hidden messages. So far tested only on simple pictures we made ourselves.',
+    note: 'Several methods reach 100% because we made these pictures ourselves in one simple way. Real pictures are much harder.',
+  },
 ];
 export const subjectName = (task: string) => SUBJECTS.find((subject) => subject.task === task)?.name ?? words(task);
 
