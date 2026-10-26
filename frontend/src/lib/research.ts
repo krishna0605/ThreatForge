@@ -91,8 +91,8 @@ const MODELS: Record<string, string> = {
   malware_random_forest: 'Random forest',
   histogram_random_forest: 'Random forest',
   malware_logistic_regression: 'Logistic regression',
-  malware_xgboost_baseline: 'XGBoost, first version',
-  malware_lightgbm_baseline: 'LightGBM, first version',
+  malware_xgboost_baseline: 'XGBoost',
+  malware_lightgbm_baseline: 'LightGBM',
   hybrid_yara_ml_risk: 'Rules and model together',
   yara_only_baseline: 'Rules only',
   majority_classifier: 'Always answers "harmless"',
@@ -104,7 +104,13 @@ const MODELS: Record<string, string> = {
 /** "decision_tree" as "Decision tree". */
 export const words = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replaceAll('_', ' ');
 export const modelName = (name: string | null) => (name ? (MODELS[name] ?? words(name)) : 'Unknown model');
-export const isImproved = (stage: string | null) => !!stage?.includes('improved');
+
+const SHORT: Record<string, string> = {
+  avg: 'average', bwd: 'reply', fwd: 'request', iat: 'time gap', init: 'initial', lsb: 'lowest bits',
+  max: 'maximum', min: 'minimum', s: 'per second', seg: 'segment', std: 'spread', win: 'window',
+};
+/** "bwd_packet_length_std" as "Reply packet length spread". */
+export const reasonName = (feature: string) => words(feature.split('_').map((part) => SHORT[part] ?? part).join('_'));
 
 export function percent(part: number | null | undefined) {
   if (part === null || part === undefined) return '';
