@@ -6,8 +6,9 @@ import re
 from collections import Counter
 from typing import Dict, Any
 
-# Signed programs carry these numbers: "2.5.4.3" stands for a name in a certificate.
-CERTIFICATE_FIELD = re.compile(r'2\.5\.(?:4|8|29)\.\d+|1\.3\.6\.1')
+# Numbers in the shape of an address that programs carry for other reasons: "2.5.4.3" stands for
+# a name in a certificate, and "6.0.0.0" is a version.
+NOT_AN_ADDRESS = re.compile(r'2\.5\.(?:4|8|29)\.\d+|1\.3\.6\.1|\d+\.\d+\.0\.0')
 
 
 class FileAnalyzer:
@@ -190,7 +191,7 @@ class FileAnalyzer:
         for s in all_strings:
             found_url = url_pattern.findall(s)
             found_ip = [address for version, address in ip_pattern.findall(s)
-                        if not version and (found_url or not CERTIFICATE_FIELD.fullmatch(address))]
+                        if not version and (found_url or not NOT_AN_ADDRESS.fullmatch(address))]
             found_email = email_pattern.findall(s)
             found_reg = registry_pattern.findall(s)
             found_exec = exec_pattern.findall(s)
