@@ -110,8 +110,8 @@ class TestExtractStrings:
         data = b'version="5.1.0.0"\x00server 10.0.0.7 answered\x00build 1.2.3.4.5\x00host 300.1.1.1\x00'
         assert FileAnalyzer.extract_strings(data)['ips'] == ['10.0.0.7']
 
-    def test_extract_strings_tells_addresses_from_certificate_fields(self):
-        data = b'2.5.4.3\x002.5.29.17\x001.3.6.1\x00http://2.5.4.3/setup\x009.9.9.9\x00'
+    def test_extract_strings_skips_numbers_that_are_no_addresses(self):
+        data = b'2.5.4.3\x002.5.29.17\x001.3.6.1\x006.0.0.0\x00http://2.5.4.3/setup\x009.9.9.9\x00'
         assert FileAnalyzer.extract_strings(data)['ips'] == ['2.5.4.3', '9.9.9.9']
         assert FileAnalyzer.extract_strings(data.replace(b'http://', b''))['ips'] == ['9.9.9.9']
 
