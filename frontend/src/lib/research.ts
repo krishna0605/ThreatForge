@@ -17,16 +17,13 @@ export interface Run {
   run_id: string;
   task: string;
   dataset_id: string;
-  model_stage: string | null;
   seed: number | null;
-  limitations: string[];
   created_at: string;
 }
 
 export interface Measured {
   run_id: string | null;
   model_name: string;
-  model_stage: string | null;
   task: string;
   dataset_id: string;
   precision: number | null;
@@ -48,10 +45,11 @@ export interface Sample {
   model_name: string | null;
   dataset_id: string | null;
   prediction_label: string | null;
-  true_label: number | null;
+}
+
+export interface Mistake extends Sample {
+  /** How certain the model was of its wrong answer. */
   confidence: number | null;
-  error_type: string | null;
-  top_features: Reason[];
 }
 
 export interface Explanation {
