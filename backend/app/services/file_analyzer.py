@@ -2,8 +2,12 @@
 import os
 import math
 import hashlib
+import re
 from collections import Counter
 from typing import Dict, Any
+
+# Signed programs carry these numbers: "2.5.4.3" stands for a name in a certificate.
+CERTIFICATE_FIELD = re.compile(r'2\.5\.(?:4|8|29)\.\d+|1\.3\.6\.1')
 
 
 class FileAnalyzer:
@@ -151,7 +155,6 @@ class FileAnalyzer:
         Returns:
             Dict with all_strings, suspicious_strings, and categorized IOCs.
         """
-        import re
 
         # Extract ASCII strings
         ascii_strings = re.findall(rb'[\x20-\x7e]{' + str(min_length).encode() + rb',}', data)
