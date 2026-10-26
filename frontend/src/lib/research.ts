@@ -144,12 +144,14 @@ export const useRuns = () =>
   useQuery({ queryKey: ['research', 'runs'], queryFn: () => apiGet<{ experiments: Run[] }>('/research/experiments?per_page=100').then(({ experiments }) => experiments), staleTime: HOUR });
 export const useResults = () =>
   useQuery({ queryKey: ['research', 'results'], queryFn: () => apiGet<{ metrics: Measured[] }>('/research/results').then(({ metrics }) => metrics), staleTime: HOUR });
-export const useSamples = (kind = '') =>
+export const useMistakes = (kind: string) =>
   useQuery({
-    queryKey: ['research', 'samples', kind],
-    queryFn: () => apiGet<{ errors: Sample[] }>(`/research/error-analysis?${new URLSearchParams({ limit: '100', ...(kind && { error_type: kind }) })}`).then(({ errors }) => errors),
+    queryKey: ['research', 'mistakes', kind],
+    queryFn: () => apiGet<{ errors: Mistake[] }>(`/research/error-analysis?limit=100&error_type=${kind}`).then(({ errors }) => errors),
     staleTime: HOUR,
   });
+export const useSamples = () =>
+  useQuery({ queryKey: ['research', 'samples'], queryFn: () => apiGet<{ samples: Sample[] }>('/research/explainability').then(({ samples }) => samples), staleTime: HOUR });
 export const useExplanation = (sample: string, model: string) =>
   useQuery({
     queryKey: ['research', 'explanation', sample, model],
