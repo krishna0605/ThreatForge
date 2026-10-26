@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/api';
 import {
   CATEGORIES,
   categoryName,
+  ruleName,
   changeRule,
   checkRule,
   createRule,
@@ -39,7 +40,7 @@ export function NewRule() {
   const from = useSearchParams().get('from');
   const { data: source, isError } = useRule(from);
   if (from && !source && !isError) return <Loading />;
-  const start = source ? { ...draftOf(source), name: `${source.name} copy`, is_enabled: true } : STARTER;
+  const start = source ? { ...draftOf(source), name: `${ruleName(source)} copy`, is_enabled: true } : STARTER;
   return <Editor key={from} start={start} place={from ? `copy-${from}` : 'new'} />;
 }
 
@@ -72,7 +73,7 @@ function BuiltIn({ rule }: { rule: Rule }) {
   return (
     <>
       <Back />
-      <PageTitle title={rule.name} note={rule.description ?? undefined}>
+      <PageTitle title={ruleName(rule)} note={rule.description ?? undefined}>
         <Link href={`/rules/new?from=${rule.id}`} className="btn btn-main btn-small">
           <Copy size={16} strokeWidth={1.75} />
           Make a copy
