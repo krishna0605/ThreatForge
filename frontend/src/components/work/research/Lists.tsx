@@ -1,8 +1,8 @@
 'use client';
 
 import { ArrowUpRight, FlaskConical } from 'lucide-react';
-import { dayDate, plural } from '@/lib/format';
-import { datasetAbout, datasetName, isImproved, modelName, percent, subjectName, useDatasets, useResults, useRuns, type Measured } from '@/lib/research';
+import { fullDate, plural } from '@/lib/format';
+import { datasetAbout, datasetName, modelName, percent, startOf, subjectName, useDatasets, useResults, useRuns, type Measured } from '@/lib/research';
 import { RowsLoading } from '../ScanRows';
 import { Blank, LoadFailed } from '../States';
 
