@@ -119,12 +119,19 @@ export function percent(part: number | null | undefined) {
   return `${(value > 99 && value < 100) || (value > 0 && value < 1) ? value.toFixed(1) : Math.round(value)}%`;
 }
 
-/** The newest result of every model on every dataset, best first. The answer lists new results first. */
+/** The name of a run ends with the moment it started, for example 20260608T165149227451Z. */
+export function startOf(run: string | null) {
+  const [, year, month, day, hour, minute, second] = run?.match(/_(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)\d*Z$/) ?? [];
+  return year ? `${year}-${month}-${day}T${hour}:${minute}:${second}Z` : '';
+}
+
+/** The newest result of every model on every dataset, best first. */
 export function latestResults(rows: Measured[]) {
   const seen = new Set<string>();
   return rows
+    .toSorted((a, b) => startOf(b.run_id).localeCompare(startOf(a.run_id)))
     .filter(({ dataset_id, model_name }) => {
-      const key = `${dataset_id} ${model_name}`;
+      const key = `${dataset_id} ${modelName(model_name)}`;
       return !seen.has(key) && seen.add(key);
     })
     .toSorted((a, b) => (b.f1 ?? -1) - (a.f1 ?? -1));
