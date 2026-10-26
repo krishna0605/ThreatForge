@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronRight, CircleHelp } from 'lucide-react';
-import { datasetName, modelName, percent, useSamples } from '@/lib/research';
+import { CircleHelp } from 'lucide-react';
+import { datasetName, modelName, percent, useMistakes } from '@/lib/research';
 import { RowsLoading } from '../ScanRows';
 import { Blank, LoadFailed } from '../States';
 
@@ -19,7 +18,7 @@ export default function Mistakes() {
   const pathname = usePathname();
   const wanted = useSearchParams().get('kind');
   const kind = KINDS.find(({ key }) => key === wanted) ?? KINDS[0];
-  const { data: samples, isError, refetch } = useSamples(kind.key);
+  const { data: mistakes, isError, refetch } = useMistakes(kind.key);
   return (
     <>
       <div className="flex flex-wrap gap-1 border-b border-line px-3 py-3 md:px-5" role="group" aria-label="Kind of mistake">
