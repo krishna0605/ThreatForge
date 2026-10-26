@@ -6,7 +6,7 @@ import { Braces, ChevronRight, Plus, Search } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { SeverityTag } from '@/components/result/Findings';
 import { plural } from '@/lib/format';
-import { categoryName, changeRule, useRules, type RuleRow } from '@/lib/rules';
+import { categoryName, changeRule, ruleName, useRules, type RuleRow } from '@/lib/rules';
 import { reasonOf, say } from './Notice';
 import { RowsLoading } from './ScanRows';
 import { Blank, LoadFailed, PageTitle } from './States';
@@ -31,7 +31,7 @@ export default function Rules() {
 
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = rules?.filter((rule) => {
-    const about = `${rule.name} ${rule.description ?? ''} ${categoryName(rule.category)}`.toLowerCase();
+    const about = `${ruleName(rule)} ${rule.name} ${rule.description ?? ''} ${categoryName(rule.category)}`.toLowerCase();
     return belongs(rule, group) && words.every((word) => about.includes(word));
   });
   const clear = () => {
@@ -105,7 +105,7 @@ function Row({ rule }: { rule: RuleRow }) {
     <li className="relative flex items-center gap-4 px-5 py-4 hover:bg-soft">
       <div className="min-w-0 flex-1">
         <Link href={`/rules/${rule.id}`} className="font-medium text-ink [overflow-wrap:anywhere] after:absolute after:inset-0">
-          {rule.name}
+          {ruleName(rule)}
         </Link>
         {rule.description && <p className="line-clamp-2 max-w-[72ch]">{rule.description}</p>}
         <p className="text-sm text-mute">
@@ -136,7 +136,7 @@ function OnSwitch({ rule }: { rule: RuleRow }) {
         role="switch"
         checked={isPending ? variables : rule.is_enabled}
         onChange={(event) => mutate(event.target.checked)}
-        aria-label={`Use ${rule.name} in new scans`}
+        aria-label={`Use ${ruleName(rule)} in new scans`}
         className="switch"
       />
     </label>
