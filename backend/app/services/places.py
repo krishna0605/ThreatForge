@@ -6,6 +6,7 @@ from functools import lru_cache
 from ip3country import CountryLookup
 
 from ..supabase_client import supabase
+from .file_analyzer import CERTIFICATE_FIELD
 
 MOST_FINDINGS = 1000
 MOST_FILES_SHOWN = 5
@@ -20,8 +21,9 @@ def _countries() -> CountryLookup:
 def _addresses(details: dict | None) -> set[str]:
     """Every address in the evidence of a finding, whether from text or from captured traffic."""
     details = details or {}
-    evidence = [(details.get('strings') or {}).get('ips'), details.get('network_analysis'), details.get('iocs')]
-    return set(ADDRESS.findall(str(evidence)))
+    in_text = [address for address in (details.get('strings') or {}).get('ips') or []
+               if not CERTIFICATE_FIELD.fullmatch(address)]
+    return set(ADDRESS.findall(str([in_text, details.get('network_analysis'), details.get('iocs')])))
 
 
 def _is_public(address: str) -> bool:
