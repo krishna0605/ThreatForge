@@ -9,7 +9,7 @@ export default function Overview() {
   const results = latestResults(data ?? []);
   return (
     <>
-      <p className="max-w-[72ch] border-b border-line p-5 md:p-7">
+      <p className="border-b border-line p-5 md:p-7 md:pr-[30%]">
         ThreatForge compares ways to find threats with machine learning. Every model is trained and tested on public or self-made data, and the results are kept here with their mistakes. The scanner uses its own models, so these numbers
         do not describe the accuracy of your scans.
       </p>
@@ -41,7 +41,7 @@ function Best({ result, loading }: { result?: Measured; loading: boolean }) {
         <span className="font-medium text-ink">{modelName(result.model_name)}</span>
         <span className="text-[1.75rem] leading-9 font-medium tracking-tight text-ink tabular-nums">{percent(result.recall)}</span>
       </p>
-      <p className="text-right text-sm">of the threats found</p>
+      <p className="text-right text-sm">of the threats found, {percent(result.false_positive_rate)} false alarms</p>
     </div>
   );
 }
