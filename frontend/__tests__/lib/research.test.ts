@@ -3,8 +3,16 @@ import { latestResults, modelName, percent, reasonName, startOf, type Measured }
 const measured = (model_name: string, f1: number | null, run_id = 'run') => ({ model_name, f1, run_id, dataset_id: 'ember' }) as Measured;
 
 it('keeps the newest result of each model, best first', () => {
-  const rows = latestResults([measured('a', 0.5, 'new'), measured('b', 0.9), measured('a', 0.99, 'old'), measured('c', null)]);
-  expect(rows.map(({ model_name, run_id }) => `${model_name} ${run_id}`)).toEqual(['b run', 'a new', 'c run']);
+  const rows = latestResults([
+    measured('a', 0.99, 'x_20260601T100000Z'),
+    measured('a', 0.5, 'x_20260602T100000Z'),
+    measured('b', 0.9),
+    measured('c', null),
+    // Two names for one method
+    measured('xgboost_classifier', 0.7),
+    measured('malware_xgboost_baseline', 0.6),
+  ]);
+  expect(rows.map(({ model_name, f1 }) => `${model_name} ${f1}`)).toEqual(['b 0.9', 'xgboost_classifier 0.7', 'a 0.5', 'c null']);
 });
 
 it.each([[0.99817, '99.8%'], [1, '100%'], [0.901, '90%'], [0.0007, '0.1%'], [0, '0%'], [null, '']])(
