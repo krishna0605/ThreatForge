@@ -64,7 +64,7 @@ def database(monkeypatch):
         scans=[{'id': 'one', 'user_id': TEST_USER_ID}, {'id': 'two', 'user_id': TEST_USER_ID},
                {'id': 'other', 'user_id': 'someone else'}],
         findings=[
-            finding(1, 'one', 'strings', strings={'ips': ['8.8.8.8', '192.168.0.1', '999.1.1.1']}),
+            finding(1, 'one', 'strings', strings={'ips': ['2.5.4.3', '8.8.8.8', '192.168.0.1', '999.1.1.1']}),
             finding(2, 'two', 'network', 'medium', network_analysis={'top_dst_ips': [{'ip': '8.8.8.8'}, {'ip': '1.0.16.1'}]}),
             finding(3, 'two', 'entropy', 'high', note='9.9.9.9 is not an address here'),
             finding(4, 'other', 'strings', 'critical', strings={'ips': ['5.5.5.5']}),
