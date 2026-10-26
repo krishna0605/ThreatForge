@@ -177,6 +177,27 @@ def test_research_error_analysis_returns_summary(client, auth_headers, monkeypat
     assert response.get_json()["summary"]["false_positive_count"] == 1
 
 
+def test_samples_of_several_runs_are_listed_once(monkeypatch):
+    from app.services import research_service
+    from tests.fake_supabase import FakeSupabase
+
+    def output(sample, error_type=None, run='a', reasons=()):
+        return {'sample_id': sample, 'error_type': error_type, 'experiment_id': run, 'model_name': 'm',
+                'dataset_id': 'd', 'prediction_label': None, 'confidence': 0.9, 'top_features': list(reasons)}
+
+    database = FakeSupabase(result_columns=False, model_outputs=[
+        output('one', 'case_study'), output('one', reasons=['port']), output('one', run='b'), output('hidden', run='c'),
+        output('two', 'false_negative'), output('two', 'false_negative', run='b'),
+    ])
+    monkeypatch.setattr(research_service, 'supabase', database)
+    monkeypatch.setattr(research_service, '_visible_experiment_ids', lambda user_id: ['a', 'b'])
+    assert [row['sample_id'] for row in research_service.explained_samples()['samples']] == ['one']
+    assert research_service.explainability('one', {})['top_features'] == ['port']
+    missed = research_service.error_analysis({'error_type': 'false_negative'}, 10)
+    assert [row['sample_id'] for row in missed['errors']] == ['two']
+    assert missed['summary']['false_negative_count'] == 1
+
+
 def test_migration_contains_required_research_tables_and_rls():
     sql = Path('supabase/migrations/0002_research_artifacts.sql').read_text(encoding='utf-8')
     assert 'CREATE TABLE IF NOT EXISTS public.research_experiments' in sql
