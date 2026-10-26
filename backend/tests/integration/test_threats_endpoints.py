@@ -53,6 +53,13 @@ def test_an_unreachable_catalog_is_not_shown_as_empty(client, auth_headers, cata
     assert client.get('/api/threats/attacks', headers=auth_headers).status_code == 503
 
 
+@pytest.mark.parametrize('maker, name, shown', [
+    ('Apple', 'iOS', 'Apple iOS'), ('Acronis', 'Acronis Backup', 'Acronis Backup'), ('', 'Router', 'Router'),
+])
+def test_the_maker_is_named_once(maker, name, shown):
+    assert known_attacks._product(maker, name) == shown
+
+
 def finding(number, scan_id, finding_type, severity='low', **details):
     return {'id': str(number), 'scan_id': scan_id, 'finding_type': finding_type, 'severity': severity,
             'title': f'Finding {number}', 'details': details, 'detected_at': f'2026-12-0{number}T10:00:00+00:00'}
