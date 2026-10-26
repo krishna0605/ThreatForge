@@ -3,12 +3,13 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { CircleHelp } from 'lucide-react';
 import { ApiError } from '@/lib/api';
-import { datasetName, modelName, percent, useExplanation, useSamples, words, type Explanation, type Reason, type Sample } from '@/lib/research';
+import { datasetName, modelName, percent, reasonName, useExplanation, useSamples, type Explanation, type Reason, type Sample } from '@/lib/research';
 import { RowsLoading } from '../ScanRows';
 import { Blank, LoadFailed } from '../States';
 
 const keyOf = (sample: string, model: string | null) => `${model ?? ''} ${sample}`;
 const MOST_REASONS = 8;
+const ANSWERS: Record<string, string> = { benign: 'The model said: harmless', suspicious: 'The model said: suspicious', malicious: 'The model said: malicious' };
 
 function groupByModel(samples: Sample[]) {
   const groups = new Map<string, Map<string, Sample>>();
