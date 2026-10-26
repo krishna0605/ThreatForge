@@ -80,12 +80,11 @@ function Reasons({ explanation }: { explanation: Explanation }) {
   const largest = Math.max(...reasons.map(({ impact }) => Math.abs(impact ?? 0)), 0);
   return (
     <div className="p-5 md:p-7">
-      <h2 className="heading">{explanation.prediction_label ? `The model said: ${explanation.prediction_label.toLowerCase()}` : 'What the model saw'}</h2>
+      <h2 className="heading">{ANSWERS[explanation.prediction_label ?? ''] ?? 'What the model saw'}</h2>
       <p className="mt-1">
         {modelName(explanation.model)} on {datasetName(explanation.dataset_id)}
-        {explanation.confidence !== null && `, threat score ${percent(explanation.confidence)}`}
+        {explanation.risk_score !== null && `, threat score ${percent(explanation.risk_score)}`}
       </p>
-      {explanation.analyst_explanation && <p className="mt-4 max-w-[72ch]">{explanation.analyst_explanation}</p>}
       {reasons.length > 0 && (
         <>
           <h3 className="mt-7 mb-3 font-medium">What counted most</h3>
@@ -106,7 +105,7 @@ function ReasonRow({ reason, share }: { reason: Reason; share: number }) {
   return (
     <li className="grid gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
       <span className="min-w-0">
-        <span className="text-ink [overflow-wrap:anywhere]">{words(reason.feature)}</span>
+        <span className="text-ink [overflow-wrap:anywhere]">{reasonName(reason.feature)}</span>
         <span className="text-mute tabular-nums"> {shown(reason.value)}</span>
       </span>
       <span className="flex items-center gap-3">
