@@ -186,7 +186,8 @@ class FileAnalyzer:
 
         for s in all_strings:
             found_url = url_pattern.findall(s)
-            found_ip = [address for version, address in ip_pattern.findall(s) if not version]
+            found_ip = [address for version, address in ip_pattern.findall(s)
+                        if not version and (found_url or not CERTIFICATE_FIELD.fullmatch(address))]
             found_email = email_pattern.findall(s)
             found_reg = registry_pattern.findall(s)
             found_exec = exec_pattern.findall(s)
