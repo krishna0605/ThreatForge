@@ -54,10 +54,7 @@ function Table({ rows }: { rows: Measured[] }) {
             <tr key={`${row.dataset_id} ${row.model_name}`}>
               <th scope="row" className="py-3 pl-5 font-normal md:pl-7">
                 <span className="block font-medium text-ink">{modelName(row.model_name)}</span>
-                <span className="block text-sm text-mute">
-                  {datasetName(row.dataset_id)}
-                  {!isImproved(row.model_stage) && ' · Simple method to compare with'}
-                </span>
+                <span className="block text-sm text-mute">{datasetName(row.dataset_id)}</span>
               </th>
               <td className="px-3 text-right">{percent(row.recall)}</td>
               <td className="px-3 text-right">{percent(row.false_positive_rate)}</td>
