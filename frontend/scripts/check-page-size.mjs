@@ -12,7 +12,6 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 // without knowing what was added.
 const PUBLIC = { script: 175, style: 15 };
 const WORKSPACE = { script: 195, style: 15 };
-const OLD_WORKSPACE = { script: 380, style: 50 };
 const PAGES = {
   '/': PUBLIC,
   '/vision': PUBLIC,
@@ -26,7 +25,12 @@ const PAGES = {
   '/scans': WORKSPACE,
   '/scans/new': WORKSPACE,
   '/reports': WORKSPACE,
-  '/rules': OLD_WORKSPACE,
+  '/rules': WORKSPACE,
+  '/rules/new': WORKSPACE,
+  '/threats/feed': WORKSPACE,
+  '/threats/map': WORKSPACE,
+  '/settings/security': WORKSPACE,
+  '/research': WORKSPACE,
 };
 
 const server = '.next/standalone/server.js';
