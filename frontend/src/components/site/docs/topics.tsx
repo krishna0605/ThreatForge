@@ -490,8 +490,9 @@ function textOf(node: unknown): string {
   if (typeof node === 'string' || typeof node === 'number') return `${node} `;
   if (Array.isArray(node)) return node.map(textOf).join('');
   if (node && typeof node === 'object' && 'props' in node) {
-    const { className: _class, ...props } = node.props as Record<string, unknown>;
-    return Object.values(props).map(textOf).join('');
+    return Object.entries(node.props as Record<string, unknown>)
+      .map(([name, value]) => (name === 'className' ? '' : textOf(value)))
+      .join('');
   }
   return '';
 }
