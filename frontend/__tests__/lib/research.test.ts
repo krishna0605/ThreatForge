@@ -13,10 +13,11 @@ it.each([[0.99817, '99.8%'], [1, '100%'], [0.901, '90%'], [0.0007, '0.1%'], [0, 
 );
 
 it('reads the start of a run from its name', () => {
-  expect(startOf('network_xgboost_cicids2017_20260608T165149227451Z')).toBe('2026-06-08T16:51:00Z');
-  expect(startOf('local')).toBeNull();
+  expect(startOf('network_xgboost_cicids2017_20260608T165149227451Z')).toBe('2026-06-08T16:51:49Z');
+  expect(startOf('local')).toBe('');
 });
 
-it('names models in words', () => {
+it('names models and reasons in words', () => {
+  expect(reasonName('bwd_packet_length_std')).toBe('Reply packet length spread');
   expect([modelName('xgboost_classifier'), modelName('decision_tree'), modelName(null)]).toEqual(['XGBoost', 'Decision tree', 'Unknown model']);
 });
