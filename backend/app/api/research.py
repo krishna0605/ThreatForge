@@ -95,6 +95,16 @@ def research_results():
         return _error("Failed to load research results", "research_results_failed", 500)
 
 
+@api_bp.route('/research/explainability', methods=['GET'])
+@jwt_required()
+def research_explained_samples():
+    """Return the samples that have an explanation."""
+    try:
+        return jsonify(research_service.explained_samples(user_id=get_jwt_identity())), 200
+    except Exception:
+        return _error("Failed to load research explanations", "research_explanations_failed", 500)
+
+
 @api_bp.route('/research/explainability/<sample_id>', methods=['GET'])
 @jwt_required()
 def research_explainability(sample_id):
