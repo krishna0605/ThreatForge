@@ -57,11 +57,11 @@ function Table({ rows }: { rows: Measured[] }) {
                 <span className="block font-medium text-ink">{modelName(row.model_name)}</span>
                 <span className="block text-sm text-mute">{datasetName(row.dataset_id)}</span>
               </th>
-              <td className="px-3 text-right">{percent(row.recall)}</td>
-              <td className="px-3 text-right">{percent(row.false_positive_rate)}</td>
-              <td className="pr-5 pl-8 md:pr-7">
-                <span className="flex items-center gap-3">
-                  <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+              <td className="px-1.5 text-right md:px-3">{percent(row.recall)}</td>
+              <td className="px-1.5 text-right md:px-3">{percent(row.false_positive_rate)}</td>
+              <td className="pr-5 pl-1.5 md:pr-7 md:pl-8">
+                <span className="flex items-center justify-end gap-3">
+                  <span aria-hidden className="h-1.5 flex-1 max-md:hidden overflow-hidden rounded-full bg-line">
                     <span className={`block h-full rounded-full ${index ? 'bg-mute' : 'bg-accent'}`} style={{ width: `${(row.f1 ?? 0) * 100}%` }} />
                   </span>
                   <span className="w-12 text-right text-ink">{percent(row.f1)}</span>
