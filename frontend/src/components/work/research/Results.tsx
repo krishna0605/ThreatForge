@@ -41,13 +41,13 @@ export default function Results() {
 function Table({ rows }: { rows: Measured[] }) {
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Comparison of the models">
-      <table className="w-full min-w-[620px] text-left tabular-nums">
+      <table className="w-full text-left tabular-nums">
         <thead className="border-b border-line text-sm text-mute">
           <tr>
             <th scope="col" className="py-3 pl-5 font-normal md:pl-7">Model</th>
-            <th scope="col" className="px-3 text-right font-normal">Found</th>
-            <th scope="col" className="px-3 text-right font-normal">False alarms</th>
-            <th scope="col" className="w-52 pr-5 pl-8 font-normal md:pr-7">Balance</th>
+            <th scope="col" className="px-1.5 text-right font-normal md:px-3">Found</th>
+            <th scope="col" className="px-1.5 text-right font-normal md:px-3">False alarms</th>
+            <th scope="col" className="pr-5 pl-1.5 font-normal max-md:text-right md:w-52 md:pr-7 md:pl-8">Balance</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
