@@ -8,7 +8,7 @@ from typing import Dict, Any
 
 # Numbers in the shape of an address that programs carry for other reasons: "2.5.4.3" stands for
 # a name in a certificate, and "6.0.0.0" is a version.
-NOT_AN_ADDRESS = re.compile(r'2\.5\.(?:4|8|29)\.\d+|1\.3\.6\.1|\d+\.\d+\.0\.0')
+NOT_AN_ADDRESS = re.compile(r'2\.5\.(?:4|8|29)\.\d+|1\.3\.(?:6|14|36|101|132)\.\d+|\d+\.\d+\.0\.0')
 
 
 class FileAnalyzer:
