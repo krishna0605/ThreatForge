@@ -144,7 +144,8 @@ function Devices() {
 const PHONES = ['iPhone', 'iPad', 'Android'];
 
 function DeviceRow({ device, onEnd }: { device: Device; onEnd: () => void }) {
-  const name = `${device.browser ?? 'Unknown browser'} on ${device.os ?? 'unknown system'}`;
+  const known = [device.browser, device.os].filter((part) => part && !part.startsWith('Unknown'));
+  const name = known.join(' on ') || 'Unknown device';
   const Icon = PHONES.includes(device.os ?? '') ? Smartphone : Laptop;
   return (
     <li className="flex items-center gap-4 py-3 first:pt-0">
