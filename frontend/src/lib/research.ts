@@ -128,7 +128,7 @@ export function percent(part: number | null | undefined) {
   if (part === null || part === undefined) return '';
   const value = part * 100;
   // A result just below 100 must not look perfect.
-  return `${(value > 99 && value < 100) || (value > 0 && value < 1) ? value.toFixed(1) : Math.round(value)}%`;
+  return `${(value > 99 && value < 100) || (value >= 0.05 && value < 1) ? value.toFixed(1) : Math.round(value)}%`;
 }
 
 /** The name of a run ends with the moment it started, for example 20260608T165149227451Z. */
