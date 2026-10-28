@@ -15,7 +15,7 @@ it('keeps the newest result of each model, best first', () => {
   expect(rows.map(({ model_name, f1 }) => `${model_name} ${f1}`)).toEqual(['b 0.9', 'xgboost_classifier 0.7', 'a 0.5', 'c null']);
 });
 
-it.each([[0.99817, '99.8%'], [1, '100%'], [0.901, '90%'], [0.0007, '0.1%'], [0, '0%'], [null, '']])(
+it.each([[0.99817, '99.8%'], [1, '100%'], [0.901, '90%'], [0.0007, '0.1%'], [0.0001, '0%'], [0, '0%'], [null, '']])(
   'never rounds %s up to a perfect result',
   (value, text) => expect(percent(value)).toBe(text),
 );
