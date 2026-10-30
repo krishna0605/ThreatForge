@@ -1,6 +1,6 @@
 # API Reference
 
-All endpoints below need the `Authorization: Bearer <access token>` header unless noted otherwise.
+All endpoints below need the `Authorization: Bearer <access token>` header unless noted otherwise. Your own programs can send `X-API-Key: <key>` instead to start scans and read results.
 
 ## Scans and Reports
 
@@ -35,6 +35,58 @@ All endpoints below need the `Authorization: Bearer <access token>` header unles
 | 80 to 100 | `malicious` |
 
 A scan is `incomplete` when a needed check could not run and nothing serious was found. It has a score of 0, but that does not mean the file is clean.
+
+## Rules
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/rules` | Built-in rules and your own |
+| `GET` | `/api/rules/<rule_id>` | One rule with its text |
+| `POST` | `/api/rules` | Add a rule: `name`, `rule_content`, `category`, `severity` |
+| `PUT` | `/api/rules/<rule_id>` | Change any of these, or `is_enabled` |
+| `DELETE` | `/api/rules/<rule_id>` | Delete your own rule |
+| `POST` | `/api/rules/validate` | Check a rule. Every mistake comes with its line |
+| `POST` | `/api/rules/test` | Try `rule_content` on a `text` or a `file` of up to 10 MB, as a form |
+
+Built-in rules can be read and copied, but not changed. A rule with a mistake is not saved.
+
+## Threats
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/threats/attacks` | Weaknesses that attackers use now, from the catalog of CISA. Accepts `q`, `ransomware=true`, `page` and `per_page` |
+| `GET` | `/api/threats/findings` | The latest serious findings in your files |
+| `GET` | `/api/threats/places` | Countries behind the internet addresses in your files. An estimate |
+
+`/api/threats/attacks` answers `503` when the catalog cannot be reached and no earlier copy exists.
+
+## Notifications
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/notifications` | Messages in the app |
+| `PUT` | `/api/notifications/<id>/read`, `/api/notifications/read-all` | Mark as read |
+| `GET`, `PUT` | `/api/notifications/preferences` | What is sent by email and to the browser. `email_ready` and `push_key` say what this server can send |
+| `PUT`, `DELETE` | `/api/notifications/push` | Connect or disconnect this browser |
+| `POST` | `/api/notifications/test` | Send a test message |
+
+## Account and security
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET`, `PUT` | `/api/auth/me` | Your profile |
+| `PUT` | `/api/auth/change-password` | Change the password and sign out all other devices |
+| `POST` | `/api/auth/mfa/enroll`, `/verify`, `/disable` | Set up, turn on and turn off the second step |
+| `GET`, `DELETE` | `/api/security/sessions` | Signed-in devices, or sign out all others |
+| `DELETE` | `/api/security/sessions/<session_id>` | Sign out one device |
+| `GET`, `PUT` | `/api/security/preferences` | Sign-out after a time without use, and whether the allowlist is on |
+| `GET`, `POST` | `/api/security/allowlist` | Addresses that new sign-ins and API keys may come from |
+| `DELETE` | `/api/security/allowlist/<entry_id>` | Remove an address |
+| `GET` | `/api/security/activity` | What happened in your account, newest first. `before` loads older entries |
+| `GET`, `POST` | `/api/api-keys` | List keys, or create one with `label` and `expires_in_days`. The key itself is shown once |
+| `DELETE` | `/api/api-keys/<key_id>` | Delete a key. It stops working at once |
+
+The allowlist can only be turned on when it contains the address in use, so nobody locks themselves out.
 
 ## Report Research Evidence
 
