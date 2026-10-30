@@ -429,6 +429,9 @@ export const TOPICS: Topic[] = [
               ['GET', '/api/rules', 'List YARA rules'],
               ['POST', '/api/rules', 'Add a rule'],
               ['POST', '/api/rules/validate', 'Check a rule before saving'],
+              ['POST', '/api/rules/test', 'Try a rule on text or a file'],
+              ['GET', '/api/threats/attacks', 'Weaknesses attackers use now'],
+              ['GET', '/api/api-keys', 'List your API keys'],
             ].map(([method, path, purpose]) => [
               <span key="m" className="font-mono text-sm">{method}</span>,
               <span key="p" className="font-mono text-sm">{path}</span>,
