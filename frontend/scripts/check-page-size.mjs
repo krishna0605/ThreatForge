@@ -1,8 +1,6 @@
 // Fails when a page sends more script or styles than its limit.
 // Run after `npm run build`: it starts the built site, opens every page the way
 // a browser would and adds up the compressed size of the files it asks for.
-import { spawn } from 'node:child_process';
-import { cpSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 
 const PORT = Number(process.env.PORT ?? 3210);
@@ -33,18 +31,8 @@ const PAGES = {
   '/research': WORKSPACE,
 };
 
-const server = '.next/standalone/server.js';
-if (!existsSync(server)) {
-  console.error('No build found. Run `npm run build` first.');
-  process.exit(1);
-}
-// The standalone server expects the static files next to it.
-cpSync('.next/static', '.next/standalone/.next/static', { recursive: true });
-
-const site = spawn(process.execPath, [server], {
-  env: { ...process.env, PORT: String(PORT), HOSTNAME: '127.0.0.1' },
-  stdio: ['ignore', 'ignore', 'inherit'],
-});
+process.env.PORT = String(PORT);
+const { site } = await import('./serve-build.mjs');
 
 async function waitForSite() {
   for (let attempt = 0; attempt < 60; attempt += 1) {
