@@ -50,7 +50,7 @@ export default function RulePage({ id }: { id: string }) {
   if (!error) return <Loading />;
   if (!(error instanceof ApiError && error.status === 404)) return <LoadFailed what="This rule" retry={refetch} />;
   return (
-    <Blank icon={CircleAlert} title="This rule does not exist" text="It may have been deleted.">
+    <Blank alone icon={CircleAlert} title="This rule does not exist" text="It may have been deleted.">
       <Link href="/rules" className="btn btn-quiet btn-small">
         All rules
       </Link>
