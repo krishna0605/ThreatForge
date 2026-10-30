@@ -51,13 +51,13 @@ export default function ReportPage({ id }: { id: string }) {
       ) : (
         <section className="panel mx-auto max-w-[900px]">
           {scan ? (
-            <Blank icon={ScanLine} title="There is no report yet" text="A report is ready as soon as its scan has finished.">
+            <Blank alone icon={ScanLine} title="There is no report yet" text="A report is ready as soon as its scan has finished.">
               <Link href={`/scans/${id}`} className="btn btn-quiet btn-small">
                 Open scan
               </Link>
             </Blank>
           ) : missing ? (
-            <Blank icon={FileX} title="This report does not exist" text="It may have been deleted, or it belongs to another account.">
+            <Blank alone icon={FileX} title="This report does not exist" text="It may have been deleted, or it belongs to another account.">
               <Link href="/reports" className="btn btn-quiet btn-small">
                 All reports
               </Link>
