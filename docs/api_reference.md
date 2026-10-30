@@ -115,6 +115,10 @@ Supported query parameters:
 - `model`
 - `stage`
 
+### `GET /api/research/explainability`
+
+Returns the samples that have an explanation, each one once.
+
 ### `GET /api/research/explainability/<sample_id>`
 
 Returns one indexed sample explanation.
@@ -156,7 +160,7 @@ List endpoints return empty arrays with `200` when no research artifacts are ind
 
 ## ML-Service Research APIs
 
-Phase 11 adds research-facing endpoints to the FastAPI ML-service. These endpoints use the ML-service API key, not the backend JWT.
+The FastAPI ML-service has endpoints for research. They use the ML-service API key, not the backend JWT.
 
 Required header:
 
@@ -166,7 +170,7 @@ X-API-Key: <ML_API_KEY>
 
 ### `GET /research/metrics`
 
-Returns summarized local experiment metrics from generated Phase 5-9 artifacts.
+Returns summarized local experiment metrics from generated run files.
 
 Supported query parameters:
 
@@ -192,7 +196,7 @@ Runtime models come from the ML-service model registry. Research models come fro
 
 ### `POST /research/explain`
 
-Generates Phase 7 explanations for a completed experiment run.
+Generates explanations for a completed experiment run.
 
 Request:
 
@@ -215,7 +219,7 @@ Default `/predict` responses are unchanged. Research mode adds a lightweight exp
 
 ## ML-Service Research Error Shape
 
-New ML-service research API errors use:
+ML-service research API errors use:
 
 ```json
 {
