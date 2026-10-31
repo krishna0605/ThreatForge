@@ -100,7 +100,7 @@ function Account() {
 
   return (
     <Menu
-      label={`Account of ${name}`}
+      label={`${initials}, account of ${name}`}
       className="w-64"
       buttonClass="tool"
       button={
