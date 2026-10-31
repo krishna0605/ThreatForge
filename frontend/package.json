@@ -11,6 +11,7 @@
     "check:size": "node scripts/check-page-size.mjs",
     "test": "jest",
     "test:coverage": "jest --coverage",
+    "test:browser": "playwright test",
     "analyze": "cross-env ANALYZE=true next build"
   },
   "dependencies": {
@@ -35,7 +36,9 @@
     "react-dom": "19.2.9"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@next/bundle-analyzer": "^16.5.3",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
