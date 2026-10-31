@@ -71,8 +71,9 @@ async def process_upload(file: UploadFile, analysis_func, valid_exts=None):
         result = analysis_func(temp_filename, file.filename)
         
         if "error" in result:
-             raise HTTPException(status_code=500, detail=result["error"])
-             
+            # The file is damaged or empty. Sending it again would not help.
+            raise HTTPException(status_code=422, detail="This file could not be read")
+
         return result
         
     except HTTPException:
