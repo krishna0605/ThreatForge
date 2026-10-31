@@ -41,12 +41,12 @@ class NetworkFeatureExtractor:
                 with open(pcap_input, "rb") as f:
                     # Use mmap for large file support
                     with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                        packets = NetworkFeatureExtractor._parse_pcap(mm)
+                        packets = list(read_packets(mm))
             elif isinstance(pcap_input, bytes):
-                packets = NetworkFeatureExtractor._parse_pcap(pcap_input)
+                packets = list(read_packets(pcap_input))
             else:
                  # Attempt to read if it's a file-like object
-                 packets = NetworkFeatureExtractor._parse_pcap(pcap_input.read())
+                 packets = list(read_packets(pcap_input.read()))
 
             if not packets:
                 return {'error': 'No packets parsed from PCAP'}
