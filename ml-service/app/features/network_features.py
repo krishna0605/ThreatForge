@@ -1,8 +1,8 @@
 """Network Feature Extraction for PCAP Analysis"""
-import io
-import struct
-from typing import Dict, Any, List
+from typing import Dict, Any
 from collections import Counter
+
+from app.features.captures import read_packets
 
 
 class NetworkFeatureExtractor:
@@ -35,7 +35,7 @@ class NetworkFeatureExtractor:
         - IOC detection
         """
         import mmap
-        
+
         try:
             if isinstance(pcap_input, str):
                 with open(pcap_input, "rb") as f:
