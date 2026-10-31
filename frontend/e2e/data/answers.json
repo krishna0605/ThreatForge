@@ -1,0 +1,3129 @@
+{
+ "scans": [
+  {
+   "can_retry": false,
+   "checks": [
+    {
+     "can_retry": false,
+     "id": "file",
+     "ms": 1,
+     "name": "File details",
+     "reason": "Document, recognized by its contents.",
+     "result": {
+      "filename": "report.docx",
+      "kind": "Document",
+      "magic_description": "Microsoft Word 2007+",
+      "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "sha256": "b2ddbc3d1ea47711cfa32b9be4e137443f5ab59dc57abfeb2df1d52544269791",
+      "size": 177713
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "entropy",
+     "ms": 2,
+     "name": "Randomness",
+     "reason": "Files of this kind normally look random, so the value says little here.",
+     "result": {
+      "entropy": 7.9969,
+      "limit": 7.5
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "program",
+     "ms": null,
+     "name": "Program structure",
+     "reason": "Only for Windows programs.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "rules",
+     "ms": 6,
+     "name": "Detection rules",
+     "reason": "0 of 5 rules matched.",
+     "result": {
+      "matches": [],
+      "rules_used": 5,
+      "unreadable_rules": []
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "malware",
+     "ms": null,
+     "name": "Malware model",
+     "reason": "Only for Windows programs.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "hidden_data",
+     "ms": null,
+     "name": "Hidden data",
+     "reason": "Only for images.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "network",
+     "ms": null,
+     "name": "Network traffic",
+     "reason": "Only for network captures.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "strings",
+     "ms": 4,
+     "name": "Text inside the file",
+     "reason": "290 pieces of text read.",
+     "result": {
+      "commands": [],
+      "emails": [],
+      "ips": [],
+      "registry_keys": [],
+      "suspicious_strings": [],
+      "total_strings": 290,
+      "urls": []
+     },
+     "state": "clear"
+    }
+   ],
+   "complete": true,
+   "completed_at": "2026-12-24T11:37:30.745306+00:00",
+   "created_at": "2026-12-24T11:37:30.046212+00:00",
+   "duration_seconds": 0.01,
+   "files": [
+    {
+     "entropy": 7.9969,
+     "file_hash_sha256": "b2ddbc3d1ea47711cfa32b9be4e137443f5ab59dc57abfeb2df1d52544269791",
+     "file_size": 177713,
+     "filename": "report.docx",
+     "id": "cf59a78c-7424-4577-9ab8-807beaca97e3",
+     "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+     "uploaded_at": "2026-12-24T11:37:30.05018+00:00"
+    }
+   ],
+   "findings": [],
+   "id": "1a195588-cce2-495b-a95b-0cd5572bce23",
+   "kind": "document",
+   "kind_label": "Document",
+   "options": {
+    "enable_entropy": true,
+    "enable_ml": true,
+    "enable_pcap": true,
+    "enable_pe": true,
+    "enable_stego": true,
+    "enable_yara": true,
+    "priority": "normal",
+    "yara_ruleset": "all"
+   },
+   "research_evidence": {
+    "enabled": false,
+    "limitations": [
+     "Research explanation artifacts are not available for this scan."
+    ],
+    "source": "unavailable"
+   },
+   "review_note": null,
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 0,
+   "status": "completed",
+   "threats_found": 0,
+   "total_files": 1,
+   "verdict": "clean"
+  },
+  {
+   "can_retry": false,
+   "checks": [
+    {
+     "can_retry": false,
+     "id": "file",
+     "ms": 2,
+     "name": "File details",
+     "reason": "Program, recognized by its contents.",
+     "result": {
+      "filename": "packed_program.exe",
+      "kind": "Program",
+      "magic_description": "PE32+ executable for MS Windows 10.00 (console), x86-64, 7 sections",
+      "mime_type": "application/vnd.microsoft.portable-executable",
+      "sha256": "12be6df1a225ea704fe5ed7a181a9e47c960b7697e7c3a81754e7f831e79639c",
+      "size": 665536
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "entropy",
+     "ms": 8,
+     "name": "Randomness",
+     "reason": "The contents look packed or encrypted.",
+     "result": {
+      "entropy": 7.9395,
+      "limit": 7.5
+     },
+     "state": "found"
+    },
+    {
+     "can_retry": false,
+     "id": "program",
+     "ms": 67,
+     "name": "Program structure",
+     "reason": "7 sections, 0 libraries.",
+     "result": {
+      "entry_point": "0x1300",
+      "image_base": "0x140000000",
+      "import_count": 0,
+      "imports": [],
+      "is_pe": true,
+      "number_of_sections": 7,
+      "sections": [
+       {
+        "entropy": 7.9951,
+        "executable": true,
+        "name": ".text",
+        "raw_size": 32768,
+        "virtual_size": 30080
+       },
+       {
+        "entropy": 0.0159,
+        "executable": true,
+        "name": "fothk",
+        "raw_size": 4096,
+        "virtual_size": 4096
+       },
+       {
+        "entropy": 7.9761,
+        "executable": false,
+        "name": ".rdata",
+        "raw_size": 8192,
+        "virtual_size": 6764
+       },
+       {
+        "entropy": 0.0487,
+        "executable": false,
+        "name": ".data",
+        "raw_size": 4096,
+        "virtual_size": 2112
+       },
+       {
+        "entropy": 1.4218,
+        "executable": false,
+        "name": ".pdata",
+        "raw_size": 4096,
+        "virtual_size": 1068
+       },
+       {
+        "entropy": 2.5692,
+        "executable": false,
+        "name": ".rsrc",
+        "raw_size": 4096,
+        "virtual_size": 2064
+       },
+       {
+        "entropy": 0.1814,
+        "executable": false,
+        "name": ".reloc",
+        "raw_size": 4096,
+        "virtual_size": 136
+       }
+      ]
+     },
+     "state": "found"
+    },
+    {
+     "can_retry": false,
+     "id": "rules",
+     "ms": 8,
+     "name": "Detection rules",
+     "reason": "0 of 5 rules matched.",
+     "result": {
+      "matches": [],
+      "rules_used": 5,
+      "unreadable_rules": []
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "malware",
+     "ms": 58,
+     "name": "Malware model",
+     "reason": "The model rates this program 41 of 100.",
+     "result": {
+      "features": {
+       "entropy": 7.9395,
+       "pe_sections": [
+        {
+         "entropy": 7.9951,
+         "name": ".text",
+         "size": 32768
+        },
+        {
+         "entropy": 0.0159,
+         "name": "fothk",
+         "size": 4096
+        },
+        {
+         "entropy": 7.9761,
+         "name": ".rdata",
+         "size": 8192
+        },
+        {
+         "entropy": 0.0487,
+         "name": ".data",
+         "size": 4096
+        },
+        {
+         "entropy": 1.4218,
+         "name": ".pdata",
+         "size": 4096
+        },
+        {
+         "entropy": 2.5692,
+         "name": ".rsrc",
+         "size": 4096
+        },
+        {
+         "entropy": 0.1814,
+         "name": ".reloc",
+         "size": 4096
+        }
+       ],
+       "size": 665536,
+       "suspicious_imports": [],
+       "suspicious_sections": true
+      },
+      "label": "safe",
+      "ml_confidence": 20.0,
+      "ml_verdict": "safe",
+      "model_version": "1.0.0",
+      "reasons": [
+       "High entropy (7.94)",
+       "Packed/encrypted PE sections"
+      ],
+      "score": 41.0
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "hidden_data",
+     "ms": null,
+     "name": "Hidden data",
+     "reason": "Only for images.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "network",
+     "ms": null,
+     "name": "Network traffic",
+     "reason": "Only for network captures.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "strings",
+     "ms": 17,
+     "name": "Text inside the file",
+     "reason": "1145 pieces of text read.",
+     "result": {
+      "commands": [],
+      "emails": [],
+      "ips": [
+       "5.1.0.0"
+      ],
+      "registry_keys": [],
+      "suspicious_strings": [
+       "    version=\"5.1.0.0\""
+      ],
+      "total_strings": 1145,
+      "urls": []
+     },
+     "state": "found"
+    }
+   ],
+   "complete": true,
+   "completed_at": "2026-12-24T11:37:30.577333+00:00",
+   "created_at": "2026-12-24T11:37:29.910353+00:00",
+   "duration_seconds": 0.16,
+   "files": [
+    {
+     "entropy": 7.9395,
+     "file_hash_sha256": "12be6df1a225ea704fe5ed7a181a9e47c960b7697e7c3a81754e7f831e79639c",
+     "file_size": 665536,
+     "filename": "packed_program.exe",
+     "id": "9f6d00fb-9cf1-4463-bdd1-8768acd0214e",
+     "mime_type": "application/vnd.microsoft.portable-executable",
+     "uploaded_at": "2026-12-24T11:37:29.914654+00:00"
+    }
+   ],
+   "findings": [
+    {
+     "confidence": null,
+     "description": "The program code is packed or encrypted, so its real contents stay hidden until it runs.",
+     "details": {
+      "section": {
+       "entropy": 7.9951,
+       "executable": true,
+       "name": ".text",
+       "raw_size": 32768,
+       "virtual_size": 30080
+      }
+     },
+     "detected_at": "2026-12-24T11:37:30.573242+00:00",
+     "finding_type": "pe_header",
+     "id": "647df19c-5580-43dc-82bb-a9f40c9463e3",
+     "remediation": "Unpack the program and scan the result.",
+     "severity": "high",
+     "title": "Packed code in section .text"
+    },
+    {
+     "confidence": null,
+     "description": "Nearly every byte value appears equally often, as in packed or encrypted data.",
+     "details": {
+      "entropy": 7.9395,
+      "limit": 7.5
+     },
+     "detected_at": "2026-12-24T11:37:30.573189+00:00",
+     "finding_type": "entropy",
+     "id": "159128f6-8a4d-4ea3-bc6f-5e8f22a8511a",
+     "remediation": "Find out whether the file was packed on purpose. This alone does not make it harmful.",
+     "severity": "medium",
+     "title": "Contents look packed or encrypted (7.94 of 8)"
+    },
+    {
+     "confidence": null,
+     "description": "Ordinary files contain these too. They help to understand what the file does.",
+     "details": {
+      "strings": {
+       "commands": [],
+       "emails": [],
+       "ips": [
+        "5.1.0.0"
+       ],
+       "registry_keys": [],
+       "suspicious_strings": [
+        "    version=\"5.1.0.0\""
+       ],
+       "total_strings": 1145,
+       "urls": []
+      }
+     },
+     "detected_at": "2026-12-24T11:37:30.573258+00:00",
+     "finding_type": "strings",
+     "id": "0377660f-b5e4-4033-9fba-c70c858d0591",
+     "remediation": "Read the list and check that nothing in it surprises you.",
+     "severity": "info",
+     "title": "Addresses in the text"
+    }
+   ],
+   "id": "8c3b5c12-8a06-4293-8f86-4d9559a66470",
+   "kind": "program",
+   "kind_label": "Program",
+   "options": {
+    "enable_entropy": true,
+    "enable_ml": true,
+    "enable_pcap": true,
+    "enable_pe": true,
+    "enable_stego": true,
+    "enable_yara": true,
+    "priority": "normal",
+    "yara_ruleset": "all"
+   },
+   "research_evidence": {
+    "analyst_explanation": "The report marked this sample for analyst review because Packed code in section .text increased the risk score to 0.69.",
+    "artifact_references": [],
+    "confidence": null,
+    "dataset_id": null,
+    "enabled": true,
+    "limitations": [
+     "This explanation is decision-support evidence, not proof of malicious activity.",
+     "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."
+    ],
+    "mitre_attack": [
+     {
+      "source": "rule_or_finding_text",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1112",
+      "technique_name": "Modify Registry"
+     },
+     {
+      "source": "rule_or_finding_text",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1027",
+      "technique_name": "Obfuscated Files or Information"
+     }
+    ],
+    "model_name": "runtime_scan_evidence",
+    "model_stage": "runtime_report_evidence",
+    "prediction": 1,
+    "prediction_label": "suspicious",
+    "recommended_action": "Review supporting indicators and compare them with normal activity for this environment.",
+    "risk_score": 0.69,
+    "rule_matches": [],
+    "source": "scan_findings",
+    "task": "malware_feature_classification",
+    "top_features": [
+     {
+      "direction": "increases_risk",
+      "feature": "file_entropy",
+      "impact": 0.992,
+      "method": "runtime_file_metadata",
+      "value": 7.9395
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "section_entropy:.text",
+      "impact": 0.375,
+      "method": "runtime_pe_metadata",
+      "value": 7.9951
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "entropy",
+      "impact": 0.25,
+      "method": "runtime_entropy",
+      "value": 7.9395
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "suspicious_string_count",
+      "impact": 0.125,
+      "method": "runtime_string_metadata",
+      "value": 1
+     }
+    ]
+   },
+   "review_note": null,
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 69,
+   "status": "completed",
+   "threats_found": 2,
+   "total_files": 1,
+   "verdict": "suspicious"
+  },
+  {
+   "can_retry": false,
+   "checks": [
+    {
+     "can_retry": false,
+     "id": "file",
+     "ms": 1,
+     "name": "File details",
+     "reason": "Network capture, recognized by its contents.",
+     "result": {
+      "filename": "new_format.pcapng",
+      "kind": "Network capture",
+      "magic_description": "pcapng capture file - version 1.0",
+      "mime_type": "application/octet-stream",
+      "sha256": "4be0e39adfcb63f0796c8a77b7c61f325ba2bad764f64b975ff3d8ae33185f70",
+      "size": 28
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "entropy",
+     "ms": 0,
+     "name": "Randomness",
+     "reason": "Files of this kind normally look random, so the value says little here.",
+     "result": {
+      "entropy": 2.717,
+      "limit": 7.5
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "program",
+     "ms": null,
+     "name": "Program structure",
+     "reason": "Only for Windows programs.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "rules",
+     "ms": 4,
+     "name": "Detection rules",
+     "reason": "0 of 5 rules matched.",
+     "result": {
+      "matches": [],
+      "rules_used": 5,
+      "unreadable_rules": []
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "malware",
+     "ms": null,
+     "name": "Malware model",
+     "reason": "Only for Windows programs.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "hidden_data",
+     "ms": null,
+     "name": "Hidden data",
+     "reason": "Only for images.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "network",
+     "ms": 0,
+     "name": "Network traffic",
+     "reason": "The analysis service cannot read pcapng captures yet. Save it as .pcap and scan it again.",
+     "result": null,
+     "state": "failed"
+    },
+    {
+     "can_retry": false,
+     "id": "strings",
+     "ms": 0,
+     "name": "Text inside the file",
+     "reason": "0 pieces of text read.",
+     "result": {
+      "commands": [],
+      "emails": [],
+      "ips": [],
+      "registry_keys": [],
+      "suspicious_strings": [],
+      "total_strings": 0,
+      "urls": []
+     },
+     "state": "clear"
+    }
+   ],
+   "complete": false,
+   "completed_at": "2026-12-24T11:37:30.307109+00:00",
+   "created_at": "2026-12-24T11:37:29.762545+00:00",
+   "duration_seconds": 0.01,
+   "files": [
+    {
+     "entropy": 2.717,
+     "file_hash_sha256": "4be0e39adfcb63f0796c8a77b7c61f325ba2bad764f64b975ff3d8ae33185f70",
+     "file_size": 28,
+     "filename": "new_format.pcapng",
+     "id": "1b0d1c8f-9ac1-4a04-8811-1b9fe3a9bab1",
+     "mime_type": "application/octet-stream",
+     "uploaded_at": "2026-12-24T11:37:29.766643+00:00"
+    }
+   ],
+   "findings": [],
+   "id": "70f95405-1dd1-4dae-86d9-d6a08796dea6",
+   "kind": "capture",
+   "kind_label": "Network capture",
+   "options": {
+    "enable_entropy": true,
+    "enable_ml": true,
+    "enable_pcap": true,
+    "enable_pe": true,
+    "enable_stego": true,
+    "enable_yara": true,
+    "priority": "normal",
+    "yara_ruleset": "all"
+   },
+   "research_evidence": {
+    "enabled": false,
+    "limitations": [
+     "Research explanation artifacts are not available for this scan."
+    ],
+    "source": "unavailable"
+   },
+   "review_note": null,
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 0,
+   "status": "completed",
+   "threats_found": 0,
+   "total_files": 1,
+   "verdict": "incomplete"
+  },
+  {
+   "can_retry": false,
+   "checks": [
+    {
+     "can_retry": false,
+     "id": "file",
+     "ms": 1,
+     "name": "File details",
+     "reason": "Network capture, recognized by its contents.",
+     "result": {
+      "filename": "network_scan.pcap",
+      "kind": "Network capture",
+      "magic_description": "pcap capture file, microsecond ts (little-endian) - version 2.4 (Ethernet, capture length 65535)",
+      "mime_type": "application/vnd.tcpdump.pcap",
+      "sha256": "0e46d4f9b9303d99e6ba2d6ae858494ce76848468e6b43958073a9dec6969559",
+      "size": 28488
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "entropy",
+     "ms": 1,
+     "name": "Randomness",
+     "reason": "Files of this kind normally look random, so the value says little here.",
+     "result": {
+      "entropy": 3.3021,
+      "limit": 7.5
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "program",
+     "ms": null,
+     "name": "Program structure",
+     "reason": "Only for Windows programs.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "rules",
+     "ms": 5,
+     "name": "Detection rules",
+     "reason": "0 of 5 rules matched.",
+     "result": {
+      "matches": [],
+      "rules_used": 5,
+      "unreadable_rules": []
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "malware",
+     "ms": null,
+     "name": "Malware model",
+     "reason": "Only for Windows programs.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "hidden_data",
+     "ms": null,
+     "name": "Hidden data",
+     "reason": "Only for images.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "network",
+     "ms": 10,
+     "name": "Network traffic",
+     "reason": "405 packets read.",
+     "result": {
+      "anomaly_score": 9.0,
+      "avg_packet_size": 54.28,
+      "dns_queries": [
+       "kq3x9vb7tz1mwp4s.xyz",
+       "cdn77z.pw",
+       "x1y2z3w4v5u6t7s8.xyz",
+       "a8d7f6g5h4j3k2l1.top",
+       "update-check.tk"
+      ],
+      "heuristic_anomaly_detected": true,
+      "iocs_found": [],
+      "is_anomalous": true,
+      "ml_anomaly_detected": true,
+      "model_version": "1.0.0",
+      "packet_count": 405,
+      "protocols": {
+       "TCP": 400,
+       "UDP": 5
+      },
+      "std_packet_size": 2.56,
+      "suspicious_dns": [
+       "kq3x9vb7tz1mwp4s.xyz",
+       "cdn77z.pw",
+       "x1y2z3w4v5u6t7s8.xyz",
+       "a8d7f6g5h4j3k2l1.top",
+       "update-check.tk"
+      ],
+      "top_dst_ips": {
+       "1.1.1.1": 5,
+       "10.0.0.1": 1,
+       "10.0.0.2": 1,
+       "10.0.0.3": 1,
+       "10.0.0.4": 1,
+       "10.0.0.5": 1,
+       "10.0.0.6": 1,
+       "10.0.0.7": 1,
+       "10.0.0.8": 1,
+       "10.0.0.9": 1
+      },
+      "top_dst_ports": {
+       "445": 400,
+       "53": 5
+      },
+      "top_src_ips": {
+       "192.168.1.66": 405
+      },
+      "unique_flows": 405,
+      "unique_ports": 8
+     },
+     "state": "found"
+    },
+    {
+     "can_retry": false,
+     "id": "strings",
+     "ms": 1,
+     "name": "Text inside the file",
+     "reason": "5 pieces of text read.",
+     "result": {
+      "commands": [],
+      "emails": [],
+      "ips": [],
+      "registry_keys": [],
+      "suspicious_strings": [],
+      "total_strings": 5,
+      "urls": []
+     },
+     "state": "clear"
+    }
+   ],
+   "complete": true,
+   "completed_at": "2026-12-24T11:37:30.277299+00:00",
+   "created_at": "2026-12-24T11:37:29.688707+00:00",
+   "duration_seconds": 0.02,
+   "files": [
+    {
+     "entropy": 3.3021,
+     "file_hash_sha256": "0e46d4f9b9303d99e6ba2d6ae858494ce76848468e6b43958073a9dec6969559",
+     "file_size": 28488,
+     "filename": "network_scan.pcap",
+     "id": "db114804-cd1c-4853-b25f-051a2e579428",
+     "mime_type": "application/vnd.tcpdump.pcap",
+     "uploaded_at": "2026-12-24T11:37:29.69336+00:00"
+    }
+   ],
+   "findings": [
+    {
+     "confidence": null,
+     "description": "The pattern of connections differs from normal traffic, as in a network scan.",
+     "details": {
+      "network_analysis": {
+       "anomaly_score": 9.0,
+       "avg_packet_size": 54.28,
+       "dns_queries": [
+        "kq3x9vb7tz1mwp4s.xyz",
+        "cdn77z.pw",
+        "x1y2z3w4v5u6t7s8.xyz",
+        "a8d7f6g5h4j3k2l1.top",
+        "update-check.tk"
+       ],
+       "heuristic_anomaly_detected": true,
+       "iocs_found": [],
+       "is_anomalous": true,
+       "ml_anomaly_detected": true,
+       "model_version": "1.0.0",
+       "packet_count": 405,
+       "protocols": {
+        "TCP": 400,
+        "UDP": 5
+       },
+       "std_packet_size": 2.56,
+       "suspicious_dns": [
+        "kq3x9vb7tz1mwp4s.xyz",
+        "cdn77z.pw",
+        "x1y2z3w4v5u6t7s8.xyz",
+        "a8d7f6g5h4j3k2l1.top",
+        "update-check.tk"
+       ],
+       "top_dst_ips": {
+        "1.1.1.1": 5,
+        "10.0.0.1": 1,
+        "10.0.0.2": 1,
+        "10.0.0.3": 1,
+        "10.0.0.4": 1,
+        "10.0.0.5": 1,
+        "10.0.0.6": 1,
+        "10.0.0.7": 1,
+        "10.0.0.8": 1,
+        "10.0.0.9": 1
+       },
+       "top_dst_ports": {
+        "445": 400,
+        "53": 5
+       },
+       "top_src_ips": {
+        "192.168.1.66": 405
+       },
+       "unique_flows": 405,
+       "unique_ports": 8
+      }
+     },
+     "detected_at": "2026-12-24T11:37:30.272886+00:00",
+     "finding_type": "network",
+     "id": "90330fe1-a3ce-4b29-9956-de6451168a30",
+     "remediation": "Look at which device made the connections, and why.",
+     "severity": "medium",
+     "title": "Unusual traffic"
+    },
+    {
+     "confidence": null,
+     "description": "These names look random, or end in a way that is often misused.",
+     "details": {
+      "suspicious_domains": [
+       "kq3x9vb7tz1mwp4s.xyz",
+       "cdn77z.pw",
+       "x1y2z3w4v5u6t7s8.xyz",
+       "a8d7f6g5h4j3k2l1.top",
+       "update-check.tk"
+      ]
+     },
+     "detected_at": "2026-12-24T11:37:30.273004+00:00",
+     "finding_type": "network",
+     "id": "99e3e03b-b9fe-46e2-8e73-32833918d2c6",
+     "remediation": "Check whether you know these names.",
+     "severity": "low",
+     "title": "5 unusual website name(s)"
+    }
+   ],
+   "id": "995ce27a-786d-41ea-a661-d01a00257978",
+   "kind": "capture",
+   "kind_label": "Network capture",
+   "options": {
+    "enable_entropy": true,
+    "enable_ml": true,
+    "enable_pcap": true,
+    "enable_pe": true,
+    "enable_stego": true,
+    "enable_yara": true,
+    "priority": "normal",
+    "yara_ruleset": "all"
+   },
+   "research_evidence": {
+    "analyst_explanation": "The report marked this sample for analyst review because Unusual traffic increased the risk score to 0.42.",
+    "artifact_references": [],
+    "confidence": null,
+    "dataset_id": null,
+    "enabled": true,
+    "limitations": [
+     "This explanation is decision-support evidence, not proof of malicious activity.",
+     "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."
+    ],
+    "mitre_attack": [
+     {
+      "source": "rule_or_finding_text",
+      "tactic": "Command and Control",
+      "technique_id": "T1071",
+      "technique_name": "Application Layer Protocol"
+     }
+    ],
+    "model_name": "runtime_scan_evidence",
+    "model_stage": "runtime_report_evidence",
+    "prediction": 1,
+    "prediction_label": "suspicious",
+    "recommended_action": "Review the related flow context, source, destination, and timing before escalation.",
+    "risk_score": 0.42,
+    "rule_matches": [],
+    "source": "scan_findings",
+    "task": "network_anomaly_detection",
+    "top_features": [
+     {
+      "direction": "context",
+      "feature": "file_entropy",
+      "impact": 0.413,
+      "method": "runtime_file_metadata",
+      "value": 3.3021
+     }
+    ]
+   },
+   "review_note": null,
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 42,
+   "status": "completed",
+   "threats_found": 1,
+   "total_files": 1,
+   "verdict": "suspicious"
+  },
+  {
+   "can_retry": false,
+   "checks": [
+    {
+     "can_retry": false,
+     "id": "file",
+     "ms": 1,
+     "name": "File details",
+     "reason": "Image, recognized by its contents.",
+     "result": {
+      "filename": "hidden_data.png",
+      "kind": "Image",
+      "magic_description": "PNG image data, 480 x 320, 8-bit/color RGB, non-interlaced",
+      "mime_type": "image/png",
+      "sha256": "5d7ba6a03131ba267bfd11cde4283750cbd88a1bd81a9fdb03bc31ded3735753",
+      "size": 302191
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "entropy",
+     "ms": 4,
+     "name": "Randomness",
+     "reason": "Files of this kind normally look random, so the value says little here.",
+     "result": {
+      "entropy": 7.992,
+      "limit": 7.5
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "program",
+     "ms": null,
+     "name": "Program structure",
+     "reason": "Only for Windows programs.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "rules",
+     "ms": 6,
+     "name": "Detection rules",
+     "reason": "0 of 5 rules matched.",
+     "result": {
+      "matches": [],
+      "rules_used": 5,
+      "unreadable_rules": []
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "malware",
+     "ms": null,
+     "name": "Malware model",
+     "reason": "Only for Windows programs.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "hidden_data",
+     "ms": 34,
+     "name": "Hidden data",
+     "reason": "There are signs of hidden data.",
+     "result": {
+      "confidence": 0.45,
+      "features": {
+       "channels": {
+        "blue": {
+         "lsb_ratio": 0.5023177083333333,
+         "mean": 119.4985546875,
+         "std": 6.051283480819458
+        },
+        "green": {
+         "lsb_ratio": 0.5005794270833334,
+         "mean": 126.15383463541667,
+         "std": 73.71132981773357
+        },
+        "red": {
+         "lsb_ratio": 0.5006380208333333,
+         "mean": 126.2980078125,
+         "std": 73.72521339257817
+        }
+       },
+       "chi_square": 0.3354,
+       "dimensions": {
+        "height": 320,
+        "width": 480
+       },
+       "entropy": 7.5134,
+       "lsb_ones_ratio": 0.5012,
+       "lsb_suspicion_score": 0.9976,
+       "lsb_variance": 0.249999,
+       "mean_pixel": 123.98,
+       "std_pixel": 60.38
+      },
+      "has_hidden_data": true,
+      "indicators": [
+       "LSB ratio near 0.5 (0.5012)",
+       "red channel LSB ratio: 0.5006",
+       "green channel LSB ratio: 0.5006",
+       "blue channel LSB ratio: 0.5023"
+      ],
+      "method": "LSB",
+      "model_version": "1.0.0"
+     },
+     "state": "found"
+    },
+    {
+     "can_retry": false,
+     "id": "network",
+     "ms": null,
+     "name": "Network traffic",
+     "reason": "Only for network captures.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "strings",
+     "ms": 7,
+     "name": "Text inside the file",
+     "reason": "565 pieces of text read.",
+     "result": {
+      "commands": [],
+      "emails": [],
+      "ips": [],
+      "registry_keys": [],
+      "suspicious_strings": [],
+      "total_strings": 565,
+      "urls": []
+     },
+     "state": "clear"
+    }
+   ],
+   "complete": true,
+   "completed_at": "2026-12-24T11:37:30.227422+00:00",
+   "created_at": "2026-12-24T11:37:29.671277+00:00",
+   "duration_seconds": 0.05,
+   "files": [
+    {
+     "entropy": 7.992,
+     "file_hash_sha256": "5d7ba6a03131ba267bfd11cde4283750cbd88a1bd81a9fdb03bc31ded3735753",
+     "file_size": 302191,
+     "filename": "hidden_data.png",
+     "id": "b0a54b66-bb88-4b70-ae0d-9ff133349429",
+     "mime_type": "image/png",
+     "uploaded_at": "2026-12-24T11:37:29.675588+00:00"
+    }
+   ],
+   "findings": [
+    {
+     "confidence": 0.45,
+     "description": "The lowest bits of the pixels look more random than in an ordinary picture.",
+     "details": {
+      "stego_analysis": {
+       "confidence": 0.45,
+       "features": {
+        "channels": {
+         "blue": {
+          "lsb_ratio": 0.5023177083333333,
+          "mean": 119.4985546875,
+          "std": 6.051283480819458
+         },
+         "green": {
+          "lsb_ratio": 0.5005794270833334,
+          "mean": 126.15383463541667,
+          "std": 73.71132981773357
+         },
+         "red": {
+          "lsb_ratio": 0.5006380208333333,
+          "mean": 126.2980078125,
+          "std": 73.72521339257817
+         }
+        },
+        "chi_square": 0.3354,
+        "dimensions": {
+         "height": 320,
+         "width": 480
+        },
+        "entropy": 7.5134,
+        "lsb_ones_ratio": 0.5012,
+        "lsb_suspicion_score": 0.9976,
+        "lsb_variance": 0.249999,
+        "mean_pixel": 123.98,
+        "std_pixel": 60.38
+       },
+       "has_hidden_data": true,
+       "indicators": [
+        "LSB ratio near 0.5 (0.5012)",
+        "red channel LSB ratio: 0.5006",
+        "green channel LSB ratio: 0.5006",
+        "blue channel LSB ratio: 0.5023"
+       ],
+       "method": "LSB",
+       "model_version": "1.0.0"
+      }
+     },
+     "detected_at": "2026-12-24T11:37:30.22323+00:00",
+     "finding_type": "steganography",
+     "id": "51ee8fc5-5923-4d58-9d88-a636ed524129",
+     "remediation": "Compare it with the original picture, or examine it with a dedicated tool.",
+     "severity": "medium",
+     "title": "The image may contain hidden data"
+    }
+   ],
+   "id": "95198efa-9a82-4fd8-98f6-ba17b8c71e6b",
+   "kind": "image",
+   "kind_label": "Image",
+   "options": {
+    "enable_entropy": true,
+    "enable_ml": true,
+    "enable_pcap": true,
+    "enable_pe": true,
+    "enable_stego": true,
+    "enable_yara": true,
+    "priority": "normal",
+    "yara_ruleset": "all"
+   },
+   "research_evidence": {
+    "analyst_explanation": "The report marked this sample for analyst review because The image may contain hidden data increased the risk score to 0.41.",
+    "artifact_references": [],
+    "confidence": 0.45,
+    "dataset_id": null,
+    "enabled": true,
+    "limitations": [
+     "This explanation is decision-support evidence, not proof of malicious activity.",
+     "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."
+    ],
+    "mitre_attack": [],
+    "model_name": "runtime_scan_evidence",
+    "model_stage": "runtime_report_evidence",
+    "prediction": 1,
+    "prediction_label": "suspicious",
+    "recommended_action": "Review supporting indicators and compare them with normal activity for this environment.",
+    "risk_score": 0.41,
+    "rule_matches": [],
+    "source": "scan_findings",
+    "task": "steganography_detection",
+    "top_features": [
+     {
+      "direction": "increases_risk",
+      "feature": "file_entropy",
+      "impact": 0.999,
+      "method": "runtime_file_metadata",
+      "value": 7.992
+     }
+    ]
+   },
+   "review_note": "Test picture, hidden text is expected.",
+   "reviewed_at": "2026-12-24T15:06:03.032851+00:00",
+   "scan_type": "full",
+   "score": 41,
+   "status": "completed",
+   "threats_found": 1,
+   "total_files": 1,
+   "verdict": "suspicious"
+  },
+  {
+   "can_retry": false,
+   "checks": [
+    {
+     "can_retry": false,
+     "id": "file",
+     "ms": 2,
+     "name": "File details",
+     "reason": "Program, recognized by its contents.",
+     "result": {
+      "filename": "clean_notepad.exe",
+      "kind": "Program",
+      "magic_description": "PE32+ executable for MS Windows 10.00 (GUI), x86-64, 8 sections",
+      "mime_type": "application/vnd.microsoft.portable-executable",
+      "sha256": "2d0b3948c1edc5c6a1d1f3e3658613252cfbbfa1b98b46cb7cc8e5bf2efb158f",
+      "size": 360448
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "entropy",
+     "ms": 6,
+     "name": "Randomness",
+     "reason": "The contents do not look compressed or encrypted.",
+     "result": {
+      "entropy": 6.4826,
+      "limit": 7.5
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "program",
+     "ms": 80,
+     "name": "Program structure",
+     "reason": "8 sections, 50 libraries.",
+     "result": {
+      "entry_point": "0x19c0",
+      "image_base": "0x140000000",
+      "import_count": 310,
+      "imports": [
+       {
+        "dll": "GDI32.dll",
+        "functions": [
+         "SetMapMode",
+         "SetViewportExtEx",
+         "SetWindowExtEx",
+         "LPtoDP",
+         "SetBkMode",
+         "GetTextMetricsW",
+         "TextOutW",
+         "AbortDoc",
+         "EndDoc",
+         "SetAbortProc",
+         "StartDocW",
+         "StartPage",
+         "CreateDCW",
+         "EnumFontsW",
+         "GetTextFaceW",
+         "GetDeviceCaps",
+         "DeleteDC",
+         "DeleteObject",
+         "SetBkColor",
+         "CreateSolidBrush"
+        ]
+       },
+       {
+        "dll": "USER32.dll",
+        "functions": [
+         "PostQuitMessage",
+         "BeginPaint",
+         "EndPaint",
+         "FillRect",
+         "DrawTextW",
+         "DrawFocusRect",
+         "DefWindowProcW",
+         "TrackMouseEvent",
+         "InvalidateRect",
+         "DestroyIcon",
+         "SetThreadDpiAwarenessContext",
+         "DialogBoxParamW",
+         "LoadIconW",
+         "GetFocus",
+         "MessageBoxW",
+         "ShowWindow",
+         "SetCursor",
+         "SetActiveWindow",
+         "EnableMenuItem",
+         "IsIconic"
+        ]
+       },
+       {
+        "dll": "api-ms-win-crt-string-l1-1-0.dll",
+        "functions": [
+         "wcscmp",
+         "wcsnlen",
+         "memset"
+        ]
+       },
+       {
+        "dll": "api-ms-win-crt-runtime-l1-1-0.dll",
+        "functions": [
+         "_c_exit",
+         "_initterm_e",
+         "_initterm",
+         "_register_thread_local_exe_atexit_callback"
+        ]
+       },
+       {
+        "dll": "api-ms-win-crt-private-l1-1-0.dll",
+        "functions": [
+         "_o__get_wide_winmain_command_line",
+         "_o__initialize_onexit_table",
+         "_o__initialize_wide_environment",
+         "_o__invalid_parameter_noinfo",
+         "_o__purecall",
+         "_o__register_onexit_function",
+         "_o__seh_filter_exe",
+         "_o__set_app_type",
+         "_o__set_fmode",
+         "_o__set_new_mode",
+         "_o__wcsicmp",
+         "_o__wtol",
+         "_o_exit",
+         "_o_free",
+         "_o_iswdigit",
+         "_o_malloc",
+         "_o_terminate",
+         "__CxxFrameHandler3",
+         "__current_exception",
+         "__current_exception_context"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-libraryloader-l1-2-0.dll",
+        "functions": [
+         "LockResource",
+         "GetModuleHandleExW",
+         "FindResourceExW",
+         "LoadResource",
+         "GetModuleHandleA",
+         "GetModuleFileNameA",
+         "FreeLibrary",
+         "GetProcAddress",
+         "GetModuleHandleW",
+         "GetModuleFileNameW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-synch-l1-1-0.dll",
+        "functions": [
+         "LeaveCriticalSection",
+         "InitializeCriticalSectionEx",
+         "WaitForSingleObject",
+         "ReleaseSemaphore",
+         "ReleaseSRWLockExclusive",
+         "EnterCriticalSection",
+         "SetEvent",
+         "CreateEventExW",
+         "AcquireSRWLockExclusive",
+         "ReleaseMutex",
+         "WaitForSingleObjectEx",
+         "DeleteCriticalSection",
+         "AcquireSRWLockShared",
+         "CreateMutexExW",
+         "OpenSemaphoreW",
+         "ReleaseSRWLockShared",
+         "CreateSemaphoreExW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-heap-l1-1-0.dll",
+        "functions": [
+         "GetProcessHeap",
+         "HeapAlloc",
+         "HeapSetInformation",
+         "HeapFree"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-errorhandling-l1-1-0.dll",
+        "functions": [
+         "UnhandledExceptionFilter",
+         "SetUnhandledExceptionFilter",
+         "RaiseException",
+         "GetLastError",
+         "SetLastError"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-threadpool-l1-2-0.dll",
+        "functions": [
+         "CloseThreadpoolTimer",
+         "WaitForThreadpoolTimerCallbacks",
+         "CreateThreadpoolTimer",
+         "SetThreadpoolTimer"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-processthreads-l1-1-0.dll",
+        "functions": [
+         "GetCurrentProcess",
+         "OpenProcessToken",
+         "CreateProcessW",
+         "TerminateProcess",
+         "GetCurrentThreadId",
+         "GetStartupInfoW",
+         "GetCurrentProcessId"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-localization-l1-2-0.dll",
+        "functions": [
+         "FormatMessageW",
+         "FindNLSString",
+         "GetLocaleInfoW",
+         "GetACP"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-debug-l1-1-0.dll",
+        "functions": [
+         "IsDebuggerPresent",
+         "OutputDebugStringW",
+         "DebugBreak"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-handle-l1-1-0.dll",
+        "functions": [
+         "CloseHandle"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-com-l1-1-0.dll",
+        "functions": [
+         "CoTaskMemFree",
+         "CoCreateInstance",
+         "CoInitializeEx",
+         "PropVariantClear",
+         "CoUninitialize",
+         "CoWaitForMultipleHandles",
+         "CoCreateGuid",
+         "CoTaskMemAlloc",
+         "CoCreateFreeThreadedMarshaler"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-registry-l1-1-1.dll",
+        "functions": [
+         "RegSetKeyValueW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-largeinteger-l1-1-0.dll",
+        "functions": [
+         "MulDiv"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-shlwapi-legacy-l1-1-0.dll",
+        "functions": [
+         "PathFindExtensionW",
+         "PathIsFileSpecW",
+         "PathFileExistsW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-winrt-string-l1-1-0.dll",
+        "functions": [
+         "WindowsDeleteString",
+         "WindowsCreateString",
+         "WindowsCreateStringReference",
+         "WindowsGetStringRawBuffer"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-registry-l1-1-0.dll",
+        "functions": [
+         "RegQueryValueExW",
+         "RegGetValueW",
+         "RegSetValueExW",
+         "RegEnumValueW",
+         "RegQueryInfoKeyW",
+         "RegCreateKeyExW",
+         "RegCloseKey",
+         "RegOpenKeyExW",
+         "RegDeleteKeyExW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-winrt-l1-1-0.dll",
+        "functions": [
+         "RoGetActivationFactory"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-heap-l2-1-0.dll",
+        "functions": [
+         "LocalUnlock",
+         "LocalFree",
+         "LocalLock",
+         "GlobalAlloc",
+         "GlobalFree",
+         "LocalAlloc",
+         "LocalReAlloc"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-file-l1-1-0.dll",
+        "functions": [
+         "DeleteFileW",
+         "GetFileAttributesW",
+         "SetEndOfFile",
+         "GetFileAttributesExW",
+         "GetFileInformationByHandle",
+         "FindClose",
+         "FindFirstFileW",
+         "CreateFileW",
+         "ReadFile",
+         "GetDiskFreeSpaceExW",
+         "GetFullPathNameW",
+         "CreateDirectoryW",
+         "WriteFile"
+        ]
+       },
+       {
+        "dll": "api-ms-win-shcore-obsolete-l1-1-0.dll",
+        "functions": [
+         "SHStrDupW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-security-base-l1-1-0.dll",
+        "functions": [
+         "GetTokenInformation"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-processenvironment-l1-1-0.dll",
+        "functions": [
+         "GetCurrentDirectoryW",
+         "GetCommandLineW",
+         "SetCurrentDirectoryW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-string-l1-1-0.dll",
+        "functions": [
+         "FoldStringW",
+         "WideCharToMultiByte",
+         "CompareStringOrdinal",
+         "MultiByteToWideChar"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-psapi-l1-1-0.dll",
+        "functions": [
+         "K32GetModuleFileNameExW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-localization-obsolete-l1-2-0.dll",
+        "functions": [
+         "GetUserDefaultUILanguage"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-sysinfo-l1-1-0.dll",
+        "functions": [
+         "GetLocalTime",
+         "GetSystemTimeAsFileTime"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-datetime-l1-1-0.dll",
+        "functions": [
+         "GetDateFormatW",
+         "GetTimeFormatW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-shcore-path-l1-1-0.dll",
+        "functions": []
+       },
+       {
+        "dll": "api-ms-win-core-memory-l1-1-0.dll",
+        "functions": [
+         "MapViewOfFile",
+         "CreateFileMappingW",
+         "UnmapViewOfFile"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-registry-l2-1-0.dll",
+        "functions": [
+         "RegCreateKeyW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-heap-obsolete-l1-1-0.dll",
+        "functions": [
+         "LocalSize",
+         "GlobalLock",
+         "GlobalUnlock"
+        ]
+       },
+       {
+        "dll": "api-ms-win-shcore-scaling-l1-1-1.dll",
+        "functions": [
+         "GetDpiForMonitor"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-string-obsolete-l1-1-0.dll",
+        "functions": [
+         "lstrcmpiW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-windowserrorreporting-l1-1-3.dll",
+        "functions": [
+         "RegisterApplicationRestart"
+        ]
+       },
+       {
+        "dll": "api-ms-win-eventing-provider-l1-1-0.dll",
+        "functions": [
+         "EventRegister",
+         "EventUnregister",
+         "EventWriteTransfer",
+         "EventSetInformation"
+        ]
+       },
+       {
+        "dll": "api-ms-win-base-util-l1-1-0.dll",
+        "functions": [
+         "IsTextUnicode"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-libraryloader-l1-2-1.dll",
+        "functions": [
+         "FindResourceW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-rtlsupport-l1-1-0.dll",
+        "functions": [
+         "RtlVirtualUnwind",
+         "RtlLookupFunctionEntry",
+         "RtlCaptureContext"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-processthreads-l1-1-1.dll",
+        "functions": [
+         "IsProcessorFeaturePresent",
+         "GetProcessMitigationPolicy"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-profile-l1-1-0.dll",
+        "functions": [
+         "QueryPerformanceCounter"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-interlocked-l1-1-0.dll",
+        "functions": [
+         "InitializeSListHead"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-winrt-error-l1-1-0.dll",
+        "functions": [
+         "SetRestrictedErrorInfo"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-winrt-error-l1-1-1.dll",
+        "functions": [
+         "RoGetMatchingRestrictedErrorInfo"
+        ]
+       },
+       {
+        "dll": "COMCTL32.dll",
+        "functions": [
+         "ImageList_Create",
+         "ImageList_SetBkColor",
+         "ImageList_ReplaceIcon",
+         "ImageList_Draw",
+         "ImageList_GetIconSize",
+         "ImageList_Destroy",
+         "CreateStatusWindowW"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-delayload-l1-1-1.dll",
+        "functions": [
+         "ResolveDelayLoadedAPI"
+        ]
+       },
+       {
+        "dll": "api-ms-win-core-delayload-l1-1-0.dll",
+        "functions": [
+         "DelayLoadFailureHook"
+        ]
+       }
+      ],
+      "is_pe": true,
+      "number_of_sections": 8,
+      "sections": [
+       {
+        "entropy": 6.2384,
+        "executable": true,
+        "name": ".text",
+        "raw_size": 159744,
+        "virtual_size": 157666
+       },
+       {
+        "entropy": 0.0159,
+        "executable": true,
+        "name": "fothk",
+        "raw_size": 4096,
+        "virtual_size": 4096
+       },
+       {
+        "entropy": 5.5825,
+        "executable": false,
+        "name": ".rdata",
+        "raw_size": 45056,
+        "virtual_size": 42696
+       },
+       {
+        "entropy": 1.6243,
+        "executable": false,
+        "name": ".data",
+        "raw_size": 4096,
+        "virtual_size": 10080
+       },
+       {
+        "entropy": 3.3201,
+        "executable": false,
+        "name": ".pdata",
+        "raw_size": 8192,
+        "virtual_size": 4632
+       },
+       {
+        "entropy": 0.252,
+        "executable": false,
+        "name": ".didat",
+        "raw_size": 4096,
+        "virtual_size": 248
+       },
+       {
+        "entropy": 6.968,
+        "executable": false,
+        "name": ".rsrc",
+        "raw_size": 126976,
+        "virtual_size": 123344
+       },
+       {
+        "entropy": 1.6193,
+        "executable": false,
+        "name": ".reloc",
+        "raw_size": 4096,
+        "virtual_size": 860
+       }
+      ]
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "rules",
+     "ms": 10,
+     "name": "Detection rules",
+     "reason": "0 of 5 rules matched.",
+     "result": {
+      "matches": [],
+      "rules_used": 5,
+      "unreadable_rules": []
+     },
+     "state": "clear"
+    },
+    {
+     "can_retry": false,
+     "id": "malware",
+     "ms": 56,
+     "name": "Malware model",
+     "reason": "The model rates this program 65 of 100.",
+     "result": {
+      "features": {
+       "entropy": 6.4826,
+       "pe_sections": [
+        {
+         "entropy": 6.2384,
+         "name": ".text",
+         "size": 159744
+        },
+        {
+         "entropy": 0.0159,
+         "name": "fothk",
+         "size": 4096
+        },
+        {
+         "entropy": 5.5825,
+         "name": ".rdata",
+         "size": 45056
+        },
+        {
+         "entropy": 1.6243,
+         "name": ".data",
+         "size": 4096
+        },
+        {
+         "entropy": 3.3201,
+         "name": ".pdata",
+         "size": 8192
+        },
+        {
+         "entropy": 0.252,
+         "name": ".didat",
+         "size": 4096
+        },
+        {
+         "entropy": 6.968,
+         "name": ".rsrc",
+         "size": 126976
+        },
+        {
+         "entropy": 1.6193,
+         "name": ".reloc",
+         "size": 4096
+        }
+       ],
+       "size": 360448,
+       "suspicious_imports": [
+        "IsDebuggerPresent"
+       ],
+       "suspicious_sections": false
+      },
+      "label": "suspicious",
+      "ml_confidence": 86.0,
+      "ml_verdict": "malicious",
+      "model_version": "1.0.0",
+      "reasons": [
+       "Suspicious imports: IsDebuggerPresent"
+      ],
+      "score": 64.7
+     },
+     "state": "found"
+    },
+    {
+     "can_retry": false,
+     "id": "hidden_data",
+     "ms": null,
+     "name": "Hidden data",
+     "reason": "Only for images.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "network",
+     "ms": null,
+     "name": "Network traffic",
+     "reason": "Only for network captures.",
+     "result": null,
+     "state": "not_needed"
+    },
+    {
+     "can_retry": false,
+     "id": "strings",
+     "ms": 9,
+     "name": "Text inside the file",
+     "reason": "980 pieces of text read.",
+     "result": {
+      "commands": [],
+      "emails": [],
+      "ips": [
+       "5.1.0.0",
+       "6.0.0.0"
+      ],
+      "registry_keys": [],
+      "suspicious_strings": [
+       "RtlRegisterFeatureConfigurationChangeNotification",
+       "RtlUnregisterFeatureConfigurationChangeNotification",
+       "    version=\"5.1.0.0\"",
+       "            version=\"6.0.0.0\"",
+       "    <windowsSettings xmlns:ws2=\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\">",
+       "https://go.microsoft.com/fwlink/?LinkId=834783",
+       "https://go.microsoft.com/fwlink/p/?linkid=838060"
+      ],
+      "total_strings": 980,
+      "urls": [
+       "http://schemas.microsoft.com/SMI/2016/WindowsSettings",
+       "https://go.microsoft.com/fwlink/?LinkId=834783",
+       "https://go.microsoft.com/fwlink/p/?linkid=838060"
+      ]
+     },
+     "state": "found"
+    }
+   ],
+   "complete": true,
+   "completed_at": "2026-12-24T11:37:29.943209+00:00",
+   "created_at": "2026-12-24T11:37:29.395111+00:00",
+   "duration_seconds": 0.16,
+   "files": [
+    {
+     "entropy": 6.4826,
+     "file_hash_sha256": "2d0b3948c1edc5c6a1d1f3e3658613252cfbbfa1b98b46cb7cc8e5bf2efb158f",
+     "file_size": 360448,
+     "filename": "clean_notepad.exe",
+     "id": "760909e5-ed64-4a22-afb4-0f5f15e6d41b",
+     "mime_type": "application/vnd.microsoft.portable-executable",
+     "uploaded_at": "2026-12-24T11:37:29.399667+00:00"
+    }
+   ],
+   "findings": [
+    {
+     "confidence": 0.647,
+     "description": "The model rates this program 65 of 100. No other check found a reason for this, and the model also doubts ordinary programs.",
+     "details": {
+      "ml_response": {
+       "features": {
+        "entropy": 6.4826,
+        "pe_sections": [
+         {
+          "entropy": 6.2384,
+          "name": ".text",
+          "size": 159744
+         },
+         {
+          "entropy": 0.0159,
+          "name": "fothk",
+          "size": 4096
+         },
+         {
+          "entropy": 5.5825,
+          "name": ".rdata",
+          "size": 45056
+         },
+         {
+          "entropy": 1.6243,
+          "name": ".data",
+          "size": 4096
+         },
+         {
+          "entropy": 3.3201,
+          "name": ".pdata",
+          "size": 8192
+         },
+         {
+          "entropy": 0.252,
+          "name": ".didat",
+          "size": 4096
+         },
+         {
+          "entropy": 6.968,
+          "name": ".rsrc",
+          "size": 126976
+         },
+         {
+          "entropy": 1.6193,
+          "name": ".reloc",
+          "size": 4096
+         }
+        ],
+        "size": 360448,
+        "suspicious_imports": [
+         "IsDebuggerPresent"
+        ],
+        "suspicious_sections": false
+       },
+       "label": "suspicious",
+       "ml_confidence": 86.0,
+       "ml_verdict": "malicious",
+       "model_version": "1.0.0",
+       "reasons": [
+        "Suspicious imports: IsDebuggerPresent"
+       ],
+       "score": 64.7
+      }
+     },
+     "detected_at": "2026-12-24T11:37:29.939219+00:00",
+     "finding_type": "malware",
+     "id": "f9ee905f-ac86-4043-9c30-63b63551d961",
+     "remediation": "Do not run this program until you know where it comes from.",
+     "severity": "low",
+     "title": "Malware model: suspicious"
+    },
+    {
+     "confidence": null,
+     "description": "Ordinary files contain these too. They help to understand what the file does.",
+     "details": {
+      "strings": {
+       "commands": [],
+       "emails": [],
+       "ips": [
+        "5.1.0.0",
+        "6.0.0.0"
+       ],
+       "registry_keys": [],
+       "suspicious_strings": [
+        "RtlRegisterFeatureConfigurationChangeNotification",
+        "RtlUnregisterFeatureConfigurationChangeNotification",
+        "    version=\"5.1.0.0\"",
+        "            version=\"6.0.0.0\"",
+        "    <windowsSettings xmlns:ws2=\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\">",
+        "https://go.microsoft.com/fwlink/?LinkId=834783",
+        "https://go.microsoft.com/fwlink/p/?linkid=838060"
+       ],
+       "total_strings": 980,
+       "urls": [
+        "http://schemas.microsoft.com/SMI/2016/WindowsSettings",
+        "https://go.microsoft.com/fwlink/?LinkId=834783",
+        "https://go.microsoft.com/fwlink/p/?linkid=838060"
+       ]
+      }
+     },
+     "detected_at": "2026-12-24T11:37:29.939279+00:00",
+     "finding_type": "strings",
+     "id": "614b62eb-6545-4eb0-a5e7-6350c6286703",
+     "remediation": "Read the list and check that nothing in it surprises you.",
+     "severity": "info",
+     "title": "Addresses in the text"
+    }
+   ],
+   "id": "3f376acd-dc03-4676-bd0c-4b23aad2695b",
+   "kind": "program",
+   "kind_label": "Program",
+   "options": {
+    "enable_entropy": true,
+    "enable_ml": true,
+    "enable_pcap": true,
+    "enable_pe": true,
+    "enable_stego": true,
+    "enable_yara": true,
+    "priority": "normal",
+    "yara_ruleset": "all"
+   },
+   "research_evidence": {
+    "analyst_explanation": "The report marked this sample for analyst review because Malware model: suspicious increased the risk score to 0.21.",
+    "artifact_references": [],
+    "confidence": 0.647,
+    "dataset_id": null,
+    "enabled": true,
+    "limitations": [
+     "This explanation is decision-support evidence, not proof of malicious activity.",
+     "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."
+    ],
+    "mitre_attack": [
+     {
+      "source": "rule_or_finding_text",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1112",
+      "technique_name": "Modify Registry"
+     }
+    ],
+    "model_name": "runtime_scan_evidence",
+    "model_stage": "runtime_report_evidence",
+    "prediction": 0,
+    "prediction_label": "review",
+    "recommended_action": "Review supporting indicators and compare them with normal activity for this environment.",
+    "risk_score": 0.21,
+    "rule_matches": [],
+    "source": "scan_findings",
+    "task": "malware_feature_classification",
+    "top_features": [
+     {
+      "direction": "context",
+      "feature": "file_entropy",
+      "impact": 0.81,
+      "method": "runtime_file_metadata",
+      "value": 6.4826
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "size",
+      "impact": 0.162,
+      "method": "runtime_ml_response",
+      "value": 360448
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "entropy",
+      "impact": 0.162,
+      "method": "runtime_ml_response",
+      "value": 6.4826
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "pe_sections",
+      "impact": 0.162,
+      "method": "runtime_ml_response",
+      "value": [
+       {
+        "entropy": 6.2384,
+        "name": ".text",
+        "size": 159744
+       },
+       {
+        "entropy": 0.0159,
+        "name": "fothk",
+        "size": 4096
+       },
+       {
+        "entropy": 5.5825,
+        "name": ".rdata",
+        "size": 45056
+       },
+       {
+        "entropy": 1.6243,
+        "name": ".data",
+        "size": 4096
+       },
+       {
+        "entropy": 3.3201,
+        "name": ".pdata",
+        "size": 8192
+       },
+       {
+        "entropy": 0.252,
+        "name": ".didat",
+        "size": 4096
+       },
+       {
+        "entropy": 6.968,
+        "name": ".rsrc",
+        "size": 126976
+       },
+       {
+        "entropy": 1.6193,
+        "name": ".reloc",
+        "size": 4096
+       }
+      ]
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "suspicious_imports",
+      "impact": 0.162,
+      "method": "runtime_ml_response",
+      "value": [
+       "IsDebuggerPresent"
+      ]
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "suspicious_sections",
+      "impact": 0.162,
+      "method": "runtime_ml_response",
+      "value": false
+     },
+     {
+      "direction": "increases_risk",
+      "feature": "suspicious_string_count",
+      "impact": 0.125,
+      "method": "runtime_string_metadata",
+      "value": 7
+     }
+    ]
+   },
+   "review_note": null,
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 21,
+   "status": "completed",
+   "threats_found": 0,
+   "total_files": 1,
+   "verdict": "clean"
+  }
+ ],
+ "rows": [
+  {
+   "completed_at": "2026-12-24T11:37:30.745306+00:00",
+   "created_at": "2026-12-24T11:37:30.046212+00:00",
+   "duration_seconds": 0.01,
+   "file_size": 177713,
+   "filename": "report.docx",
+   "id": "1a195588-cce2-495b-a95b-0cd5572bce23",
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 0,
+   "status": "completed",
+   "threats_found": 0,
+   "total_files": 1,
+   "verdict": "clean"
+  },
+  {
+   "completed_at": "2026-12-24T11:37:30.577333+00:00",
+   "created_at": "2026-12-24T11:37:29.910353+00:00",
+   "duration_seconds": 0.16,
+   "file_size": 665536,
+   "filename": "packed_program.exe",
+   "id": "8c3b5c12-8a06-4293-8f86-4d9559a66470",
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 69,
+   "status": "completed",
+   "threats_found": 2,
+   "total_files": 1,
+   "verdict": "suspicious"
+  },
+  {
+   "completed_at": "2026-12-24T11:37:30.307109+00:00",
+   "created_at": "2026-12-24T11:37:29.762545+00:00",
+   "duration_seconds": 0.01,
+   "file_size": 28,
+   "filename": "new_format.pcapng",
+   "id": "70f95405-1dd1-4dae-86d9-d6a08796dea6",
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 0,
+   "status": "completed",
+   "threats_found": 0,
+   "total_files": 1,
+   "verdict": "incomplete"
+  },
+  {
+   "completed_at": "2026-12-24T11:37:30.277299+00:00",
+   "created_at": "2026-12-24T11:37:29.688707+00:00",
+   "duration_seconds": 0.02,
+   "file_size": 28488,
+   "filename": "network_scan.pcap",
+   "id": "995ce27a-786d-41ea-a661-d01a00257978",
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 42,
+   "status": "completed",
+   "threats_found": 1,
+   "total_files": 1,
+   "verdict": "suspicious"
+  },
+  {
+   "completed_at": "2026-12-24T11:37:30.227422+00:00",
+   "created_at": "2026-12-24T11:37:29.671277+00:00",
+   "duration_seconds": 0.05,
+   "file_size": 302191,
+   "filename": "hidden_data.png",
+   "id": "95198efa-9a82-4fd8-98f6-ba17b8c71e6b",
+   "reviewed_at": "2026-12-24T15:06:03.032851+00:00",
+   "scan_type": "full",
+   "score": 41,
+   "status": "completed",
+   "threats_found": 1,
+   "total_files": 1,
+   "verdict": "suspicious"
+  },
+  {
+   "completed_at": "2026-12-24T11:37:29.943209+00:00",
+   "created_at": "2026-12-24T11:37:29.395111+00:00",
+   "duration_seconds": 0.16,
+   "file_size": 360448,
+   "filename": "clean_notepad.exe",
+   "id": "3f376acd-dc03-4676-bd0c-4b23aad2695b",
+   "reviewed_at": null,
+   "scan_type": "full",
+   "score": 21,
+   "status": "completed",
+   "threats_found": 0,
+   "total_files": 1,
+   "verdict": "clean"
+  }
+ ],
+ "overview": {
+  "activity": [
+   {
+    "date": "2026-12-18",
+    "flagged": 0,
+    "scans": 0
+   },
+   {
+    "date": "2026-12-19",
+    "flagged": 0,
+    "scans": 0
+   },
+   {
+    "date": "2026-12-20",
+    "flagged": 0,
+    "scans": 0
+   },
+   {
+    "date": "2026-12-21",
+    "flagged": 0,
+    "scans": 0
+   },
+   {
+    "date": "2026-12-22",
+    "flagged": 0,
+    "scans": 0
+   },
+   {
+    "date": "2026-12-23",
+    "flagged": 0,
+    "scans": 0
+   },
+   {
+    "date": "2026-12-24",
+    "flagged": 4,
+    "scans": 17
+   }
+  ],
+  "counts": {
+   "clean": 12,
+   "failed": 0,
+   "incomplete": 1,
+   "malicious": 0,
+   "running": 0,
+   "suspicious": 4,
+   "to_review": 4,
+   "total": 17
+  },
+  "found": {
+   "entropy": 1,
+   "network": 1,
+   "pe_header": 1,
+   "steganography": 1,
+   "yara": 1
+  },
+  "severity": {
+   "critical": 0,
+   "high": 1,
+   "medium": 4
+  }
+ },
+ "rules": [
+  {
+   "category": "suspicious",
+   "created_at": "2026-12-24T11:37:09.476273+00:00",
+   "description": "The archive holds a program that is named like a document",
+   "id": "aabd0116-ce39-41aa-8846-f19fb4d70b50",
+   "is_builtin": true,
+   "is_enabled": true,
+   "name": "suspicious_patterns",
+   "rule_content": "rule known_packer_upx\n{\n    meta:\n        author = \"ThreatForge\"\n        description = \"The program is packed with UPX, which hides its code until it runs\"\n        severity = \"medium\"\n        category = \"packer\"\n\n    strings:\n        $section = \"UPX0\" ascii\n        $marker = \"UPX!\" ascii\n\n    condition:\n        uint16(0) == 0x5A4D and $section in (0..4096) and $marker\n}\n",
+   "rule_count": 1,
+   "severity": "high",
+   "updated_at": "2026-12-24T11:37:09.476273+00:00"
+  },
+  {
+   "category": "packer",
+   "created_at": "2026-12-24T11:37:09.473277+00:00",
+   "description": "The program is packed with UPX, which hides its code until it runs",
+   "id": "1af1605e-5ae0-40fc-ad4f-0f07476a76fb",
+   "is_builtin": true,
+   "is_enabled": true,
+   "name": "upx_detector",
+   "rule_content": "rule known_packer_upx\n{\n    meta:\n        author = \"ThreatForge\"\n        description = \"The program is packed with UPX, which hides its code until it runs\"\n        severity = \"medium\"\n        category = \"packer\"\n\n    strings:\n        $section = \"UPX0\" ascii\n        $marker = \"UPX!\" ascii\n\n    condition:\n        uint16(0) == 0x5A4D and $section in (0..4096) and $marker\n}\n",
+   "rule_count": 1,
+   "severity": "medium",
+   "updated_at": "2026-12-24T11:37:09.473277+00:00"
+  },
+  {
+   "category": "network",
+   "created_at": "2026-12-24T11:37:09.470194+00:00",
+   "description": "Contains a request that malware is known to send to its control server",
+   "id": "c489ff9e-83fb-41a1-8df7-0d641f572163",
+   "is_builtin": true,
+   "is_enabled": true,
+   "name": "network_iocs",
+   "rule_content": "rule known_packer_upx\n{\n    meta:\n        author = \"ThreatForge\"\n        description = \"The program is packed with UPX, which hides its code until it runs\"\n        severity = \"medium\"\n        category = \"packer\"\n\n    strings:\n        $section = \"UPX0\" ascii\n        $marker = \"UPX!\" ascii\n\n    condition:\n        uint16(0) == 0x5A4D and $section in (0..4096) and $marker\n}\n",
+   "rule_count": 3,
+   "severity": "high",
+   "updated_at": "2026-12-24T11:37:09.470194+00:00"
+  },
+  {
+   "category": "malware",
+   "created_at": "2026-12-24T11:37:09.466085+00:00",
+   "description": "The program contains a ransom note",
+   "id": "90e589e8-4b8d-4c63-a0ec-cf4fb8934c3e",
+   "is_builtin": true,
+   "is_enabled": true,
+   "name": "ransomware_trojan",
+   "rule_content": "rule known_packer_upx\n{\n    meta:\n        author = \"ThreatForge\"\n        description = \"The program is packed with UPX, which hides its code until it runs\"\n        severity = \"medium\"\n        category = \"packer\"\n\n    strings:\n        $section = \"UPX0\" ascii\n        $marker = \"UPX!\" ascii\n\n    condition:\n        uint16(0) == 0x5A4D and $section in (0..4096) and $marker\n}\n",
+   "rule_count": 3,
+   "severity": "critical",
+   "updated_at": "2026-12-24T11:37:09.466085+00:00"
+  },
+  {
+   "category": "malware",
+   "created_at": "2026-12-24T11:37:09.460564+00:00",
+   "description": "The program is packed with a tool that is often used to hide code",
+   "id": "95d8345c-0c0b-4468-b9a5-80a99bb5e57d",
+   "is_builtin": true,
+   "is_enabled": true,
+   "name": "common_packers",
+   "rule_content": "rule known_packer_upx\n{\n    meta:\n        author = \"ThreatForge\"\n        description = \"The program is packed with UPX, which hides its code until it runs\"\n        severity = \"medium\"\n        category = \"packer\"\n\n    strings:\n        $section = \"UPX0\" ascii\n        $marker = \"UPX!\" ascii\n\n    condition:\n        uint16(0) == 0x5A4D and $section in (0..4096) and $marker\n}\n",
+   "rule_count": 2,
+   "severity": "medium",
+   "updated_at": "2026-12-24T11:37:09.460564+00:00"
+  }
+ ],
+ "attacks": {
+  "catalog_total": 1867,
+  "entries": [
+   {
+    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+    "added": "2026-12-23",
+    "description": "Quantum CatDV Server contains an improper neutralization of special elements used in an SQL command vulnerability that allows a highly privileged authenticated user to impact application confidentiality and integrity over the network.",
+    "id": "CVE-2026-156442",
+    "product": "Quantum CatDV",
+    "ransomware": false,
+    "title": "Quantum CatDV Server Improper Neutralization of Special Elements used in an SQL Command Vulnerability",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-156442"
+   },
+   {
+    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+    "added": "2026-12-23",
+    "description": "Quantum CatDV Server contains a missing authentication for critical function vulnerability that allows a remote unauthenticated attacker to create a user account, including an administrator account, and use the account to obtain authenticated access to the application.",
+    "id": "CVE-2026-156441",
+    "product": "Quantum CatDV",
+    "ransomware": false,
+    "title": "Quantum CatDV Server Missing Authentication for Critical Function Vulnerability",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-156441"
+   },
+   {
+    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+    "added": "2026-12-23",
+    "description": "Six Apart Movable Type contains an OS command injection vulnerability in mt-wizard.cgi that allows an unauthenticated remote attacker to execute arbitrary operating system commands by sending a specially crafted request.",
+    "id": "CVE-2026-125615",
+    "product": "Six Apart Movable Type",
+    "ransomware": false,
+    "title": "Six Apart Movable Type OS Command Injection Vulnerability",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-125615"
+   },
+   {
+    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+    "added": "2026-12-23",
+    "description": "Six Apart Movable Type contains an observable discrepancy vulnerability in its Data API that allows a remote, unauthenticated attacker to obtain sensitive information through list endpoints.",
+    "id": "CVE-2026-144980",
+    "product": "Six Apart Movable Type",
+    "ransomware": false,
+    "title": "Six Apart Movable Type Observable Discrepancy Vulnerability",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-144980"
+   },
+   {
+    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+    "added": "2026-12-22",
+    "description": "ServiceNow AI Platform contains a use of externally-controlled input to select classes or code (“unsafe reflection”) vulnerability that allows an unauthenticated remote attacker to bypass script sandbox restrictions and execute arbitrary code on an affected instance.",
+    "id": "CVE-2026-138442",
+    "product": "ServiceNow AI Platform",
+    "ransomware": false,
+    "title": "ServiceNow AI Platform Unsafe Reflection Vulnerability",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-138442"
+   },
+   {
+    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+    "added": "2026-12-22",
+    "description": "Apple iOS and iPadOS contain a SQL injection vulnerability in MobileBackup in which processing a maliciously crafted SQLite database during backup may lead to arbitrary code execution.",
+    "id": "CVE-2026-145459",
+    "product": "Apple iOS and iPadOS",
+    "ransomware": false,
+    "title": "Apple iOS and iPadOS SQL Injection Vulnerability",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-145459"
+   },
+   {
+    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+    "added": "2026-12-18",
+    "description": "Acronis Backup plugin for cPanel & WHM contains an improper authorization vulnerability in the system log collection that allows for local privilege escalation.",
+    "id": "CVE-2026-152070",
+    "product": "Acronis Backup",
+    "ransomware": false,
+    "title": "Acronis Backup Improper Authorization Vulnerability",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152070"
+   },
+   {
+    "action": "Apply mitigations in accordance with vendor instructions, ensuring compliance with CISA’s BOD 26-04 Prioritizing Security Updates Based on Risk (see URL in Notes) guidance and CISA’s “Forensics Triage Requirements” (see URL in Notes). Follow applicable BOD 26-04 guidance for cloud services or discontinue use of the product if mitigations are unavailable. Stakeholders are responsible for evaluating each asset's internet exposure and ensuring adherence to BOD 26-04 patching guidelines.",
+    "added": "2026-12-18",
+    "description": "Acronis Backup plugin for cPanel & WHM contains an OS command injection vulnerability that allows for local privilege escalation.",
+    "id": "CVE-2026-152079",
+    "product": "Acronis Backup",
+    "ransomware": false,
+    "title": "Acronis Backup OS Command Injection Vulnerability",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-152079"
+   }
+  ],
+  "published": "2026-12-23T17:48:01.4745Z",
+  "source": {
+   "name": "CISA Known Exploited Vulnerabilities",
+   "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+  },
+  "total": 1867
+ },
+ "findings": {
+  "findings": [
+   {
+    "description": "Says what this rule looks for",
+    "detected_at": "2026-12-24T15:49:24.665188+00:00",
+    "filename": "letter.txt",
+    "id": "69c04f0e-0a13-48ee-bd3b-c61a66250b8f",
+    "scan_id": "eec99a83-0118-41a5-a145-5ff8ba8eab66",
+    "severity": "medium",
+    "title": "Rule matched: my_first_rule"
+   },
+   {
+    "description": "The program code is packed or encrypted, so its real contents stay hidden until it runs.",
+    "detected_at": "2026-12-24T11:37:30.573242+00:00",
+    "filename": "packed_program.exe",
+    "id": "647df19c-5580-43dc-82bb-a9f40c9463e3",
+    "scan_id": "8c3b5c12-8a06-4293-8f86-4d9559a66470",
+    "severity": "high",
+    "title": "Packed code in section .text"
+   },
+   {
+    "description": "Nearly every byte value appears equally often, as in packed or encrypted data.",
+    "detected_at": "2026-12-24T11:37:30.573189+00:00",
+    "filename": "packed_program.exe",
+    "id": "159128f6-8a4d-4ea3-bc6f-5e8f22a8511a",
+    "scan_id": "8c3b5c12-8a06-4293-8f86-4d9559a66470",
+    "severity": "medium",
+    "title": "Contents look packed or encrypted (7.94 of 8)"
+   },
+   {
+    "description": "The pattern of connections differs from normal traffic, as in a network scan.",
+    "detected_at": "2026-12-24T11:37:30.272886+00:00",
+    "filename": "network_scan.pcap",
+    "id": "90330fe1-a3ce-4b29-9956-de6451168a30",
+    "scan_id": "995ce27a-786d-41ea-a661-d01a00257978",
+    "severity": "medium",
+    "title": "Unusual traffic"
+   },
+   {
+    "description": "The lowest bits of the pixels look more random than in an ordinary picture.",
+    "detected_at": "2026-12-24T11:37:30.22323+00:00",
+    "filename": "hidden_data.png",
+    "id": "51ee8fc5-5923-4d58-9d88-a636ed524129",
+    "scan_id": "95198efa-9a82-4fd8-98f6-ba17b8c71e6b",
+    "severity": "medium",
+    "title": "The image may contain hidden data"
+   }
+  ]
+ },
+ "places": {
+  "address_count": 1,
+  "countries": [
+   {
+    "addresses": [
+     {
+      "address": "1.1.1.1",
+      "file_count": 1,
+      "files": [
+       {
+        "filename": "network_scan.pcap",
+        "scan_id": "995ce27a-786d-41ea-a661-d01a00257978"
+       }
+      ]
+     }
+    ],
+    "code": "US"
+   }
+  ],
+  "file_count": 1,
+  "unknown": []
+ },
+ "datasets": {
+  "datasets": [
+   {
+    "dataset_id": "cicids2017",
+    "name": "CICIDS2017",
+    "priority": "primary",
+    "task": "network_anomaly_detection",
+    "source_url": "https://www.unb.ca/cic/datasets/ids-2017.html",
+    "notes": "Primary network anomaly benchmark; raw packet captures and flow CSVs must stay ignored. Check class imbalance, label consistency, leakage-prone features, and dataset age."
+   },
+   {
+    "dataset_id": "unsw_nb15",
+    "name": "UNSW-NB15",
+    "priority": "secondary",
+    "task": "network_anomaly_detection",
+    "source_url": "https://research.unsw.edu.au/projects/unsw-nb15-dataset",
+    "notes": "Secondary network validation dataset. Feature schema differs from CICIDS2017, so it should not block the first reproducible network experiment."
+   },
+   {
+    "dataset_id": "ember",
+    "name": "EMBER",
+    "priority": "secondary",
+    "task": "malware_feature_classification",
+    "source_url": "https://github.com/elastic/ember",
+    "notes": "Use EMBER feature vectors or metadata only. Do not use or commit raw malware binaries."
+   },
+   {
+    "dataset_id": "alaska2",
+    "name": "ALASKA2 Image Steganalysis",
+    "priority": "deferred",
+    "task": "steganography_detection",
+    "source_url": "https://alaska.utt.fr/",
+    "notes": "Large realistic image steganalysis dataset. Defer until the primary network track is reproducible. Archive is present locally but remains unprocessed for the primary report path."
+   },
+   {
+    "dataset_id": "bossbase",
+    "name": "BOSSBase",
+    "priority": "deferred",
+    "task": "steganography_detection",
+    "source_url": "https://dde.binghamton.edu/download/",
+    "notes": "Classic steganalysis benchmark. Defer until simple generated LSB/statistical baselines are working. Archive is present locally but remains unprocessed for the primary report path."
+   },
+   {
+    "dataset_id": "generated_lsb_stego",
+    "name": "Generated LSB Steganography Examples",
+    "priority": "secondary",
+    "task": "steganography_detection",
+    "source_url": "internal_generated_later",
+    "notes": "Small controlled safe metadata examples are generated locally from deterministic synthetic statistics. They are ignored by Git and used only to exercise the safe stego pipeline."
+   }
+  ]
+ },
+ "experiments": {
+  "experiments": [
+   {
+    "id": "e6093698-d65a-4aa8-8cac-0d641deee3ce",
+    "experiment_id": "stego_xgboost_generated_lsb",
+    "run_id": "stego_xgboost_generated_lsb_20260608T163151610753Z",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "seed": 42,
+    "created_at": "2026-12-24T15:33:36.037475+00:00"
+   },
+   {
+    "id": "a7915d90-0e61-44c2-b5e9-59668de3ef19",
+    "experiment_id": "stego_statistical_ensemble_generated_lsb",
+    "run_id": "stego_statistical_ensemble_generated_lsb_20260608T163153108174Z",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "seed": 42,
+    "created_at": "2026-12-24T15:33:35.779106+00:00"
+   },
+   {
+    "id": "3849acae-e3b3-48c5-b3fe-dd8d4f207629",
+    "experiment_id": "stego_small_cnn_generated_lsb",
+    "run_id": "stego_small_cnn_generated_lsb_20260608T163154495129Z",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "seed": 42,
+    "created_at": "2026-12-24T15:33:35.752622+00:00"
+   },
+   {
+    "id": "daf03112-0a8b-47e8-bf34-89dbad924231",
+    "experiment_id": "stego_baselines_generated_lsb",
+    "run_id": "stego_baselines_generated_lsb_20260608T163151322034Z",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "seed": 42,
+    "created_at": "2026-12-24T15:33:35.721045+00:00"
+   },
+   {
+    "id": "2f250db3-9e03-4c2f-a0e2-2f591d5100a9",
+    "experiment_id": "network_xgboost_cicids2017",
+    "run_id": "network_xgboost_cicids2017_20260608T165149227451Z",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "seed": 42,
+    "created_at": "2026-12-24T15:33:35.696049+00:00"
+   },
+   {
+    "id": "b05ac20c-8258-4594-880c-badf43e1f6cf",
+    "experiment_id": "network_xgboost_cicids2017",
+    "run_id": "network_xgboost_cicids2017_20260608T165045775506Z",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "seed": 42,
+    "created_at": "2026-12-24T15:33:35.662755+00:00"
+   }
+  ]
+ },
+ "results": {
+  "metrics": [
+   {
+    "run_id": "stego_xgboost_generated_lsb_20260608T163151610753Z",
+    "model_name": "xgboost_classifier",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "latency_ms_per_sample": 0.13806666669956436
+   },
+   {
+    "run_id": "network_xgboost_cicids2017_20260608T165149227451Z",
+    "model_name": "xgboost_classifier",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.996514971557167,
+    "recall": 0.9981684981684982,
+    "f1": 0.9973410495034019,
+    "false_positive_rate": 0.000691992130528955,
+    "latency_ms_per_sample": 0.0004487141969232772
+   },
+   {
+    "run_id": "network_xgboost_cicids2017_20260608T165045775506Z",
+    "model_name": "xgboost_classifier",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.996514971557167,
+    "recall": 0.9981684981684982,
+    "f1": 0.9973410495034019,
+    "false_positive_rate": 0.000691992130528955,
+    "latency_ms_per_sample": 0.00036337261096859396
+   },
+   {
+    "run_id": "network_xgboost_cicids2017_20260608T163222693400Z",
+    "model_name": "xgboost_classifier",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.996514971557167,
+    "recall": 0.9981684981684982,
+    "f1": 0.9973410495034019,
+    "false_positive_rate": 0.000691992130528955,
+    "latency_ms_per_sample": 0.0005318902470599243
+   },
+   {
+    "run_id": "malware_xgboost_ember_20260608T163046957788Z",
+    "model_name": "xgboost_classifier",
+    "task": "malware_feature_classification",
+    "dataset_id": "ember",
+    "precision": 0.9388145315487572,
+    "recall": 0.9009174311926605,
+    "f1": 0.9194756554307116,
+    "false_positive_rate": 0.04377564979480164,
+    "latency_ms_per_sample": 0.0013795454546351974
+   },
+   {
+    "run_id": "malware_baselines_ember_20260608T162440966540Z",
+    "model_name": "malware_xgboost_baseline",
+    "task": "malware_feature_classification",
+    "dataset_id": "ember",
+    "precision": 0.9388145315487572,
+    "recall": 0.9009174311926605,
+    "f1": 0.9194756554307116,
+    "false_positive_rate": 0.04377564979480164,
+    "latency_ms_per_sample": 0.0015998432602294809
+   },
+   {
+    "run_id": "stego_statistical_ensemble_generated_lsb_20260608T163153108174Z",
+    "model_name": "stego_statistical_ensemble",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "latency_ms_per_sample": 0.9149722222395616
+   },
+   {
+    "run_id": "stego_small_cnn_generated_lsb_20260608T163154495129Z",
+    "model_name": "stego_small_cnn",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "precision": 0.29411764705882354,
+    "recall": 1.0,
+    "f1": 0.45454545454545453,
+    "false_positive_rate": 0.9230769230769231,
+    "latency_ms_per_sample": 0.035744444428726437
+   },
+   {
+    "run_id": "stego_baselines_generated_lsb_20260608T163151322034Z",
+    "model_name": "histogram_random_forest",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "latency_ms_per_sample": 1.0021777777890546
+   },
+   {
+    "run_id": "stego_baselines_generated_lsb_20260608T163151322034Z",
+    "model_name": "chi_square_heuristic_baseline",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "latency_ms_per_sample": 0.024561111129312647
+   },
+   {
+    "run_id": "stego_baselines_generated_lsb_20260608T163151322034Z",
+    "model_name": "lsb_heuristic_baseline",
+    "task": "steganography_detection",
+    "dataset_id": "generated_lsb_stego",
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_positive_rate": 1.0,
+    "latency_ms_per_sample": 0.040783333335841436
+   },
+   {
+    "run_id": "network_mlp_cicids2017_20260608T163257989329Z",
+    "model_name": "mlp_classifier",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.9639468690702088,
+    "recall": 0.015904323596631288,
+    "f1": 0.03129234939016878,
+    "false_positive_rate": 0.00011791794152511342,
+    "latency_ms_per_sample": 0.004071586471227266
+   },
+   {
+    "run_id": "network_lightgbm_cicids2017_20260608T163240786178Z",
+    "model_name": "lightgbm_classifier",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.9966561977530899,
+    "recall": 0.9984815754046523,
+    "f1": 0.9975680515479235,
+    "false_positive_rate": 0.0006640641970098492,
+    "latency_ms_per_sample": 0.0009167863987141647
+   },
+   {
+    "run_id": "network_baselines_cicids2017_20260608T162505159861Z",
+    "model_name": "isolation_forest",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.4704801407082666,
+    "recall": 0.2805485113177421,
+    "f1": 0.3514979161559206,
+    "false_positive_rate": 0.06259270522376481,
+    "latency_ms_per_sample": 0.0033413119593912947
+   },
+   {
+    "run_id": "network_baselines_cicids2017_20260608T162505159861Z",
+    "model_name": "random_forest",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.9965831792106831,
+    "recall": 0.9953351491813031,
+    "f1": 0.9959587732213903,
+    "false_positive_rate": 0.0006764766119072296,
+    "latency_ms_per_sample": 0.0011086810483248305
+   },
+   {
+    "run_id": "network_baselines_cicids2017_20260608T162505159861Z",
+    "model_name": "decision_tree",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.991487838657973,
+    "recall": 0.997370151216305,
+    "f1": 0.9944202960754782,
+    "false_positive_rate": 0.0016973977372167642,
+    "latency_ms_per_sample": 0.0004320212876165224
+   },
+   {
+    "run_id": "network_baselines_cicids2017_20260608T162505159861Z",
+    "model_name": "logistic_regression",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.5899434412120046,
+    "recall": 0.8637487868257099,
+    "f1": 0.701060268211647,
+    "false_positive_rate": 0.11901333713980723,
+    "latency_ms_per_sample": 0.00037423188480806307
+   },
+   {
+    "run_id": "network_baselines_cicids2017_20260608T162505159861Z",
+    "model_name": "majority_classifier",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_positive_rate": 0.0,
+    "latency_ms_per_sample": 3.2353550512041918e-06
+   },
+   {
+    "run_id": "network_autoencoder_cicids2017_20260608T163953881480Z",
+    "model_name": "autoencoder_anomaly",
+    "task": "network_anomaly_detection",
+    "dataset_id": "cicids2017",
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_positive_rate": 0.0,
+    "latency_ms_per_sample": 0.0022657567203602956
+   },
+   {
+    "run_id": "malware_lightgbm_ember_20260608T163048758134Z",
+    "model_name": "lightgbm_classifier",
+    "task": "malware_feature_classification",
+    "dataset_id": "ember",
+    "precision": 0.933649289099526,
+    "recall": 0.9036697247706422,
+    "f1": 0.9184149184149184,
+    "false_positive_rate": 0.047879616963064295,
+    "latency_ms_per_sample": 0.0014510188085441655
+   },
+   {
+    "run_id": "malware_hybrid_yara_ml_ember_20260608T163050636573Z",
+    "model_name": "hybrid_yara_ml_risk",
+    "task": "malware_feature_classification",
+    "dataset_id": "ember",
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_positive_rate": 0.0,
+    "latency_ms_per_sample": 0.0017128526648139942
+   },
+   {
+    "run_id": "malware_baselines_ember_20260608T162440966540Z",
+    "model_name": "malware_lightgbm_baseline",
+    "task": "malware_feature_classification",
+    "dataset_id": "ember",
+    "precision": 0.933649289099526,
+    "recall": 0.9036697247706422,
+    "f1": 0.9184149184149184,
+    "false_positive_rate": 0.047879616963064295,
+    "latency_ms_per_sample": 0.001547217868241074
+   },
+   {
+    "run_id": "malware_baselines_ember_20260608T162440966540Z",
+    "model_name": "malware_random_forest",
+    "task": "malware_feature_classification",
+    "dataset_id": "ember",
+    "precision": 0.9521435692921236,
+    "recall": 0.8761467889908257,
+    "f1": 0.9125656951743908,
+    "false_positive_rate": 0.03283173734610123,
+    "latency_ms_per_sample": 0.007749412225807945
+   },
+   {
+    "run_id": "malware_baselines_ember_20260608T162440966540Z",
+    "model_name": "malware_logistic_regression",
+    "task": "malware_feature_classification",
+    "dataset_id": "ember",
+    "precision": 0.4199869366427172,
+    "recall": 0.5899082568807339,
+    "f1": 0.49065242273941245,
+    "false_positive_rate": 0.6073871409028728,
+    "latency_ms_per_sample": 0.0004576802510537078
+   },
+   {
+    "run_id": "malware_baselines_ember_20260608T162440966540Z",
+    "model_name": "yara_only_baseline",
+    "task": "malware_feature_classification",
+    "dataset_id": "ember",
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_positive_rate": 0.0,
+    "latency_ms_per_sample": 1.9357366624281326e-05
+   }
+  ]
+ },
+ "mistakes": {
+  "errors": [
+   {
+    "sample_id": "test-199053",
+    "model_name": "xgboost_classifier",
+    "dataset_id": "cicids2017",
+    "prediction_label": null,
+    "confidence": 0.9647092558443546
+   },
+   {
+    "sample_id": "test-353535",
+    "model_name": "random_forest",
+    "dataset_id": "cicids2017",
+    "prediction_label": null,
+    "confidence": 0.9434579175335612
+   },
+   {
+    "sample_id": "test-108340",
+    "model_name": "random_forest",
+    "dataset_id": "cicids2017",
+    "prediction_label": null,
+    "confidence": 0.94
+   },
+   {
+    "sample_id": "test-136454",
+    "model_name": "random_forest",
+    "dataset_id": "cicids2017",
+    "prediction_label": null,
+    "confidence": 0.94
+   },
+   {
+    "sample_id": "test-023843",
+    "model_name": "xgboost_classifier",
+    "dataset_id": "cicids2017",
+    "prediction_label": null,
+    "confidence": 0.9346120581030846
+   },
+   {
+    "sample_id": "test-287944",
+    "model_name": "xgboost_classifier",
+    "dataset_id": "cicids2017",
+    "prediction_label": null,
+    "confidence": 0.9304710775613785
+   },
+   {
+    "sample_id": "test-199053",
+    "model_name": "random_forest",
+    "dataset_id": "cicids2017",
+    "prediction_label": null,
+    "confidence": 0.9299999999999999
+   },
+   {
+    "sample_id": "test-318145",
+    "model_name": "random_forest",
+    "dataset_id": "cicids2017",
+    "prediction_label": null,
+    "confidence": 0.9299999999999999
+   }
+  ]
+ },
+ "samples": {
+  "samples": [
+   {
+    "dataset_id": "cicids2017",
+    "model_name": "xgboost_classifier",
+    "prediction_label": "benign",
+    "sample_id": "test-000000"
+   },
+   {
+    "dataset_id": "cicids2017",
+    "model_name": "random_forest",
+    "prediction_label": "benign",
+    "sample_id": "test-000000"
+   },
+   {
+    "dataset_id": "cicids2017",
+    "model_name": "xgboost_classifier",
+    "prediction_label": "benign",
+    "sample_id": "test-000001"
+   },
+   {
+    "dataset_id": "cicids2017",
+    "model_name": "random_forest",
+    "prediction_label": "benign",
+    "sample_id": "test-000001"
+   },
+   {
+    "dataset_id": "cicids2017",
+    "model_name": "xgboost_classifier",
+    "prediction_label": "benign",
+    "sample_id": "test-000002"
+   },
+   {
+    "dataset_id": "cicids2017",
+    "model_name": "random_forest",
+    "prediction_label": "benign",
+    "sample_id": "test-000002"
+   }
+  ]
+ },
+ "explanation": {
+  "analyst_explanation": "The xgboost_classifier model marked this sample as benign with confidence 0.00. The strongest evidence came from init_win_bytes_forward, init_win_bytes_backward, and destination_port. This explanation is decision-support evidence and should be reviewed with surrounding context.",
+  "confidence": 2.5104184260271722e-06,
+  "dataset_id": "cicids2017",
+  "limitations": [
+   "This explanation is a feature-attribution aid, not proof of malicious activity.",
+   "The explanation method used was shap; correlated features and preprocessing can affect attribution."
+  ],
+  "model": "xgboost_classifier",
+  "prediction": 0,
+  "prediction_label": "benign",
+  "recommended_action": "Keep the sample in normal monitoring context and review only if related alerts appear.",
+  "risk_score": 2.5104184260271722e-06,
+  "rule_matches": [],
+  "sample_id": "test-000000",
+  "top_features": [
+   {
+    "direction": "decreases_risk",
+    "feature": "init_win_bytes_forward",
+    "impact": -1.3423534817344625,
+    "method": "shap",
+    "value": -1.0
+   },
+   {
+    "direction": "decreases_risk",
+    "feature": "init_win_bytes_backward",
+    "impact": -0.5662541943439282,
+    "method": "shap",
+    "value": -1.0
+   },
+   {
+    "direction": "increases_risk",
+    "feature": "destination_port",
+    "impact": 0.560549156946945,
+    "method": "shap",
+    "value": 53.0
+   },
+   {
+    "direction": "decreases_risk",
+    "feature": "bwd_packet_length_mean",
+    "impact": -0.4204721863870509,
+    "method": "shap",
+    "value": 346.0
+   },
+   {
+    "direction": "decreases_risk",
+    "feature": "bwd_packet_length_std",
+    "impact": -0.381832121857442,
+    "method": "shap",
+    "value": 0.0
+   }
+  ]
+ }
+}
