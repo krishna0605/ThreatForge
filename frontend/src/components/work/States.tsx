@@ -12,12 +12,22 @@ export function PageTitle({ title, note, children }: { title: string; note?: str
   );
 }
 
+interface BlankProps {
+  icon: LucideIcon;
+  title: string;
+  text: string;
+  /** Nothing else is on the page, so this is its main heading. */
+  alone?: boolean;
+  children?: React.ReactNode;
+}
+
 /** Says why there is nothing to show, and what to do about it. */
-export function Blank({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text: string; children?: React.ReactNode }) {
+export function Blank({ icon: Icon, title, text, alone, children }: BlankProps) {
+  const Heading = alone ? 'h1' : 'h2';
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       <Icon size={28} strokeWidth={1.5} className="text-mute" />
-      <h2 className="mt-4 font-medium">{title}</h2>
+      <Heading className="mt-4 font-medium">{title}</Heading>
       <p className="mt-1 max-w-[46ch]">{text}</p>
       {children && <div className="mt-5 flex flex-wrap justify-center gap-3">{children}</div>}
     </div>
