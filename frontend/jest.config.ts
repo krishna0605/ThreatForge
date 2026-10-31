@@ -9,7 +9,7 @@ const config: Config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/', '<rootDir>/__tests__/samples.ts', '<rootDir>/__tests__/show.tsx'],
+  testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/', '<rootDir>/e2e/', '<rootDir>/__tests__/samples.ts', '<rootDir>/__tests__/show.tsx'],
   modulePathIgnorePatterns: ['<rootDir>/.next/'],
   coverageThreshold: {
     global: {
