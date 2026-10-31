@@ -99,6 +99,40 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: test-anon-key
 
+  test-browsers:
+    name: Test in ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: lint-frontend
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Chrome, projects: '--project=chrome --project=phone', engine: chromium }
+          - { name: Firefox, projects: '--project=firefox', engine: firefox }
+          - { name: Safari, projects: '--project=safari', engine: webkit }
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npm run test:browser -- ${{ matrix.projects }}
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-report-${{ matrix.engine }}
+          path: frontend/.playwright/report
+          retention-days: 7
+
   # ------------------------------------------------------------------- Backend
   lint-backend:
     name: Lint Python
@@ -234,6 +268,7 @@ jobs:
       - lint-frontend
       - build-frontend
       - test-frontend
+      - test-browsers
       - lint-backend
       - test-backend
       - test-database
