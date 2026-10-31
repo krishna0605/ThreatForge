@@ -50,7 +50,7 @@ export default function ScanPage({ id }: { id: string }) {
     return (
       <section className="panel">
         {missing ? (
-          <Blank icon={FileX} title="This scan does not exist" text="It may have been deleted, or it belongs to another account.">
+          <Blank alone icon={FileX} title="This scan does not exist" text="It may have been deleted, or it belongs to another account.">
             <Link href="/scans" className="btn btn-quiet btn-small">
               All scans
             </Link>
