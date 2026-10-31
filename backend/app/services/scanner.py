@@ -285,10 +285,6 @@ class ScanOrchestrator:
         }], 'There are signs of hidden data.'
 
     def _check_capture(self, file_path, ml_service_url, kind):
-        if kind['extension'] == '.pcapng':
-            raise CheckFailed(
-                'The analysis service cannot read pcapng captures yet. Save it as .pcap and scan it again.',
-                can_retry=False)
         answer = self._service(ml_service_url).analyze_capture(file_path, f"sample{kind['extension']}")
         answer.pop('filename', None)
         if not isinstance(answer.get('packet_count'), int):
