@@ -95,12 +95,9 @@ def test_the_service_never_gets_the_real_name(scan):
     assert scan(PNG, 'holiday-anna.jpg')['sent'] == ['sample.png']
 
 
-def test_newer_captures_are_refused_with_a_reason(scan):
-    result = scan(PCAPNG, 'traffic.pcapng')
-    network = check(result, 'network')
-    assert (result['verdict'], network['state'], network['can_retry']) == ('incomplete', 'failed', False)
-    assert 'pcapng' in network['reason']
-    assert result['sent'] == []
+def test_newer_captures_are_read_like_older_ones(scan):
+    result = scan(PCAPNG, 'traffic.pcap')
+    assert (result['verdict'], result['states']['network'], result['sent']) == ('clean', 'clear', ['sample.pcapng'])
 
 
 def test_a_program_with_another_name(scan):
