@@ -43,19 +43,21 @@ function Gauge({ value, max, mark, left, right, label }: {
 }) {
   const percent = (part: number) => `${Math.min(100, Math.max(0, (part / max) * 100))}%`;
   return (
-    <div role="img" aria-label={label} className="max-w-xl">
+    <div role="img" aria-label={label} className={`max-w-xl [print-color-adjust:exact] ${mark ? 'pt-7' : ''}`}>
       <div className="relative h-2 rounded-full bg-line">
         <span className="block h-full rounded-full bg-accent" style={{ width: percent(value) }} />
-        {mark && <span className="absolute -inset-y-1.5 w-0.5 bg-ink" style={{ left: percent(mark.at) }} />}
-      </div>
-      <div className="relative mt-2.5 flex justify-between text-sm text-mute">
-        <span>{left}</span>
         {mark && (
-          <span className="absolute -translate-x-full pr-1 text-ink" style={{ left: percent(mark.at) }}>
-            {mark.text}
-          </span>
+          <>
+            <span className="absolute -inset-y-1.5 w-0.5 bg-ink" style={{ left: percent(mark.at) }} />
+            <span className="absolute bottom-full mb-2 text-sm whitespace-nowrap text-ink" style={{ right: `calc(100% - ${percent(mark.at)} - 2px)` }}>
+              {mark.text}
+            </span>
+          </>
         )}
-        <span className={mark ? 'sr-only sm:not-sr-only' : ''}>{right}</span>
+      </div>
+      <div className="mt-2.5 flex justify-between text-sm text-mute">
+        <span>{left}</span>
+        <span>{right}</span>
       </div>
     </div>
   );
