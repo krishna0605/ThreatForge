@@ -81,3 +81,12 @@ test('explains a shared link that has ended', async ({ page }) => {
   await page.goto('/report/an-old-link');
   await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
 });
+
+test('prints a report without buttons', async ({ page, backend }) => {
+  await page.goto(`/reports/${backend.scan('packed_program.exe').id}`);
+  await expect(page.getByRole('heading', { name: 'Findings' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('heading', { name: 'Findings' })).toBeVisible();
+  await expect(page.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeHidden();
+});
