@@ -322,7 +322,7 @@ class ScanOrchestrator:
 
     def _check_strings(self, data):
         strings = self.file_analyzer.extract_strings(data)
-        note = f"{strings['total_strings']} pieces of text read."
+        note = f"{strings['total_strings']:,} pieces of text read."
         if not strings['suspicious_strings']:
             return strings, [], note
         # Web addresses are in nearly every file. Commands and registry paths say a little more.
