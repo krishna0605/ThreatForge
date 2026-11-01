@@ -42,6 +42,7 @@ def test_sends_the_file_and_returns_the_answer(client, sample, method, path):
 
 @pytest.mark.parametrize("status,can_retry,words", [
     (400, False, 'does not accept'),
+    (422, False, 'empty or damaged'),
     (401, True, 'refused'),
     (403, True, 'refused'),
     (413, False, 'too large'),
