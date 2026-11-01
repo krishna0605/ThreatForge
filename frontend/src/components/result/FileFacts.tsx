@@ -55,7 +55,7 @@ export function FileFacts({ scan }: { scan: ScanDetail }) {
         ]}
       />
       {hash && (
-        <div className="mt-4 rounded-[10px] bg-soft p-3.5">
+        <div className="mt-4 rounded-[10px] bg-soft p-3.5 print:break-inside-avoid">
           <div className="flex items-center justify-between gap-4">
             <span className="text-mute">SHA-256</span>
             <CopyButton text={hash} label="Copy" />
