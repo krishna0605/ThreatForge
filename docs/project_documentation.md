@@ -1802,105 +1802,7 @@ gantt
 
 ## 22. Appendix B: Complete API Reference
 
-### 22.1 Authentication Endpoints
-
-```
-POST   /api/auth/signup              # Create new account
-POST   /api/auth/login               # Authenticate with email/password
-GET    /api/auth/me                   # Get current user profile (JWT required)
-POST   /api/auth/logout              # Invalidate current session (JWT required)
-POST   /api/auth/refresh             # Rotate access token (Refresh token required)
-POST   /api/auth/forgot-password     # Send password reset email
-POST   /api/auth/mfa/enroll          # Generate TOTP secret + QR (JWT required)
-POST   /api/auth/mfa/verify          # Confirm MFA enrollment (JWT required)
-POST   /api/auth/mfa/verify-login    # 2FA login verification (temp_token)
-POST   /api/auth/google              # Exchange Supabase OAuth token for backend JWT
-GET    /api/health                    # System health check
-```
-
-### 22.2 Scanning Endpoints
-
-```
-POST   /api/scans                    # Upload file & start scan (JWT required)
-GET    /api/scans                    # List user's scans with pagination (JWT required)
-GET    /api/scans/<id>               # Get scan details + findings (JWT required)
-DELETE /api/scans/<id>               # Delete scan and all findings (JWT required)
-POST   /api/scans/<id>/retry         # Run failed checks again (JWT required)
-PUT    /api/scans/<id>/review        # Mark as reviewed, with a note (JWT required)
-```
-
-### 22.3 YARA Rules Endpoints
-
-```
-GET    /api/rules                    # List all rules (own + builtin) (JWT required)
-POST   /api/rules                    # Create custom YARA rule (JWT required)
-PUT    /api/rules/<id>               # Update YARA rule (JWT required)
-DELETE /api/rules/<id>               # Delete YARA rule (JWT required)
-POST   /api/rules/validate           # Validate YARA syntax (JWT required)
-```
-
-### 22.4 Dashboard & Analytics Endpoints
-
-```
-GET    /api/dashboard/overview       # Counts, last 7 days, what raised concern (JWT required)
-```
-
-### 22.5 Security Management Endpoints
-
-```
-GET    /api/security/sessions        # List active sessions (JWT required)
-DELETE /api/security/sessions/<id>   # Revoke a session (JWT required)
-GET    /api/security/preferences     # Get security preferences (JWT required)
-PUT    /api/security/preferences     # Update preferences (JWT required)
-GET    /api/security/audit-logs      # View audit trail (JWT required)
-GET    /api/security/ip-whitelist    # List whitelisted IPs (JWT required)
-POST   /api/security/ip-whitelist    # Add IP to whitelist (JWT required)
-DELETE /api/security/ip-whitelist/<id> # Remove IP from whitelist (JWT required)
-```
-
-### 22.6 API Keys Endpoints
-
-```
-GET    /api/keys                     # List API keys (JWT required)
-POST   /api/keys                     # Generate new API key (JWT required)
-DELETE /api/keys/<id>                # Revoke API key (JWT required)
-```
-
-### 22.7 Notification Endpoints
-
-```
-GET    /api/notifications            # List notifications (JWT required)
-PUT    /api/notifications/<id>/read  # Mark as read (JWT required)
-PUT    /api/notifications/read-all   # Mark all as read (JWT required)
-GET    /api/notifications/preferences # Get notification preferences (JWT required)
-PUT    /api/notifications/preferences # Update preferences (JWT required)
-POST   /api/notifications/push/subscribe # Subscribe to Web Push (JWT required)
-```
-
-### 22.8 Sharing & Reports Endpoints
-
-```
-POST   /api/shared/<scan_id>/share   # Generate share link (JWT required)
-GET    /api/shared/<token>           # View shared report (no auth, token-based)
-```
-
-### 22.9 Threat Intelligence Endpoints
-
-```
-GET    /api/threats/search           # Search threat database (JWT required)
-GET    /api/threats/<hash>/report    # Get VirusTotal report for hash (JWT required)
-GET    /api/threats/statistics       # Global threat statistics (JWT required)
-```
-
-### 22.10 ML Service Endpoints (Internal)
-
-```
-GET    /health                       # ML Service health check
-POST   /predict/malware             # Malware prediction (API key required)
-POST   /predict/network             # Network anomaly prediction (API key required)
-POST   /predict/steganography       # Steganography detection (API key required)
-GET    /metrics                      # Prometheus metrics endpoint
-```
+All requests are described in [api_reference.md](api_reference.md).
 
 ---
 
@@ -1938,7 +1840,6 @@ The MFA system went through three iteration cycles:
 *End of Document*
 
 **ThreatForge v5.0.0 — The Definitive Architectural & Theoretical Compendium**
-**Total Chapters:** 23 | **Mermaid Diagrams:** 20+ | **Tables:** 40+
 **Theoretical References:** Turing (1936), Codd (1970), Shannon (1948), Brewer (2000), Breiman (2001), Fielding (2000), Rice (1953), Kerckhoffs (1883), McMahan (2017)
 
 *© 2026 ThreatForge Engineering Team. All rights reserved.*
