@@ -21,16 +21,9 @@ const PAGES = [
   { href: '/documentation', label: 'Documentation' },
 ];
 
-const subscribe = (notify: () => void) => {
-  window.addEventListener('storage', notify);
-  return () => window.removeEventListener('storage', notify);
-};
-/** Only decides which link to show. The app itself still checks the session. */
-const hasSession = () => !!localStorage.getItem('access_token');
-
 export default function SiteHeader() {
   const pathname = usePathname();
-  const signedIn = useSyncExternalStore(subscribe, hasSession, () => false);
+  const signedIn = useSignedIn();
   const [menu, setMenu] = useState<'none' | 'platform' | 'mobile'>('none');
   const headerRef = useRef<HTMLElement>(null);
   const close = () => setMenu('none');
