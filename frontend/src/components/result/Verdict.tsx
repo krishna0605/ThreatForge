@@ -34,7 +34,7 @@ export function ScoreScale({ scan }: { scan: RatedScan }) {
         <span className="text-[2.5rem] leading-none font-[560] tracking-[-0.03em] text-ink tabular-nums">{score}</span>
         <span className="text-mute">of 100</span>
       </p>
-      <div aria-hidden className="relative mt-4 flex gap-0.5">
+      <div aria-hidden className="relative mt-4 flex gap-0.5 [print-color-adjust:exact]">
         {SCORE_RANGES.map(({ from, to, label }, i) => (
           <div key={label} style={{ flexGrow: to - from + 1 }} className="basis-0">
             <span
