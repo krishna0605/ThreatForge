@@ -72,8 +72,10 @@ class MLClient:
             raise CheckFailed('The analysis service could not finish this check.')
         if status == 413:
             raise CheckFailed('The file is too large for the analysis service.', can_retry=False)
-        if status in (400, 415, 422):
+        if status in (400, 415):
             raise CheckFailed('The analysis service does not accept this file.', can_retry=False)
+        if status == 422:
+            raise CheckFailed('This file could not be read. It may be empty or damaged.', can_retry=False)
         if status in (401, 403):
             raise CheckFailed('The analysis service refused the request.')
         if status == 429:
