@@ -29,15 +29,13 @@ export default function WorkLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ThemeProvider>
           <QueryProvider>
-            <Session>
-              <a href="#content" className="btn btn-main fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">
-                Skip to content
-              </a>
-              <WorkHeader />
-              <main id="content" tabIndex={-1} className="wrap pt-8 pb-20 print:p-0">
-                {children}
-              </main>
-            </Session>
+            <a href="#content" className="btn btn-main fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">
+              Skip to content
+            </a>
+            <WorkHeader />
+            <main id="content" tabIndex={-1} className="wrap pt-8 pb-20 print:p-0">
+              <Session>{children}</Session>
+            </main>
             <Notice />
           </QueryProvider>
         </ThemeProvider>
