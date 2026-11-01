@@ -80,7 +80,8 @@ function Results({ close }: { close: () => void }) {
     note: `${describeResult(scan).label} · ${shortDate(scan.created_at)}`,
     icon: File,
   }));
-  const hits = [...files, ...pages];
+  // Pages are known at once, so they come first and nothing moves when the files arrive.
+  const hits = [...pages, ...files];
   const go = (href: string) => {
     close();
     router.push(href);
@@ -138,7 +139,7 @@ function Results({ close }: { close: () => void }) {
           </li>
         ))}
       </ul>
-      <p role="status" className={hits.length || isFetching || query !== text.trim() ? 'sr-only' : 'px-5 pt-2 pb-6 text-center'}>
+      <p role="status" className={hits.length || isFetching || !fresh ? 'sr-only' : 'px-5 pt-2 pb-6 text-center'}>
         {hits.length ? `${hits.length} results` : `No file or page matches “${query}”`}
       </p>
     </>
