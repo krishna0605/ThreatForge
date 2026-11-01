@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ChartSpline, ChevronDown, Layers, Menu, ScanLine, Workflow, X } from 'lucide-react';
 import ThemeSwitch from './ThemeSwitch';
 import { Wordmark } from './Logo';
+import { useSignedIn } from './useSignedIn';
 
 const PLATFORM = [
   { href: '/#scan-types', label: 'What you can scan', icon: ScanLine },
