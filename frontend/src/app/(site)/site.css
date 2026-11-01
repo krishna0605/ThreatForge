@@ -3,3 +3,77 @@
 @source "../../components/site";
 @source "../../components/result";
 @source "./";
+
+/* ── The end of every public page ──────────────────────────────── */
+@property --at {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 70%;
+}
+
+@layer components {
+  .stage {
+    --stage: #204fff;
+    margin: 0 12px 12px;
+    padding-top: clamp(56px, 7vw, 104px);
+    overflow: hidden;
+    border-radius: 28px;
+    background: var(--stage);
+    color: rgb(255 255 255 / 0.9);
+  }
+  .dark .stage { --stage: #1f43d1; }
+  .stage :focus-visible { outline-color: #fff; }
+  .stage .title em { color: #fff; }
+  .stage-link { display: inline-block; padding-block: 6px; font-size: 0.9375rem; }
+  .stage-link:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
+  .stage-end { display: flex; align-items: center; justify-content: space-between; padding-block: 24px; font-size: 0.9375rem; }
+  .btn-invert { background: #fff; color: #173fd6; }
+  .btn-invert:hover { background: #e4ebff; }
+
+  /* Both layers hold the same letters. The scan line decides which one shows. */
+  .scan-word {
+    --grid: 5px;
+    container-type: inline-size;
+    position: relative;
+    margin-top: clamp(48px, 6vw, 88px);
+    transition: --at 600ms var(--ease-out);
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .scan-word[data-scan="waiting"] { --at: 0%; transition: none; }
+  .scan-word[data-scan="arriving"] { transition: --at 2400ms cubic-bezier(0.3, 0, 0.1, 1); }
+  .scan-word[data-scan="following"] { transition-duration: 180ms; }
+  .scan-raw, .scan-clear {
+    display: flex;
+    justify-content: space-between;
+    padding-top: max(0px, 14px - 1.2cqw);
+    font-size: 18.45cqw;
+    font-weight: 700;
+    line-height: 1.16;
+    color: #fff;
+  }
+  .scan-raw { clip-path: inset(-20% -2% 0 var(--at)); }
+  .scan-clear { position: absolute; inset: 0; clip-path: inset(-20% calc(100% - var(--at)) 0 0); }
+  .scan-raw .scan-letter {
+    background: radial-gradient(circle closest-side, #fff 64%, transparent 78%) 0 0 / var(--grid) var(--grid);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Drawn closer with a margin and not with letter spacing, which would cut the dots off. */
+  .scan-letter { position: relative; margin-right: -0.06em; }
+  .scan-letter:first-child { text-indent: -0.035em; }
+  .scan-letter:last-child { margin-right: -0.04em; }
+  .scan-letter::before {
+    content: attr(data-byte);
+    position: absolute;
+    top: 0;
+    left: 0;
+    font: 500 clamp(0.6875rem, 1.3cqw, 1rem) / 1 var(--font-mono);
+    text-indent: 0;
+    color: #fff;
+  }
+  .scan-clear .scan-letter::before { opacity: 0.6; }
+  @media (width < 48rem) { .scan-word { --grid: 3px; } }
+  .scan-line { position: absolute; inset-block: 0; left: var(--at); width: 2px; margin-left: -1px; background: #fff; }
+}
