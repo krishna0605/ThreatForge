@@ -990,76 +990,16 @@ React's reconciliation algorithm uses two heuristics to achieve `O(n)` tree diff
 
 **React 19 Streaming SSR:** Uses `renderToPipeableStream()` which enables **progressive rendering** — sending HTML chunks as they become available, rather than waiting for the entire page.
 
-### 9.4 Component Architecture
+### 9.4 Components and State
 
-ThreatForge's frontend consists of **33 components** organized by feature domain:
+The structure of the website is described in [architecture.md](architecture.md#website).
 
-| Domain | Components | Pattern |
-| :--- | :--- | :--- |
-| **Layout** | Sidebar, Navbar, Footer, PageLayout | Compound Component |
-| **Authentication** | LoginForm, SignupForm, MFAEnroll, MFAVerify, GoogleSignIn | Controlled Component |
-| **Scanner** | FileDropzone, ScanProgress, ScanOptions, ScanHistory | Observer Pattern |
-| **Results** | ThreatDashboard, FindingsTable, ConfidenceBar, SeverityBadge | Presentational |
-| **Charts** | ThreatChart, EntropyGraph, TimelineChart, GeoMap | Container/Presenter |
-| **Reports** | ReportTable, ReportExport (PDF via jspdf), ShareDialog | Command Pattern |
-| **Settings** | ProfileForm, SecuritySettings, APIKeyManager, SessionManager | Form Controller |
-
-### 9.5 State Management Architecture
-
-ThreatForge uses a **layered state management** approach:
-
-| Layer | Technology | Scope | Theoretical Basis |
-| :--- | :--- | :--- | :--- |
-| **Server State** | React Server Components + `fetch()` | Per-route | Request-Response model |
-| **Client Cache** | `useState` + `useEffect` | Component tree | Observer Pattern |
-| **Auth State** | React Context (`AuthProvider`) | Global | Singleton Pattern |
-| **Theme State** | `next-themes` | Global | Media Query + localStorage |
-| **Form State** | Zod 4.3.6 validation | Per-form | Schema-driven validation |
-
-### 9.6 Diagram: UI Component Hierarchy
-
-```mermaid
-graph TD
-    Root["App Root (layout.tsx)"] --> Providers["Context Providers"]
-    
-    subgraph Providers
-        Auth["AuthProvider"]
-        Theme["ThemeProvider (next-themes)"]
-        Toast["Toaster (sonner)"]
-    end
-    
-    Providers --> Layout["Dashboard Layout"]
-    
-    Layout --> Nav["Navigation Bar"]
-    Layout --> Sidebar["Sidebar Menu"]
-    Layout --> Page["Page Content (Outlet)"]
-    
-    Page -->|Route: /scan| Scanner["Scanner Component"]
-    Scanner --> Dropzone["react-dropzone"]
-    Scanner --> Options["Scan Options Panel"]
-    Scanner --> Progress["Real-Time Progress Bar"]
-    
-    Page -->|Route: /dashboard| Dashboard["Dashboard"]
-    Dashboard --> Stats["Stat Cards (Threat Count, Score)"]
-    Dashboard --> Charts["Chart.js Visualizations"]
-    Dashboard --> Recent["Recent Scans Table"]
-    
-    Page -->|Route: /results| Results["Results Dashboard"]
-    Results --> Findings["Findings Table (sortable)"]
-    Results --> Details["Finding Detail Panel"]
-    Results --> Export["PDF Export (jspdf)"]
-    
-    Page -->|Route: /reports| Reports["Reports Page"]
-    Reports --> Filter["Filter Bar + Search"]
-    Reports --> BulkActions["Bulk Export/Delete"]
-    Reports --> Pagination["Paginated Table"]
-    
-    Page -->|Route: /settings| Settings["Settings Page"]
-    Settings --> Profile["Profile Tab"]
-    Settings --> Security["Security Tab (MFA, Sessions)"]
-    Settings --> APIKeys["API Keys Tab"]
-    Settings --> Notifications["Notification Preferences"]
-```
+| State | Technology |
+| :--- | :--- |
+| **Data from the backend** | TanStack Query |
+| **Sign-in** | Local storage, shared between tabs |
+| **Theme** | `next-themes` |
+| **Forms** | React state, checked again by the backend |
 
 ---
 
@@ -1138,23 +1078,9 @@ We utilize **Redis** as a message broker implementing the **Producer-Consumer Pa
 
 This creates a **FIFO** (First-In-First-Out) queue with exact-once delivery (assuming single consumer per message). For pub/sub notifications, we use `PUBLISH`/`SUBSCRIBE` for broadcasting real-time updates.
 
-### 11.2 WebSocket Architecture
+### 11.2 Progress of a Scan
 
-Real-time scan progress uses **Flask-SocketIO** which provides bidirectional, full-duplex communication over a single TCP connection.
-
-**Protocol Upgrade:**
-```
-Client → Server: GET /socket.io/ HTTP/1.1
-                  Upgrade: websocket
-                  Connection: Upgrade
-                  
-Server → Client: HTTP/1.1 101 Switching Protocols
-                  Upgrade: websocket
-```
-
-**Theoretical Advantage over Polling:**
-- **HTTP Polling:** `O(n)` requests for `n` status checks, each incurring full HTTP overhead (~200 bytes headers)
-- **WebSocket:** `O(1)` connection setup, then `O(n)` messages with minimal framing (2-10 bytes overhead)
+The page asks the backend for the state of a running scan until it is finished. This needs no lasting connection, so it also works when the backend restarts in between.
 
 ### 11.3 Notification System Architecture
 
@@ -1162,40 +1088,27 @@ ThreatForge supports three notification channels:
 
 | Channel | Technology | Delivery | Use Case |
 | :--- | :--- | :--- | :--- |
-| **In-App** | Database polling + WebSocket | Real-time | Scan completions, threat alerts |
+| **In-App** | The page asks regularly | Within a minute | Scan completions, threat alerts |
 | **Email** | Resend API + HTML templates | Async | Critical threats, weekly digest |
 | **Push** | Web Push (pywebpush + VAPID) | Real-time | Critical alerts on mobile |
 
-### 11.4 Diagram: Real-Time Event Flow
+### 11.4 Diagram: Event Flow of a Scan
 
 ```mermaid
 sequenceDiagram
+    participant Client
     participant API
     participant Redis
     participant Worker
-    participant WebSocket
-    participant Client
-    
-    API->>Redis: LPUSH scan_queue {task_id, file_path}
+
+    Client->>API: Upload a file
+    API->>Redis: RPUSH scan job
     API->>Client: 202 Accepted {scan_id}
-    
-    loop Worker Processing
-        Worker->>Redis: BRPOP scan_queue 0
-        Redis-->>Worker: {task_id, file_path}
-        Worker->>Worker: Step 1: Metadata Extraction
-        Worker->>Redis: PUBLISH progress {step: 1, pct: 10}
-        Redis-->>WebSocket: {step: 1, pct: 10}
-        WebSocket-->>Client: Real-time progress update
-        
-        Worker->>Worker: Step 2-8: Analysis Pipeline
-        Worker->>Redis: PUBLISH progress {step: 8, pct: 90}
-        Redis-->>WebSocket: {step: 8, pct: 90}
-        WebSocket-->>Client: Real-time progress update
-        
-        Worker->>Worker: Step 9: Calculate Score
-        Worker->>Redis: PUBLISH completed {scan_id, score: 85}
-        Redis-->>WebSocket: Scan Complete
-        WebSocket-->>Client: Show results
+    Redis-->>Worker: BLPOP scan job
+    Worker->>Worker: Run the checks, work out score and verdict
+    loop Until finished
+        Client->>API: GET /api/scans/{scan_id}
+        API-->>Client: State and results so far
     end
 ```
 
