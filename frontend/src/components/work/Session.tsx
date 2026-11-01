@@ -22,7 +22,14 @@ export default function Session({ children }: { children: React.ReactNode }) {
     window.location.replace(`/login?next=${encodeURIComponent(pathname + search)}`);
   }, [person]);
 
-  if (!person) return <div role="status" aria-label="Opening your workspace" className="min-h-screen" />;
+  if (!person) {
+    return (
+      <div role="status" aria-label="Opening your workspace">
+        <div className="waiting h-10 w-56 rounded-[10px]" />
+        <div className="waiting mt-6 h-[65vh] rounded-2xl" />
+      </div>
+    );
+  }
   return (
     <>
       <IdleWatch />
