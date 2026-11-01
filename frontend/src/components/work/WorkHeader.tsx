@@ -83,7 +83,7 @@ export default function WorkHeader() {
 function Account() {
   const person = usePerson();
   const { resolvedTheme, setTheme } = useTheme();
-  if (!person) return null;
+  if (!person) return <span className="tool" />;
   const name = person.display_name || person.email;
   const initials = name
     .split(/[\s@.]+/)
