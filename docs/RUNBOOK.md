@@ -4,7 +4,7 @@
 
 ```
 Frontend (Vercel/Docker:3000)
-    → Backend (Railway/Docker:5000)
+    → Backend (Render/Docker:5000)
         → ML Service (HF Spaces/Docker:7860)
         → Redis (Docker:6379)
         → Supabase (Managed PostgreSQL)
