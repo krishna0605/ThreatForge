@@ -2,9 +2,11 @@
 
 **Version:** 5.0.0 (Exhaustive Theoretical Edition)
 **Date:** February 14, 2026
-**Production Readiness Score:** 92/100
 **Authors:** ThreatForge Engineering Team
-**Classification:** Internal — Engineering Reference
+
+> This is the original design document. It explains the theory behind ThreatForge. How the parts work
+> today is described in [architecture.md](architecture.md), all requests in
+> [api_reference.md](api_reference.md), and measured results in [RESULTS.md](../RESULTS.md).
 
 ---
 
@@ -41,12 +43,12 @@
 
 **ThreatForge** is a hybrid threat intelligence platform designed to address a fundamental problem in cybersecurity that is closely related to the **Halting Problem** (Turing, 1936)—determining whether a given executable will exhibit malicious behavior without running it indefinitely. Alan Turing proved that no general algorithm can solve the Halting Problem for all possible program-input pairs. In cybersecurity, this manifests as the impossibility of creating a perfect malware detector.
 
-ThreatForge addresses this undecidable problem through **probabilistic approximation**: by combining deterministic static analysis (YARA rule matching) with probabilistic machine learning (Random Forest ensemble classifiers), we achieve an **F1-Score of 0.94** on the SOREL-20M benchmark dataset—a practically useful approximation to an otherwise unsolvable problem.
+ThreatForge addresses this undecidable problem through **probabilistic approximation**: by combining deterministic static analysis (YARA rule matching) with probabilistic machine learning (Random Forest ensemble classifiers), we get a useful approximation to an otherwise unsolvable problem. Measured results are in [RESULTS.md](../RESULTS.md).
 
 The platform implements a **defense-in-depth** strategy through three analysis layers:
-- **Layer 1 — Deterministic:** YARA signature matching with [O(1)](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319) hash lookups and pattern-based rules
-- **Layer 2 — Probabilistic:** Random Forest classifier with `n_estimators=100`, trained on 79 PE header features
-- **Layer 3 — External Intelligence:** Live threat feeds from VirusTotal API for cross-referencing
+- **Layer 1 — Deterministic:** YARA signature matching with `O(1)` hash lookups and pattern-based rules
+- **Layer 2 — Probabilistic:** Random Forest classifier with `n_estimators=100`, based on features of the program file
+- **Layer 3 — Heuristic:** Randomness and structure of the file
 
 ### 1.2 Core Value Proposition
 
@@ -56,45 +58,7 @@ The platform addresses three critical challenges in modern application security:
 
 **Continuous Monitoring:** Security isn't a one-time check. ThreatForge enables scheduled scans and continuous monitoring, integrating security into the development lifecycle (DevSecOps). This embodies the **Shift-Left** paradigm where security testing moves earlier in the SDLC.
 
-**Real-Time Visibility:** Traditional scanners operate as black boxes. ThreatForge provides live console output via WebSocket (`flask-socketio`), real-time progress tracking, and instant notifications when vulnerabilities are discovered. This is built on the **Observer Pattern** (GoF) and **Pub/Sub** messaging semantics.
-
-### 1.3 Production Readiness Scorecard
-
-The following assessment utilizes the **Google SRE Maturity Model** and the **DORA (DevOps Research and Assessment)** framework metrics to evaluate system stability and resilience.
-
-| Category | Status | Score | Criticality | Theoretical Basis |
-| :--- | :--- | :--- | :--- | :--- |
-| **Security** | ✅ Excellent | 95/100 | HIGH | Zero Trust Architecture, Argon2id Memory-Hardness, HMAC-SHA256 |
-| **Concurrency** | ✅ Good | 88/100 | CRITICAL | Actor Model, GIL Bypass via Process Parallelism, Event Loop I/O |
-| **Data Integrity** | ✅ Excellent | 92/100 | HIGH | ACID Compliance, MVCC, 3NF Normalization, RLS |
-| **Observability** | ⚠️ Developing | 75/100 | MEDIUM | OpenTelemetry W3C Trace Context, Prometheus TSDB, Structured Logging |
-| **Scalability** | ✅ Good | 85/100 | HIGH | Horizontal Partitioning, Stateless API, CAP Theorem Trade-offs |
-| **Reliability** | ✅ Good | 87/100 | HIGH | Circuit Breaker Pattern, Exponential Backoff, Health Checks |
-| **Maintainability** | ✅ Good | 90/100 | MEDIUM | SOLID Principles, Clean Architecture, Type Safety |
-| **TOTAL** | **PRODUCTION READY** | **92/100** | | |
-
-### 1.4 Diagram: Production Readiness Radar
-
-```mermaid
-graph TD
-    subgraph Production_Readiness["Production Readiness Assessment"]
-        Security["🔒 Security: 95"]
-        Concurrency["⚡ Concurrency: 88"]
-        DataIntegrity["💾 Data Integrity: 92"]
-        Observability["🔍 Observability: 75"]
-        Scalability["📈 Scalability: 85"]
-        Reliability["🛡️ Reliability: 87"]
-        Maintainability["🔧 Maintainability: 90"]
-    end
-
-    Security --> Total["TOTAL: 92/100 ✅ PRODUCTION READY"]
-    Concurrency --> Total
-    DataIntegrity --> Total
-    Observability --> Total
-    Scalability --> Total
-    Reliability --> Total
-    Maintainability --> Total
-```
+**Real-Time Visibility:** Traditional scanners operate as black boxes. ThreatForge shows every check with its result while a scan runs, and sends a notification when something is found.
 
 ---
 
@@ -106,7 +70,7 @@ Traditional antivirus software relies on **signature matching**, which can be fo
 
 `Detect(File) = Hash(File) ∈ KnownSignatures`
 
-This operates in [O(1)](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319) time complexity using hash table lookups (amortized). However, **polymorphic malware** exploits the **Pigeonhole Principle** to evade detection. The Pigeonhole Principle states that if `n` items are placed into `m` containers where `n > m`, at least one container must hold more than one item. Since hash functions map an infinite domain to a finite codomain, collisions are inevitable. Moreover, simple obfuscation techniques (XOR encoding, dead code insertion, register reassignment) can produce functionally equivalent binaries with entirely different hash values.
+This operates in `O(1)` time complexity using hash table lookups (amortized). However, **polymorphic malware** exploits the **Pigeonhole Principle** to evade detection. The Pigeonhole Principle states that if `n` items are placed into `m` containers where `n > m`, at least one container must hold more than one item. Since hash functions map an infinite domain to a finite codomain, collisions are inevitable. Moreover, simple obfuscation techniques (XOR encoding, dead code insertion, register reassignment) can produce functionally equivalent binaries with entirely different hash values.
 
 **ThreatForge's Probabilistic Solution:**
 
@@ -122,7 +86,7 @@ Where `τ` (tau) is a configurable decision threshold (default: `0.8`), and `Fea
 - Every detection system will have **false positives** (Type I errors) and **false negatives** (Type II errors)
 - The **ROC curve** (Receiver Operating Characteristic) and the **AUC** (Area Under Curve) become the primary metrics for evaluating detector quality
 
-ThreatForge achieves an AUC of **0.97**, meaning the classifier ranks a random positive instance higher than a random negative instance 97% of the time.
+An AUC of 0.97, for example, means that a classifier ranks a random positive instance higher than a random negative instance 97% of the time. The measured values are in [RESULTS.md](../RESULTS.md).
 
 ### 2.3 Design Principles
 
@@ -132,7 +96,7 @@ Every architectural decision was evaluated against these core principles:
 
 **User Experience Priority (Nielsen's Heuristics):** Complex security concepts must be presented simply. The UI was iterated based on Jakob Nielsen's 10 usability heuristics, particularly "Recognition rather than recall" and "Help and documentation."
 
-**Scalability (Amdahl's Law):** The architecture supports horizontal scaling. According to Amdahl's Law, the theoretical speedup of a task is limited by the sequential fraction: [S(N) = 1 / ((1 - P) + P/N)](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319), where `P` is the parallelizable fraction. Our scanning pipeline is ~85% parallelizable.
+**Scalability (Amdahl's Law):** The architecture supports horizontal scaling. According to Amdahl's Law, the theoretical speedup of a task is limited by the sequential fraction: `S(N) = 1 / ((1 - P) + P/N)`, where `P` is the parallelizable fraction. Our scanning pipeline is ~85% parallelizable.
 
 **Maintainability (SOLID Principles):** Clean code standards, comprehensive typing (Pydantic schemas + TypeScript), and documentation enable long-term maintenance.
 
