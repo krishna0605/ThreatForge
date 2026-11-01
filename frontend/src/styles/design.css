@@ -201,3 +201,10 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+@media print {
+  @page { margin: 14mm; }
+  .btn, .tool, [role="tablist"] { display: none; }
+  h2, h3, thead { break-after: avoid; }
+  tr, dl > div { break-inside: avoid; }
+}
