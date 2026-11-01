@@ -61,6 +61,13 @@ export class Backend {
     return ok({ [name]: rows, pagination: page(rows.length) });
   }
 
+  private attacks(query: URLSearchParams) {
+    const word = (query.get('q') ?? '').toLowerCase();
+    const all = this.data.attacks as { entries: Row[] };
+    const entries = all.entries.filter((one) => `${one.id} ${one.product} ${one.title}`.toLowerCase().includes(word) && (query.get('ransomware') !== 'true' || one.ransomware));
+    return { ...all, entries, total: entries.length };
+  }
+
   private upload() {
     const model = this.scan('packed_program.exe');
     const done = { ...model, id: 'scan-new' };
@@ -162,7 +169,7 @@ export class Backend {
     ['PUT /rules/:id', (call) => this.saveRule(call)],
     ['DELETE /rules/:id', (call) => this.saveRule(call)],
 
-    ['GET /threats/attacks', () => ok(this.data.attacks)],
+    ['GET /threats/attacks', ({ query }) => ok(this.attacks(query))],
     ['GET /threats/findings', () => ok(this.data.findings)],
     ['GET /threats/places', () => ok(this.data.places)],
     ['GET /research/datasets', () => ok(this.data.datasets)],
