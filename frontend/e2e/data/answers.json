@@ -339,7 +339,7 @@
      "id": "strings",
      "ms": 17,
      "name": "Text inside the file",
-     "reason": "1145 pieces of text read.",
+     "reason": "1,145 pieces of text read.",
      "result": {
       "commands": [],
       "emails": [],
