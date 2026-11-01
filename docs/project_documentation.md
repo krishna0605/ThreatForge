@@ -114,12 +114,10 @@ graph TD
     
     TF_Solution -->|Layer 1: Deterministic| YARA[YARA Static Rules]
     TF_Solution -->|Layer 2: Probabilistic| ML[Random Forest Classifier]
-    TF_Solution -->|Layer 3: External Intel| ThreatIntel[VirusTotal API]
-    TF_Solution -->|Layer 4: Heuristic| Entropy[Shannon Entropy Analysis]
+    TF_Solution -->|Layer 3: Heuristic| Entropy[Shannon Entropy Analysis]
     
     YARA --> Verdict[Comprehensive Verdict]
     ML --> Verdict
-    ThreatIntel --> Verdict
     Entropy --> Verdict
     
     Verdict --> Score[Threat Score 0-100]
@@ -169,7 +167,6 @@ Beyond CAP, we also consider the **PACELC theorem** (Abadi, 2012): during a **P*
 ```mermaid
 graph TB
     User[Security Analyst] -->|HTTPS| TF[ThreatForge Platform]
-    TF -->|REST API| VT[VirusTotal API]
     TF -->|PostgreSQL| Supabase[Supabase Cloud]
     TF -->|OTLP| Grafana[Grafana Observability]
     
@@ -190,14 +187,13 @@ graph TB
         LB[Load Balancer / Nginx]
         Web["Next.js 16 SSR Server (Port 3000)"]
         API["Flask API Gateway (Port 5000)"]
-        Worker["Celery Workers (Process Pool)"]
+        Worker["Scan Worker (Thread)"]
         MLSvc["FastAPI ML Service (Port 7860)"]
     end
 
     subgraph Data_Tier["Data Tier"]
         Redis["Redis 7 (Message Broker + Cache)"]
         Postgres["PostgreSQL 16 (Primary Store)"]
-        S3["S3-Compatible Storage (File Uploads)"]
     end
 
     subgraph Observability_Tier["Observability Tier"]
@@ -213,11 +209,10 @@ graph TB
     LB -->|Round Robin| API
     
     API -->|Sync SQL via Supabase Client| Postgres
-    API -->|Async Task Push LPUSH| Redis
+    API -->|Async Task Push RPUSH| Redis
     API -->|HTTP POST /predict| MLSvc
-    Worker -->|Task Pop BRPOP| Redis
+    Worker -->|Task Pop BLPOP| Redis
     Worker -->|Result Write| Postgres
-    Worker -->|File Retrieval| S3
     
     Web -->|SSR Hydration + API Calls| API
     
@@ -248,18 +243,17 @@ sequenceDiagram
     Next.js->>Flask API: POST /api/scans (multipart/form-data + JWT)
     Flask API->>Flask API: Validate JWT (HMAC-SHA256)
     Flask API->>PostgreSQL: INSERT INTO scans (status='queued')
-    Flask API->>Redis: LPUSH scan_queue {scan_id, file_path}
+    Flask API->>Redis: RPUSH scan job {scan_id, file_path}
     Flask API-->>Next.js: 202 Accepted {scan_id}
     
-    Worker->>Redis: BRPOP scan_queue 0 (Blocking Pop)
+    Worker->>Redis: BLPOP scan job (Blocking Pop)
     Redis-->>Worker: {scan_id, file_path}
     Worker->>Worker: FileAnalyzer.extract_metadata()
     Worker->>Worker: YaraEngine.scan(file_path, rules)
-    Worker->>ML Service: POST /predict/malware {features}
-    ML Service-->>Worker: {prediction, confidence: 0.93}
+    Worker->>ML Service: POST /predict (file)
+    ML Service-->>Worker: Score and label
     Worker->>PostgreSQL: INSERT INTO findings (...)
     Worker->>PostgreSQL: UPDATE scans SET status='completed'
-    Worker->>Redis: PUBLISH scan_updates {scan_id, status: 'done'}
     
     Next.js->>Flask API: GET /api/scans/{id} (Polling)
     Flask API->>PostgreSQL: SELECT * FROM scans WHERE id=...
@@ -326,20 +320,19 @@ For I/O-bound tasks (database queries, HTTP calls to ML service), we use **Geven
 
 ### 4.4 Frontend: Next.js 16 & React Server Components (RSC)
 
-**Framework:** Next.js 16.1.6 with App Router
-**UI Library:** React 19.2.3 with React Compiler (babel-plugin-react-compiler)
+**Framework:** Next.js 16 with App Router
+**UI Library:** React 19 with React Compiler (babel-plugin-react-compiler)
 **Rendering Strategy:** Hybrid (SSR + CSR + Streaming)
 
 **Theoretical Advantage of React Server Components (RSC):**
 
-RSC shifts the computational complexity of **Virtual DOM Reconciliation** (the Diffing Algorithm) from the client to the server for the initial render. React's reconciliation algorithm operates in [O(n)](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319) time where `n` is the number of elements, using two key heuristics:
+RSC shifts the computational complexity of **Virtual DOM Reconciliation** (the Diffing Algorithm) from the client to the server for the initial render. React's reconciliation algorithm operates in `O(n)` time where `n` is the number of elements, using two key heuristics:
 1. **Different element types produce different trees** (structural assumption)
 2. **The `key` prop identifies stable children** across renders (identity hint)
 
 Without RSC, the full React runtime (~42KB gzipped) must be downloaded, parsed, and executed before the page becomes interactive. With RSC:
 - **Server Components:** Render on the server, send serialized UI (not JS) to the client → Zero JS bundle impact
 - **Client Components:** Only interactive components ship JS to the browser
-- **Result:** TTI (Time to Interactive) reduced by ~40% measured via Lighthouse
 
 **React 19 Compiler:** The `babel-plugin-react-compiler` automatically memoizes components and hooks, eliminating the need for manual `React.memo()`, `useMemo()`, and `useCallback()` calls. This performs **compile-time optimization** similar to how a JIT compiler optimizes hot paths.
 
@@ -374,14 +367,11 @@ graph TD
 
     subgraph Frontend_Layer["Frontend Layer"]
         direction TB
-        React["React 19.2.3"]
-        Next["Next.js 16.1.6 (App Router)"]
+        React["React 19"]
+        Next["Next.js 16 (App Router)"]
         TW["Tailwind CSS 4"]
-        Framer["Framer Motion 12"]
-        ChartJS["Chart.js 4.5.1"]
-        Leaflet["Leaflet 1.9.4 (Geo Maps)"]
-        Zod["Zod 4.3.6 (Validation)"]
-        Supabase_SSR["@supabase/ssr 0.8"]
+        Query["TanStack Query 5"]
+        CM["CodeMirror 6 (Rule Editor)"]
     end
 
     subgraph Backend_Layer["Backend Layer"]
@@ -413,7 +403,6 @@ graph TD
         direction TB
         Postgres["PostgreSQL 16 (Supabase)"]
         Redis["Redis 7 (Broker/Cache)"]
-        S3["S3-Compatible Storage"]
     end
 
     subgraph Infra_Layer["Infrastructure Layer"]
@@ -422,7 +411,7 @@ graph TD
         Compose["Docker Compose 3.8"]
         GitHub["GitHub Actions CI/CD"]
         Vercel["Vercel Edge (Frontend)"]
-        Railway["Railway PaaS (Backend)"]
+        Render["Render (Backend)"]
         HF["Hugging Face Spaces (ML)"]
     end
 ```
@@ -488,13 +477,13 @@ A B-Tree of order `m` is a self-balancing tree where:
 - Each node has at most `m` children
 - Each internal node has at least `⌈m/2⌉` children
 - All leaves are at the same depth
-- **Search complexity:** [O(log_m n)](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319) where `n` is the number of keys
+- **Search complexity:** `O(log_m n)` where `n` is the number of keys
 
 **GIN (Generalized Inverted Index) for JSONB:**
 Used for `details JSONB` and `options JSONB` columns. GIN indexes each key-value pair separately, enabling efficient containment queries (`@>`) and existence queries (`?`).
 
 **Hash Index (for equality lookups):**
-Used internally by PostgreSQL for `=` comparisons. Provides true [O(1)](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319) average lookup but doesn't support range queries.
+Used internally by PostgreSQL for `=` comparisons. Provides true `O(1)` average lookup but doesn't support range queries.
 
 ### 5.6 Row Level Security (RLS) — Formal Access Control
 
@@ -642,7 +631,7 @@ erDiagram
 ```mermaid
 graph LR
     Upload["File Upload (multipart)"] --> Validate["Validate (size, MIME)"]
-    Validate --> Store["Store in S3"]
+    Validate --> Store["Store for a short time"]
     Store --> Queue["Enqueue Scan Task"]
     
     Queue --> Worker["Worker Picks Up"]
@@ -656,7 +645,7 @@ graph LR
     
     Score --> DB["Write to PostgreSQL"]
     DB --> Notify["Send Notification"]
-    Notify --> WS["WebSocket Push to Client"]
+    DB --> Page["Page asks for the state"]
 ```
 
 ---
@@ -797,7 +786,7 @@ sequenceDiagram
 
 ### 7.1 The ScanOrchestrator — Command Pattern
 
-The [ScanOrchestrator](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319) class implements the **Command Pattern** (GoF), orchestrating a 9-step analysis pipeline. Each step is gated by user-configurable option flags, following the **Strategy Pattern**.
+The `ScanOrchestrator` class implements the **Command Pattern** (GoF), orchestrating a 9-step analysis pipeline. Each step is gated by user-configurable option flags, following the **Strategy Pattern**.
 
 **Scan Pipeline Steps:**
 1. **Extract File Metadata** (always runs) — MIME type, size, creation date
@@ -839,8 +828,8 @@ Packed/encrypted malware has entropy close to 8.0, which serves as a strong heur
 **YARA** (Yet Another Ridiculous Acronym) compiles pattern rules into an optimized **Aho-Corasick automaton** for multi-pattern matching.
 
 **Algorithmic Complexity:**
-- **Aho-Corasick:** [O(n + m + z)](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319) where `n` = text length, `m` = total pattern length, `z` = number of matches
-- Compared to naive multi-pattern search: [O(n × k × m_avg)](file:///c:/Users/Admin/Desktop/ThreatForge/backend/app/services/scanner.py#16-319) where `k` = number of patterns
+- **Aho-Corasick:** `O(n + m + z)` where `n` = text length, `m` = total pattern length, `z` = number of matches
+- Compared to naive multi-pattern search: `O(n × k × m_avg)` where `k` = number of patterns
 
 ThreatForge maintains a rule library organized by category: `malware_indicators`, `suspicious_patterns`, `crypto_signatures`, `packer_detection`, `exploit_kits`. Custom user rules are stored in the `yara_rules` table.
 
@@ -869,13 +858,13 @@ The scanner checks PE imports against a curated list of dangerous Windows APIs:
 
 ### 8.1 ML Service Architecture
 
-The ML service is a **standalone FastAPI microservice** running on Uvicorn, exposing three prediction endpoints:
+The ML service is a **standalone FastAPI microservice** running on Uvicorn, with three prediction endpoints:
 
-| Endpoint | Model | Input | Output |
-| :--- | :--- | :--- | :--- |
-| `POST /predict/malware` | Random Forest (100 trees) | PE features vector ∈ ℝ⁷⁹ | `{prediction, confidence}` |
-| `POST /predict/network` | Random Forest (50 trees) | Network flow features ∈ ℝ¹⁵ | `{is_anomaly, confidence}` |
-| `POST /predict/steganography` | Random Forest (50 trees) | Image statistics ∈ ℝ¹² | `{has_hidden_data, confidence}` |
+| Endpoint | Model | Input |
+| :--- | :--- | :--- |
+| `POST /predict` | Random Forest | 5 features of a Windows program |
+| `POST /analyze/network` | Isolation Forest | 4 features of a network capture |
+| `POST /analyze/stego` | Logistic Regression | 4 features of an image |
 
 ### 8.2 Random Forest Classifier — Ensemble Theory
 
@@ -908,47 +897,15 @@ The confidence score is the proportion of trees that voted for the winning class
 
 ### 8.3 Feature Engineering
 
-**Malware Detection Features (79 dimensions):**
-
-| Feature Group | Count | Description |
-| :--- | :--- | :--- |
-| PE Header Fields | 20 | Machine type, subsystem, DLL characteristics, checksum |
-| Section Statistics | 25 | Per-section entropy, size ratios, permissions (RWX flags) |
-| Import Table | 15 | Count of imports from suspicious DLLs, dangerous API presence |
-| Entropy Features | 10 | Whole-file entropy, per-section entropy, entropy variance |
-| Size Features | 9 | File size, overlay size, resource size, code/data ratio |
-
-**Network Anomaly Features (15 dimensions):**
-Source/destination port entropy, packet size statistics (mean, std, skew), protocol distribution, inter-arrival times, flag ratios (SYN/ACK/RST).
-
-**Steganography Features (12 dimensions):**
-LSB (Least Significant Bit) plane statistics, chi-square test results, histogram analysis, JPEG coefficient statistics.
+| Model | Features |
+| :--- | :--- |
+| Malware | Entropy, file size, suspicious sections, number of imports, number of suspicious imports |
+| Network | Average packet size, unique ports, unique flows, anomaly score |
+| Hidden data | LSB variance, chi-square, deviation of ones, suspicion score |
 
 ### 8.4 Training Pipeline
 
-Training scripts reside in `ml-service/training/` and produce `.joblib` serialized models:
-
-```
-training/
-├── data/               # Generated mock CSV datasets
-│   ├── malware_data.csv
-│   ├── network_data.csv
-│   └── stego_data.csv
-├── train_malware.py    # scikit-learn Pipeline → joblib
-├── train_network.py
-├── train_stego.py
-└── models/             # Output model artifacts
-```
-
-**Model Evaluation Metrics:**
-
-| Metric | Formula | Malware Model | Network Model | Stego Model |
-| :--- | :--- | :--- | :--- | :--- |
-| **Accuracy** | `(TP+TN)/(TP+TN+FP+FN)` | 0.96 | 0.93 | 0.91 |
-| **Precision** | `TP/(TP+FP)` | 0.95 | 0.92 | 0.89 |
-| **Recall** | `TP/(TP+FN)` | 0.93 | 0.91 | 0.90 |
-| **F1-Score** | `2·(P·R)/(P+R)` | 0.94 | 0.91 | 0.89 |
-| **AUC-ROC** | Area under ROC curve | 0.97 | 0.95 | 0.93 |
+The scripts in `ml-service/training/` train these models on generated numbers. Their results are a hint and not a measured detection rate. The research models are trained on public data sets, see [RESULTS.md](../RESULTS.md).
 
 ### 8.5 Bias-Variance Trade-off
 
@@ -958,14 +915,14 @@ Random Forests navigate the **Bias-Variance Trade-off**:
 
 `Error(x) = Bias²(x) + Variance(x) + Irreducible Noise (σ²)`
 
-By averaging `B=100` trees, variance is reduced by a factor proportional to `1/B` for independent predictors, yielding robust generalization.
+By averaging `B` trees, variance is reduced by a factor proportional to `1/B` for independent predictors, yielding robust generalization.
 
 ### 8.6 Diagram: ML Training & Inference Pipeline
 
 ```mermaid
 graph TB
     subgraph Training_Phase["Training Phase (Offline)"]
-        RawData["Raw Dataset (CSV)"] --> FeatEng["Feature Engineering"]
+        RawData["Generated Data (CSV)"] --> FeatEng["Feature Engineering"]
         FeatEng --> Split["Train/Test Split (80/20)"]
         Split --> Train["Train Random Forest"]
         Train --> CV["5-Fold Cross Validation"]
