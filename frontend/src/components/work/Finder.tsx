@@ -67,14 +67,18 @@ function Results({ close }: { close: () => void }) {
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
   const query = useLater(text.trim());
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isPlaceholderData } = useQuery({
     queryKey: ['scans', 'find', query],
     queryFn: () => listScans({ q: query, per_page: 6 }),
     placeholderData: (previous) => previous,
   });
 
-  const pages: Hit[] = ALL_PAGES.filter(({ title }) => title.toLowerCase().includes(text.trim().toLowerCase())).slice(0, text ? 4 : 0);
-  const files: Hit[] = (data?.scans ?? []).map((scan) => ({
+  const word = text.trim().toLowerCase();
+  const fresh = query === text.trim() && !isPlaceholderData;
+  const pages: Hit[] = ALL_PAGES.filter(({ title }) => title.toLowerCase().includes(word)).slice(0, word ? 4 : 0);
+  // Until the answer for this text is there, only files that surely match stay in the list.
+  const found = (data?.scans ?? []).filter(({ filename }) => fresh || filename?.toLowerCase().includes(word));
+  const files: Hit[] = found.map((scan) => ({
     href: `/scans/${scan.id}`,
     title: scan.filename ?? 'Unnamed file',
     note: `${describeResult(scan).label} · ${shortDate(scan.created_at)}`,
