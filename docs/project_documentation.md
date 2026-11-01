@@ -1381,52 +1381,10 @@ The `docker-compose.yml` defines **8 services** across 4 tiers:
 | Component | Platform | Scaling |
 | :--- | :--- | :--- |
 | Frontend | Vercel Edge Network | Global CDN, auto-scale |
-| Backend API | Railway PaaS | Horizontal (multiple dynos) |
-| ML Service | Hugging Face Spaces | GPU-enabled, auto-sleep |
+| Backend API | Render | One instance, sleeps when idle |
+| ML Service | Hugging Face Spaces | CPU, sleeps when idle |
 | Database | Supabase Cloud | Managed PostgreSQL, connection pooling |
 | Observability | Docker Compose (dev) / Cloud (prod) | Vertical |
-
-### 14.4 Diagram: Production Network Topology
-
-```mermaid
-graph TB
-    Internet["🌐 Internet"] -->|HTTPS 443| CF["Cloudflare CDN/WAF"]
-    
-    CF -->|Edge Routing| Vercel["Vercel Edge Network"]
-    CF -->|SSL Termination| Railway["Railway PaaS"]
-    
-    subgraph Vercel_Infra["Vercel Infrastructure"]
-        Edge["Edge Functions (Middleware)"]
-        SSR["SSR Server (Next.js)"]
-        Static["Static Assets (CDN)"]
-    end
-    
-    subgraph Railway_Infra["Railway Infrastructure"]
-        LB["Internal Load Balancer"]
-        LB --> API1["Flask API Instance 1"]
-        LB --> API2["Flask API Instance 2"]
-    end
-    
-    subgraph HF["Hugging Face Spaces"]
-        MLAPI["FastAPI ML Service"]
-        Models["Trained Models (joblib)"]
-    end
-    
-    subgraph Supabase_Cloud["Supabase Cloud"]
-        PG["PostgreSQL 16"]
-        Auth["Supabase Auth"]
-        Storage["S3 Storage"]
-        Realtime["Realtime Engine"]
-    end
-    
-    SSR -->|API Calls| LB
-    API1 -->|HTTP| MLAPI
-    API2 -->|HTTP| MLAPI
-    API1 -->|SQL| PG
-    API2 -->|SQL| PG
-    API1 -->|File Upload| Storage
-    SSR -->|Auth| Auth
-```
 
 ---
 
@@ -1436,7 +1394,7 @@ graph TB
 
 | Layer | Technology | Strategy |
 | :--- | :--- | :--- |
-| **Client Validation** | Zod schemas (frontend) | Fail fast — prevent invalid requests |
+| **Client Validation** | Checks in the forms (frontend) | Fail fast — prevent invalid requests |
 | **API Validation** | Pydantic schemas (backend) | Schema validation at API boundary |
 | **Business Logic** | Python try/except with structured logging | Catch and log with context |
 | **Database** | CHECK constraints + FK references | Database-level integrity enforcement |
@@ -1495,35 +1453,7 @@ We strictly follow the **Testing Pyramid** (Mike Cohn, 2009):
 | :--- | :--- | :--- | :--- | :--- |
 | **Unit Tests (60%)** | Pytest (backend), Jest (frontend) | Individual functions | <1ms each | Isolated, mocked dependencies |
 | **Integration Tests (30%)** | Pytest + httpx, React Testing Library | API endpoints, component rendering | <100ms each | Real HTTP, mocked DB |
-| **E2E Tests (10%)** | Cypress/Playwright | Full user workflows | <10s each | Real browser, real backend |
-
-### 16.2 Test Coverage
-
-| Service | Test Files | Test Cases | Line Coverage |
-| :--- | :--- | :--- | :--- |
-| Backend (Flask) | 18 files in `tests/` | 80+ test cases | ~75% |
-| ML Service (FastAPI) | 11 files in `tests/` | 50+ test cases | ~70% |
-| Frontend (Next.js) | 6 files in `__tests__/` | 30+ test cases | ~60% |
-
-### 16.3 Diagram: Testing Pyramid
-
-```mermaid
-graph TD
-    subgraph Testing_Pyramid["Testing Pyramid"]
-        E2E["🔺 E2E Tests (10%) — Playwright/Cypress"]
-        Integration["🔶 Integration Tests (30%) — Pytest + httpx"]
-        Unit["🟩 Unit Tests (60%) — Pytest + Jest"]
-    end
-    
-    E2E --> Integration
-    Integration --> Unit
-    
-    subgraph Metrics["Quality Metrics"]
-        Coverage["Line Coverage: ~70% avg"]
-        Mutation["Mutation Score: Target 80%"]
-        MTTR["MTTR: <15min for P1 bugs"]
-    end
-```
+| **E2E Tests (10%)** | Playwright | Full user workflows | <10s each | Real browsers, sample answers |
 
 ---
 
@@ -1648,7 +1578,6 @@ S(∞) = 1 / 0.15 = 6.67× (theoretical maximum)
 | :--- | :--- | :--- |
 | **Command** | `ScanOrchestrator.run_scan()` | Encapsulates scan request as an object |
 | **Strategy** | Scan option flags | Runtime algorithm selection (YARA on/off, ML on/off) |
-| **Observer** | WebSocket notifications | Decoupled event notification |
 | **Factory** | `create_app()` in Flask `__init__.py` | Application instance creation with config |
 | **Singleton** | Supabase client, Redis connection | Shared resource management |
 | **Builder** | HTML email templates | Step-by-step email construction |
@@ -1664,7 +1593,7 @@ S(∞) = 1 / 0.15 = 6.67× (theoretical maximum)
 | Backend API | Pydantic schemas (LoginSchema, SignupSchema, etc.) | All request/response bodies |
 | Backend Logic | Python type hints + mypy-compatible | Function signatures |
 | Database | PostgreSQL CHECK constraints + ENUMs | Column-level type enforcement |
-| Validation | Zod (frontend), Pydantic (backend) | Schema-driven validation |
+| Validation | Pydantic (backend) | Schema-driven validation |
 
 ### 19.4 Diagram: Code Architecture — Layered Dependencies
 
@@ -1672,7 +1601,6 @@ S(∞) = 1 / 0.15 = 6.67× (theoretical maximum)
 graph TD
     subgraph Presentation_Layer["Presentation Layer"]
         API["Flask Blueprints (Routes)"]
-        WS["SocketIO Handlers"]
     end
     
     subgraph Business_Layer["Business Logic Layer"]
@@ -1685,7 +1613,6 @@ graph TD
         FileAnalyzer["FileAnalyzer"]
         YaraEngine["YaraEngine"]
         MLClient["MLClient"]
-        ThreatIntel["ThreatIntelService"]
     end
     
     subgraph Infrastructure_Layer["Infrastructure Layer"]
@@ -1698,12 +1625,10 @@ graph TD
     API --> Scanner
     API --> AuthSvc
     API --> NotifSvc
-    WS --> Scanner
     
     Scanner --> FileAnalyzer
     Scanner --> YaraEngine
     Scanner --> MLClient
-    Scanner --> ThreatIntel
     
     AuthSvc --> SupaClient
     NotifSvc --> Resend
