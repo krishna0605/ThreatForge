@@ -79,6 +79,16 @@ test.describe('workspace @once', () => {
     await expect(page).toHaveURL('/settings/api-keys');
   });
 
+  test('opens the right page when Enter follows at once', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('option', { name: /report\.docx/ })).toBeVisible();
+    await page.keyboard.type('api keys');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/settings/api-keys');
+  });
+
   test('returns to the button after a dialog', async ({ page }) => {
     await page.goto('/settings/api-keys');
     const button = page.getByRole('button', { name: 'New key' }).first();
