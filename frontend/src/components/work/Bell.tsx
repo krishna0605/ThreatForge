@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPut } from '@/lib/api';
 import { shortDate } from '@/lib/format';
 import Menu from './Menu';
+import { usePerson } from './Session';
 
 interface Item {
   id: string;
@@ -18,10 +19,12 @@ interface Item {
 
 export default function Bell() {
   const client = useQueryClient();
+  const person = usePerson();
   const { data: unread } = useQuery({
     queryKey: ['notifications', 'unread'],
     queryFn: () => apiGet<{ count: number }>('/notifications/unread-count'),
     refetchInterval: 60_000,
+    enabled: !!person,
   });
   const count = unread?.count ?? 0;
 
