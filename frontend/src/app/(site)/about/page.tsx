@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import StoryArt from '@/components/site/artwork/StoryArt';
-import Closing from '@/components/site/Closing';
 import { Facts, Split, Timeline } from '@/components/site/Pieces';
 import { STACK } from '@/components/site/docs/facts';
 
@@ -112,7 +111,6 @@ export default function AboutPage() {
         <Facts caption="Technology used in each part of ThreatForge" head={['Part', 'Technology']} rows={STACK} />
       </Split>
 
-      <Closing />
     </>
   );
 }
