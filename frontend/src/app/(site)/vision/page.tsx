@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import StoryArt from '@/components/site/artwork/StoryArt';
-import Closing from '@/components/site/Closing';
 import { Folds, Split, Timeline } from '@/components/site/Pieces';
 
 export const metadata: Metadata = {
@@ -117,7 +116,6 @@ export default function VisionPage() {
         <Folds items={VALUES.map(fold)} />
       </Split>
 
-      <Closing />
     </>
   );
 }
