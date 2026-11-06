@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { Wordmark } from './Logo';
+import ScanWord from './footer/ScanWord';
+import Start from './footer/Start';
+import { Mark } from './Logo';
 
 export const USER_GUIDE =
   'https://threatforge.notion.site/user_guide-307c54ff4fff807485b9e2b5f522cfaa?source=copy_link';
