@@ -148,14 +148,6 @@
   .btn-quiet:hover { border-color: color-mix(in srgb, var(--ink) 34%, var(--line)); }
   .btn-small { min-height: 40px; padding-inline: 16px; font-size: 0.9375rem; }
 
-  .round {
-    @apply grid place-items-center size-9 rounded-full bg-surface border border-line text-ink;
-  }
-  .round:hover { color: var(--accent); border-color: var(--accent); }
-  .round[aria-pressed="true"] { background: var(--tint); color: var(--accent); border-color: var(--accent); }
-
-  @media (pointer: coarse) { .round { width: 44px; height: 44px; } }
-
   .link { @apply inline-flex items-center gap-1.5 font-medium text-accent; }
   .link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
