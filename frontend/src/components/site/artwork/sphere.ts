@@ -205,11 +205,14 @@ export function createSphere(canvas: HTMLCanvasElement, onFrame: (degrees: numbe
       };
       points.draw(still, { ...shared, u_still: 1 });
       points.draw(moving, { ...shared, u_still: 0 });
-      onTurn(-turn * 7 + 1.6 * sin(time * 0.3));
+      onFrame(-turn * 7 + 1.6 * sin(time * 0.3), blend);
     },
-    pointerDown(x, y) {
+    pointerDown(x, y, paused) {
       held = true;
+      since = performance.now();
       spin = 0;
+      if (!blend) twist = 0;
+      if (paused) blend = 1;
       pointer = toArt(x, y);
     },
     pointerMove(x, y, dx, dy, dragging) {
@@ -222,8 +225,9 @@ export function createSphere(canvas: HTMLCanvasElement, onFrame: (degrees: numbe
       tilt -= dy * canvas.clientHeight * 0.009;
       spin = max(-3, Math.min(3, across * 0.16));
     },
-    pointerUp() {
+    pointerUp(paused) {
       held = false;
+      if (paused) blend = on ? 1 : 0;
     },
     pointerLeave() {
       hovering = false;
