@@ -48,20 +48,6 @@ export default function StoryArt({ kind, className = '' }: { kind: keyof typeof 
         aria-label={label}
         className="absolute inset-x-0 inset-y-[6%] cursor-grab touch-pan-y active:cursor-grabbing"
       />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 text-sm text-mute">
-        <span className="flex items-center gap-2 select-none">
-          <Move size={16} strokeWidth={1.75} />
-          {hint}
-        </span>
-        <button
-          type="button"
-          onClick={togglePaused}
-          aria-label={paused ? 'Play animation' : 'Pause animation'}
-          className="round pointer-events-auto"
-        >
-          {paused ? <Play size={14} strokeWidth={1.75} /> : <Pause size={14} strokeWidth={1.75} />}
-        </button>
-      </div>
     </div>
   );
 }
