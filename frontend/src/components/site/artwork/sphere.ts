@@ -233,13 +233,8 @@ export function createSphere(canvas: HTMLCanvasElement, onFrame: (degrees: numbe
       hovering = false;
     },
     activate(paused) {
-      if (paused) {
-        twist += 0.08;
-        turn += 0.36;
-        return;
-      }
-      origin = sqrt(pointer[0] ** 2 + pointer[1] ** 2) < 330 ? pointer : [0, 0];
-      pulse = 0;
+      on = !on;
+      if (paused) blend = on ? 1 : 0;
     },
     key(key) {
       const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[key];
@@ -248,12 +243,6 @@ export function createSphere(canvas: HTMLCanvasElement, onFrame: (degrees: numbe
       turn += step[0] * 0.18;
       tilt += step[1] * 0.18;
       return true;
-    },
-    setMark(on, instantly) {
-      goal = on ? 1 : 0;
-      spin = 0;
-      twist = 0;
-      if (instantly) blend = goal;
     },
     dispose: points.dispose,
   };
