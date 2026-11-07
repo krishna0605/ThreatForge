@@ -42,33 +42,12 @@ export default function SphereArt({ controls = true, className = '' }: { control
         </svg>
       </div>
       {controls && (
-        <>
-          <button
-            type="button"
-            {...surface}
-            aria-label={`Rotate the ${asMark ? 'ThreatForge mark' : 'particle sphere'}. Drag or use the arrow keys. Press Enter for a ripple.`}
-            className="absolute inset-[11%] cursor-grab touch-pan-y rounded-full active:cursor-grabbing"
-          />
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 text-sm text-mute">
-            <span className="mr-2 flex items-center gap-2 select-none">
-              <Rotate3d size={16} strokeWidth={1.75} />
-              Drag to rotate
-            </span>
-            <button
-              type="button"
-              onClick={swap}
-              aria-pressed={asMark}
-              aria-label={asMark ? 'Return to the sphere' : 'Form the ThreatForge mark'}
-              title={asMark ? 'Return to the sphere' : 'Form the ThreatForge mark'}
-              className="round"
-            >
-              {asMark ? <Orbit size={16} strokeWidth={1.75} /> : <Mark className="h-4 w-[15px] text-accent" />}
-            </button>
-            <button type="button" onClick={togglePaused} aria-label={paused ? 'Play animation' : 'Pause animation'} className="round">
-              {paused ? <Play size={14} strokeWidth={1.75} /> : <Pause size={14} strokeWidth={1.75} />}
-            </button>
-          </div>
-        </>
+        <button
+          type="button"
+          {...surface}
+          aria-label="Particle sphere. Click or press Enter to switch to the ThreatForge logo and back. Drag or use the arrow keys to turn it."
+          className="absolute inset-[11%] cursor-grab touch-pan-y rounded-full select-none active:cursor-grabbing"
+        />
       )}
     </div>
   );
