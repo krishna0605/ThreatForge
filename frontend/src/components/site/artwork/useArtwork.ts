@@ -137,15 +137,15 @@ export function useArtwork(create: (canvas: HTMLCanvasElement) => Artwork | null
       artRef.current?.pointerMove?.(x, y, dx, dy, !!drag);
       if (drag) refresh();
     },
-    onPointerUp() {
-      if (dragRef.current && dragRef.current.distance < 0.012) artRef.current?.activate?.(stateRef.current.paused);
-      dragRef.current = null;
-      artRef.current?.pointerUp?.();
-      refresh();
+    onPointerUp(event: React.PointerEvent<HTMLElement>) {
+      const drag = dragRef.current;
+      if (drag && drag.distance < 0.012 && event.timeStamp - drag.since < CLICK) artRef.current?.activate?.(stateRef.current.paused);
+      release();
     },
-    onPointerCancel() {
-      dragRef.current = null;
-      artRef.current?.pointerUp?.();
+    onPointerCancel: release,
+    onContextMenu(event: React.MouseEvent) {
+      // A long press on a phone holds the artwork and must not open a menu.
+      if (dragRef.current) event.preventDefault();
     },
     onPointerLeave() {
       if (!dragRef.current) artRef.current?.pointerLeave?.();
