@@ -165,12 +165,5 @@ export function useArtwork(create: (canvas: HTMLCanvasElement) => Artwork | null
     },
   };
 
-  const togglePaused = () => {
-    const state = stateRef.current;
-    state.paused = !state.paused;
-    setPaused(state.paused);
-    refresh();
-  };
-
-  return { canvasRef, artRef, surface, paused, ready, togglePaused, refresh };
+  return { canvasRef, artRef, surface, paused, ready };
 }
