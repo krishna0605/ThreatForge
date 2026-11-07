@@ -109,6 +109,11 @@ export function useArtwork(create: (canvas: HTMLCanvasElement) => Artwork | null
     return [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height] as const;
   };
   const refresh = () => (stateRef.current.paused ? still() : run());
+  const release = () => {
+    dragRef.current = null;
+    artRef.current?.pointerUp?.(stateRef.current.paused);
+    refresh();
+  };
 
   const surface = {
     onPointerDown(event: React.PointerEvent<HTMLElement>) {
