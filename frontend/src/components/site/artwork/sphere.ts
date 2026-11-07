@@ -177,19 +177,18 @@ export function createSphere(canvas: HTMLCanvasElement, onFrame: (degrees: numbe
   let over = 0;
   let hovering = false;
   let held = false;
-  let pulse = 2;
-  let goal = 0;
+  let since = 0;
+  let on = false;
   let blend = 0;
   let pointer = [900, 900];
-  let origin = [0, 0];
   const toArt = (x: number, y: number) => [x * BOX[0] - CENTRE[0], y * BOX[1] - CENTRE[1]];
 
   return {
     frame(dt, dark) {
       time += dt;
-      pulse += dt;
       if (dt) {
-        blend += Math.sign(goal - blend) * Math.min(abs(goal - blend), dt * 1.1);
+        const goal = on || (held && performance.now() - since > HOLD) ? 1 : 0;
+        blend += Math.sign(goal - blend) * Math.min(abs(goal - blend), dt * 1.5);
         over += ((hovering ? 1 : 0) - over) * (1 - Math.exp(-dt * 5));
         if (!held) {
           turn += spin * dt;
@@ -201,7 +200,7 @@ export function createSphere(canvas: HTMLCanvasElement, onFrame: (degrees: numbe
       const shared = {
         u_canvas: [canvas.width, canvas.height], u_box: BOX, u_centre: CENTRE,
         u_time: time, u_turn: turn, u_tilt: tilt, u_twist: twist, u_blend: blend,
-        u_over: over, u_pulse: pulse, u_pointer: pointer, u_origin: origin,
+        u_over: over, u_pointer: pointer,
         u_inks: INKS[dark ? 'dark' : 'light'], u_mark: MARK[dark ? 'dark' : 'light'],
       };
       points.draw(still, { ...shared, u_still: 1 });
