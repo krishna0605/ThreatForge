@@ -6,22 +6,16 @@ import { useArtwork } from './useArtwork';
 
 export default function SphereArt({ controls = true, className = '' }: { controls?: boolean; className?: string }) {
   const orbitsRef = useRef<SVGSVGElement>(null);
-  const [asMark, setAsMark] = useState(false);
+  const glowRef = useRef<HTMLDivElement>(null);
   const create = useCallback(
     (canvas: HTMLCanvasElement) =>
-      createSphere(canvas, (degrees) => {
+      createSphere(canvas, (degrees, formed) => {
         if (orbitsRef.current) orbitsRef.current.style.transform = `rotate(${degrees}deg)`;
+        if (glowRef.current) glowRef.current.style.opacity = String(1 - formed);
       }),
     [],
   );
-  const { canvasRef, artRef, surface, paused, ready, togglePaused, refresh } = useArtwork(create);
-
-  const swap = () => {
-    const next = !asMark;
-    setAsMark(next);
-    (artRef.current as SphereArtwork | null)?.setMark(next, paused);
-    refresh();
-  };
+  const { canvasRef, surface, ready } = useArtwork(create);
 
   return (
     <div className={`relative aspect-[720/624] ${className}`}>
