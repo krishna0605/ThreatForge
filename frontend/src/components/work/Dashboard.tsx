@@ -73,9 +73,6 @@ function Welcome() {
           </Link>
         </div>
       </div>
-      <button type="button" onClick={togglePaused} aria-label={paused ? 'Play animation' : 'Pause animation'} className="round absolute right-4 bottom-4">
-        {paused ? <Play size={14} strokeWidth={1.75} /> : <Pause size={14} strokeWidth={1.75} />}
-      </button>
     </section>
   );
 }
