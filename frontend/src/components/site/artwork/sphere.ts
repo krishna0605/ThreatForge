@@ -158,11 +158,11 @@ function withTargets(moving: number[]) {
   return packed;
 }
 
-export interface SphereArtwork extends Artwork {
-  setMark(on: boolean, instantly: boolean): void;
-}
+/** Milliseconds of holding before the logo forms, so that scrolling past does not start it. */
+const HOLD = 120;
 
-export function createSphere(canvas: HTMLCanvasElement, onTurn: (degrees: number) => void): SphereArtwork | null {
+/** The sphere forms the ThreatForge logo while it is held. A click switches to the logo and back. `onFrame` gets its angle and how much of the logo has formed. */
+export function createSphere(canvas: HTMLCanvasElement, onFrame: (degrees: number, formed: number) => void): Artwork | null {
   const points = createPointRenderer(canvas, VERTEX);
   if (!points) return null;
   const field = pointField(canvas.clientWidth < 520 ? 0.45 : 1);
