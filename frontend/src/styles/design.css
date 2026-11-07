@@ -170,17 +170,6 @@
     background: radial-gradient(color-mix(in srgb, var(--accent) 26%, transparent) 1px, transparent 1.2px) 0 0 / 16px 16px, var(--tint);
   }
 
-  /* The closing wordmark is the page name set in dots. */
-  .word-dots {
-    font-size: min(17.2vw, 236px);
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: -0.06em;
-    color: color-mix(in srgb, var(--accent) 62%, transparent);
-    mask: radial-gradient(circle, #000 1.6px, transparent 1.9px) 0 0 / 5px 5px;
-    user-select: none;
-  }
-
   .fold > summary { list-style: none; }
   .fold > summary::-webkit-details-marker { display: none; }
   .fold > summary svg { transition: transform 200ms var(--ease-out); }
