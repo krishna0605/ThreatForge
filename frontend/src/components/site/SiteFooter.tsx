@@ -36,28 +36,36 @@ const GROUPS = [
 
 export default function SiteFooter() {
   return (
-    <footer className="border-t border-line print:hidden">
-      <div className="wrap flex flex-col gap-6 py-10 text-[0.9375rem] md:flex-row md:items-center">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link href="/" aria-label="ThreatForge home">
-            <Wordmark small />
-          </Link>
-          <span className="text-mute">© 2026 Krishna Kapoor</span>
+    <footer className="stage print:hidden">
+      <div className="wrap">
+        <div className="flex flex-col gap-x-16 gap-y-14 lg:flex-row lg:justify-between">
+          <Start />
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-10 sm:flex sm:gap-x-16">
+            {GROUPS.map(({ name, links }) => (
+              <div key={name}>
+                <p id={`footer-${name}`} className="font-medium text-white">
+                  {name}
+                </p>
+                <ul aria-labelledby={`footer-${name}`} className="mt-3">
+                  {links.map(({ href, label }) => (
+                    <li key={href}>
+                      <Link href={href} {...(href === USER_GUIDE && { target: '_blank', rel: 'noopener' })} className="stage-link">
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
-        <ul className="flex flex-wrap gap-x-7 gap-y-3 md:ml-auto">
-          {LINKS.map(({ href, label }) => (
-            <li key={href}>
-              <Link href={href} className="hover:text-accent">
-                {label}
-              </Link>
-            </li>
-          ))}
-          <li>
-            <a href={USER_GUIDE} target="_blank" rel="noopener" className="hover:text-accent">
-              User guide
-            </a>
-          </li>
-        </ul>
+        <ScanWord />
+        <div className="stage-end">
+          <Link href="/" aria-label="ThreatForge home" className="text-white">
+            <Mark className="h-6 w-[23px]" />
+          </Link>
+          <span>© 2026 Krishna Kapoor</span>
+        </div>
       </div>
     </footer>
   );
