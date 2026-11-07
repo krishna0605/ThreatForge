@@ -177,21 +177,6 @@ export default function HomePage() {
           <Folds items={ENGINE.map(({ title, body }) => ({ title, body: <p>{body}</p> }))} />
         </Split>
       </div>
-
-      <section className="overflow-hidden border-t border-line">
-        <div className="wrap flex flex-wrap items-center justify-between gap-6 pt-20 lg:pt-24">
-          <h2 className="title">
-            Start your first <em>scan</em>
-          </h2>
-          <Link href="/signup" className="btn btn-main">
-            Create an account
-            <ArrowUpRight size={18} strokeWidth={1.75} />
-          </Link>
-        </div>
-        <p aria-hidden className="word-dots mt-10 text-center">
-          ThreatForge
-        </p>
-      </section>
     </>
   );
 }
