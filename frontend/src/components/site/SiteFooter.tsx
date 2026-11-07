@@ -6,11 +6,32 @@ import { Mark } from './Logo';
 export const USER_GUIDE =
   'https://threatforge.notion.site/user_guide-307c54ff4fff807485b9e2b5f522cfaa?source=copy_link';
 
-const LINKS = [
-  { href: '/vision', label: 'Vision' },
-  { href: '/about', label: 'About us' },
-  { href: '/documentation', label: 'Documentation' },
-  { href: '/documentation/api', label: 'API reference' },
+const GROUPS = [
+  {
+    name: 'Platform',
+    links: [
+      { href: '/#scan-types', label: 'What you can scan' },
+      { href: '/#walkthrough', label: 'Inside a scan' },
+      { href: '/#workspace', label: 'Analyst workspace' },
+      { href: '/#engine', label: 'Behind the engine' },
+    ],
+  },
+  {
+    name: 'Guides',
+    links: [
+      { href: '/documentation', label: 'Documentation' },
+      { href: '/documentation/detection', label: 'Detection guide' },
+      { href: '/documentation/api', label: 'API reference' },
+      { href: USER_GUIDE, label: 'User guide' },
+    ],
+  },
+  {
+    name: 'ThreatForge',
+    links: [
+      { href: '/vision', label: 'Vision' },
+      { href: '/about', label: 'About us' },
+    ],
+  },
 ];
 
 export default function SiteFooter() {
