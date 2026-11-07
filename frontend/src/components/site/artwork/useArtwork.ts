@@ -119,9 +119,10 @@ export function useArtwork(create: (canvas: HTMLCanvasElement) => Artwork | null
     onPointerDown(event: React.PointerEvent<HTMLElement>) {
       if (!event.isPrimary || event.button !== 0) return;
       const [x, y] = locate(event);
-      dragRef.current = { id: event.pointerId, x, y, distance: 0 };
+      dragRef.current = { since: event.timeStamp, x, y, distance: 0 };
       event.currentTarget.setPointerCapture(event.pointerId);
-      artRef.current?.pointerDown?.(x, y);
+      artRef.current?.pointerDown?.(x, y, stateRef.current.paused);
+      refresh();
     },
     onPointerMove(event: React.PointerEvent<HTMLElement>) {
       const [x, y] = locate(event);
