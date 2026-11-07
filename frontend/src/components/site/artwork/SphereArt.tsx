@@ -21,8 +21,9 @@ export default function SphereArt({ controls = true, className = '' }: { control
     <div className={`relative aspect-[720/624] ${className}`}>
       <div className={`absolute inset-0 transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`}>
         <div
+          ref={glowRef}
           aria-hidden
-          className={`absolute inset-[9%] rounded-full bg-[radial-gradient(closest-side,#e6eeff,#dce8ff_56%,transparent)] transition-opacity duration-500 dark:bg-[radial-gradient(closest-side,#16264f,#14203f_56%,transparent)] ${asMark ? 'opacity-0' : ''}`}
+          className="absolute inset-[9%] rounded-full bg-[radial-gradient(closest-side,#e6eeff,#dce8ff_56%,transparent)] dark:bg-[radial-gradient(closest-side,#16264f,#14203f_56%,transparent)]"
         />
         <canvas ref={canvasRef} aria-hidden className="absolute inset-0 size-full" />
         <svg
