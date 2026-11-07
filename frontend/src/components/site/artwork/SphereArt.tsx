@@ -1,9 +1,7 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
-import { Orbit, Pause, Play, Rotate3d } from 'lucide-react';
-import { Mark } from '../Logo';
-import { createSphere, type SphereArtwork } from './sphere';
+import { useCallback, useRef } from 'react';
+import { createSphere } from './sphere';
 import { useArtwork } from './useArtwork';
 
 export default function SphereArt({ controls = true, className = '' }: { controls?: boolean; className?: string }) {
