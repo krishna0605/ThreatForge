@@ -17,8 +17,8 @@ const KINDS = {
 } as const;
 
 export default function StoryArt({ kind, className = '' }: { kind: keyof typeof KINDS; className?: string }) {
-  const { create, label, hint } = KINDS[kind];
-  const { canvasRef, artRef, surface, paused, ready, togglePaused } = useArtwork(create);
+  const { create, label } = KINDS[kind];
+  const { canvasRef, artRef, surface, paused, ready } = useArtwork(create);
 
   // On the account pages the mark leans a little when a field is used.
   useEffect(() => {
