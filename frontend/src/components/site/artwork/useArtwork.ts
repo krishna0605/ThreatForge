@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+/** A press shorter than this many milliseconds, without moving, is a click. */
+const CLICK = 400;
 
 export interface Artwork {
   /** Draws one frame. `dt` is 0 for a still frame. */
   frame(dt: number, dark: boolean): void;
-  pointerDown?(x: number, y: number): void;
+  pointerDown?(x: number, y: number, paused: boolean): void;
   pointerMove?(x: number, y: number, dx: number, dy: number, dragging: boolean): void;
-  pointerUp?(): void;
+  pointerUp?(paused: boolean): void;
   pointerLeave?(): void;
-  /** A tap, click or Enter. */
+  /** A short tap, a click or Enter. */
   activate?(paused: boolean): void;
   key?(key: string): boolean;
   /** Something nearby changed, such as typing in a form. */
@@ -27,7 +29,7 @@ export function useArtwork(create: (canvas: HTMLCanvasElement) => Artwork | null
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const artRef = useRef<Artwork | null>(null);
   const stateRef = useRef({ paused: false, visible: true, frame: 0, last: 0 });
-  const dragRef = useRef<{ id: number; x: number; y: number; distance: number } | null>(null);
+  const dragRef = useRef<{ since: number; x: number; y: number; distance: number } | null>(null);
   const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
 
