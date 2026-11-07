@@ -38,11 +38,9 @@ export default function Dashboard() {
 }
 
 function Welcome() {
-  const person = usePerson();
   const { data } = useOverview();
-  const { canvasRef, paused, ready, togglePaused } = useArtwork(createWave);
+  const { canvasRef, ready } = useArtwork(createWave);
   const waiting = data?.counts.to_review ?? 0;
-  const first = (person?.display_name || person?.email || '').split(/[\s@]/)[0];
   const note = !data
     ? ''
     : waiting
@@ -60,7 +58,7 @@ function Welcome() {
       />
       <div className="relative">
         <h1 className="title text-[clamp(1.875rem,1.4rem+1.9vw,2.75rem)]">
-          Welcome back, <em>{first}</em>
+          Your <em>scans</em>
         </h1>
         <p className="mt-2 min-h-7 text-base">{note}</p>
         <div className="mt-6 flex flex-wrap gap-3">
