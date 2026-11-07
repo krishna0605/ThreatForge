@@ -1,6 +1,5 @@
 'use client';
 
-import { Move, Pause, Play } from 'lucide-react';
 import { useEffect } from 'react';
 import { createMark } from './mark';
 import { useArtwork } from './useArtwork';
@@ -10,12 +9,10 @@ const KINDS = {
   wave: {
     create: createWave,
     label: 'Move the particle wave. Drag or use the arrow keys. Press Enter for a ripple.',
-    hint: 'Drag to shape',
   },
   mark: {
     create: createMark,
     label: 'Rotate the ThreatForge mark. Drag or use the arrow keys. Press Enter to turn it around, Home to reset.',
-    hint: 'Drag to rotate, tap to turn',
   },
 } as const;
 
