@@ -2,13 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronDown, Pause, Play, Plus, ScanLine } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Plus, ScanLine } from 'lucide-react';
 import { useArtwork } from '@/components/site/artwork/useArtwork';
 import { createWave } from '@/components/site/artwork/wave';
 import { plural } from '@/lib/format';
 import { useOverview, useScans, type Overview } from '@/lib/scans';
 import ScanRows, { RowsLoading } from './ScanRows';
-import { usePerson } from './Session';
 import { Blank, LoadFailed } from './States';
 import { MORE_PAGES } from './places';
 
