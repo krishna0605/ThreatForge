@@ -1,7 +1,7 @@
 import { createPointRenderer, LOGO_PATH, PLACE, rgb } from './gl';
 import type { Artwork } from './useArtwork';
 
-const { sin, cos, sqrt, pow, max, abs, round, PI } = Math;
+const { sin, cos, pow, max, abs, round, PI } = Math;
 const TAU = PI * 2;
 /** Artwork units: a 720 by 624 box with the sphere centred on (354, 315). */
 export const BOX = [720, 624] as const;
@@ -18,8 +18,8 @@ precision highp float;
 attribute vec3 a_pos;
 attribute vec3 a_look;
 attribute vec3 a_target;
-uniform float u_still, u_time, u_turn, u_tilt, u_twist, u_blend, u_over, u_pulse;
-uniform vec2 u_pointer, u_origin, u_centre;
+uniform float u_still, u_time, u_turn, u_tilt, u_twist, u_blend, u_over;
+uniform vec2 u_pointer, u_centre;
 uniform vec3 u_inks[5];
 uniform vec3 u_mark;
 ${PLACE}
@@ -48,17 +48,10 @@ void main() {
     vec2 away = p - u_pointer;
     float near = dot(away, away) / 12250.0;
     if (near < 1.0) {
-      float push = pow(1.0 - near, 3.0) * u_over;
+      float push = pow(1.0 - near, 3.0) * u_over * (1.0 - f);
       p += away * push * 0.72;
       size *= 1.0 + push;
       alpha += push * 0.48;
-    }
-    if (u_pulse < 1.45) {
-      vec2 out_ = p - u_origin;
-      float reach = length(out_) + 0.1, q = (reach - u_pulse * 425.0) / 33.0;
-      float wave = sin(q * 2.3) * exp(-q * q) * (1.0 - u_pulse / 1.45);
-      p += out_ / reach * wave * 32.0;
-      size *= 1.0 + abs(wave) * 2.0;
     }
   }
   place(p + u_centre, size, ink, alpha);
