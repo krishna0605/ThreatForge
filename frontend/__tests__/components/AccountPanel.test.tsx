@@ -10,11 +10,8 @@ class Observer {
   disconnect() {}
 }
 
-beforeEach(() => {
-  jest.useFakeTimers();
-  jest.clearAllMocks();
-  Object.assign(global, { IntersectionObserver: Observer, ResizeObserver: Observer });
-  window.matchMedia = jest.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
+function open(still = false) {
+  window.matchMedia = jest.fn().mockReturnValue({ matches: still, addEventListener() {}, removeEventListener() {} });
   render(
     <AccountPanel title="Log in" lead="Open your workspace.">
       <input aria-label="Email" />
