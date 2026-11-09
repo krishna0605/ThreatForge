@@ -149,11 +149,11 @@ export const TOPICS: Topic[] = [
   {
     slug: 'stack',
     title: 'Tech stack',
-    lead: 'The website, the API and the models are separate services with their own languages and release cycles.',
+    lead: 'The website is written in TypeScript, the API and the model service in Python. Each one runs as its own service.',
     sections: [
       {
-        id: 'at-a-glance',
-        title: 'At a glance',
+        id: 'parts',
+        title: 'What each part uses',
         body: <Facts caption="Technology used in each part" head={['Part', 'Technology']} rows={STACK} />,
       },
       {
@@ -215,7 +215,7 @@ export const TOPICS: Topic[] = [
         body: (
           <p>
             A shared link opens one report without an account and stops working after 7 days. Anyone with the link can read
-            the report, so send it with care.
+            the report, so send it only to people who should see it.
           </p>
         ),
       },
@@ -224,7 +224,7 @@ export const TOPICS: Topic[] = [
         title: 'Uploaded files',
         body: (
           <p>
-            ThreatForge reads files. It never runs them. Each upload is deleted after its scan, and only the findings are
+            ThreatForge reads files and never runs them. Each upload is deleted after its scan, and only the findings are
             kept.
           </p>
         ),
@@ -244,7 +244,7 @@ export const TOPICS: Topic[] = [
   {
     slug: 'detection',
     title: 'Detection guide',
-    lead: 'Each scan uses the checks that suit the file. The report brings the evidence together and adds a score from 0 to 100.',
+    lead: 'Each scan uses the checks that suit the file. The report lists what they found and adds a score from 0 to 100.',
     sections: [
       {
         id: 'checks',
