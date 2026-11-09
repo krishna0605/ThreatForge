@@ -19,7 +19,7 @@ const HISTORY = [
   {
     when: '2024',
     title: 'Three kinds of evidence',
-    body: 'The first engine brought programs, images and network captures into one workflow.',
+    body: 'The first version could check programs, images and network captures.',
   },
   {
     when: '2025',
@@ -28,8 +28,8 @@ const HISTORY = [
   },
   {
     when: '2025',
-    title: 'A shared workspace',
-    body: 'A dashboard, two-factor sign-in and reports made it easier to follow an investigation from start to finish.',
+    title: 'Accounts and a dashboard',
+    body: 'Scans moved into personal accounts, with a dashboard, reports and two-factor sign-in.',
   },
 ];
 
@@ -56,7 +56,7 @@ export default function AboutPage() {
               Meet the <em>founder</em>
             </>
           }
-          lead="One developer connects the website, the Python services and the research behind them."
+          lead="One developer builds the website, the Python services and the models."
         >
           <div className="panel flex flex-col gap-6 p-6 sm:flex-row sm:p-8">
             <span
