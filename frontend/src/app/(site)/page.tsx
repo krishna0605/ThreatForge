@@ -156,10 +156,10 @@ export default function HomePage() {
               Behind the <em>engine</em>
             </>
           }
-          lead="A scan moves through a queue, a set of checks and a report. Each part has its own job, so one slow step does not hold up the rest."
+          lead="Your file waits in a queue, goes through the checks and ends in a report. The website, the scanner and the models run separately, so a slow scan does not slow down the page."
           aside={
             <Link href="/documentation/architecture" className="link">
-              Explore the architecture
+              Read about the architecture
               <ArrowUpRight size={16} strokeWidth={1.75} />
             </Link>
           }
