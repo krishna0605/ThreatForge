@@ -310,21 +310,16 @@ export const TOPICS: Topic[] = [
       },
       {
         id: 'models',
-        title: 'How the models perform',
+        title: 'How far to trust the models',
         body: (
           <>
-            <Facts
-              caption="Test results of the models in use"
-              head={['Model', 'Accuracy', 'Precision', 'Recall', 'F1']}
-              rows={[
-                ['Malware, random forest', '0.92', '0.91', '0.87', '0.89'],
-                ['Hidden data, logistic regression', '0.88', '0.86', '0.84', '0.85'],
-              ]}
-            />
-            <p className="mt-5">
-              Network traffic uses an isolation forest, which learns what normal looks like and has no matching score. In a
-              separate experiment, XGBoost reached an F1 of 0.9973 on one split of the public CICIDS2017 traffic set. That
-              result describes one dataset and that model is not part of the live scanner.
+            <p>
+              The three models in the scanner learned from generated examples, not from real malware. Treat their answer as
+              a hint. It counts for more when another check found something too.
+            </p>
+            <p className="mt-4">
+              For research, other models are tested on public data sets. On one split of CICIDS2017, a collection of
+              recorded network traffic, XGBoost reached an F1 of 0.9973. The scanner does not use that model.
             </p>
           </>
         ),
