@@ -71,10 +71,6 @@ export default function HomePage() {
   return (
     <>
       <section className="relative -mt-[76px] overflow-hidden pt-[76px]">
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(56%_72%_at_76%_46%,color-mix(in_srgb,var(--accent)_10%,transparent),transparent)]"
-        />
         <div className="wrap relative grid items-center lg:min-h-[min(760px,calc(100svh-76px))] lg:grid-cols-[0.92fr_1.08fr]">
           <div className="relative z-10 pt-16 text-center lg:py-16 lg:text-left">
             <h1 className="display lg:-mr-24">
@@ -85,7 +81,7 @@ export default function HomePage() {
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
               <Link href="/signup" className="btn btn-main">
-                Get started free
+                Create a free account
                 <ArrowUpRight size={18} strokeWidth={1.75} />
               </Link>
               <Link href="/documentation" className="btn btn-quiet">
@@ -97,9 +93,9 @@ export default function HomePage() {
           <div className="relative mx-auto mt-6 mb-8 w-full max-w-[560px] lg:-mr-10 lg:mt-0 lg:mb-0 lg:max-w-none">
             <SphereArt />
             <HeroChip
-              icon={ShieldCheck}
-              label="Sample scan"
-              value="No threats found"
+              icon={ShieldAlert}
+              label="Sample scan of atlas.exe"
+              value="High risk, 71 of 100"
               href="#walkthrough"
               className="top-[12%] right-0 max-sm:hidden"
             />
