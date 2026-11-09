@@ -39,7 +39,10 @@ it('leans the mark when a field is used', () => {
   fireEvent.focusIn(email);
   fireEvent.input(email, { target: { value: 'a' } });
   expect(mockMark.nudge.mock.calls).toEqual([[0.7], [1]]);
-  fireEvent.click(screen.getByRole('button', { name: 'Pause animation' }));
-  fireEvent.input(email, { target: { value: 'ab' } });
-  expect(mockMark.nudge).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the mark still for people who asked for less motion', () => {
+  open(true);
+  fireEvent.input(screen.getByLabelText('Email'), { target: { value: 'a' } });
+  expect(mockMark.nudge).not.toHaveBeenCalled();
 });
