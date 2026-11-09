@@ -74,10 +74,10 @@ export default function VisionPage() {
       <Split
         title={
           <>
-            What guides <em>us</em>
+            How we <em>build it</em>
           </>
         }
-        lead="The goal is to put the evidence behind a prediction within reach of anyone reviewing it."
+        lead="Whoever reviews a file should see what led to its score."
       >
         <Folds items={PRINCIPLES.map(fold)} />
       </Split>
@@ -86,7 +86,7 @@ export default function VisionPage() {
         <Split
           title={
             <>
-              Where we’re <em>going</em>
+              What comes <em>next</em>
             </>
           }
           aside={
@@ -103,7 +103,7 @@ export default function VisionPage() {
       <Split
         title={
           <>
-            Values in <em>practice</em>
+            What you can <em>count on</em>
           </>
         }
         aside={
@@ -115,7 +115,6 @@ export default function VisionPage() {
       >
         <Folds items={VALUES.map(fold)} />
       </Split>
-
     </>
   );
 }
