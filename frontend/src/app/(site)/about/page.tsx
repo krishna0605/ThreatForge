@@ -69,8 +69,8 @@ export default function AboutPage() {
               <h3 className="heading">Krishna Kapoor</h3>
               <p className="text-mute">Founder and lead developer</p>
               <p className="mt-4 max-w-[52ch]">
-                Krishna works across React, Python, machine learning and cloud infrastructure, with a focus on helping
-                people understand what a scanner actually found.
+                Krishna writes the React and Python code, trains the machine learning models and runs the servers. The goal is
+                a scanner that tells people what it found.
               </p>
             </div>
           </div>
@@ -98,19 +98,18 @@ export default function AboutPage() {
       <Split
         title={
           <>
-            Under the <em>hood</em>
+            What it <em>runs on</em>
           </>
         }
         aside={
           <Link href="/documentation/stack" className="link">
-            Explore the stack
+            More about the stack
             <ArrowUpRight size={16} strokeWidth={1.75} />
           </Link>
         }
       >
         <Facts caption="Technology used in each part of ThreatForge" head={['Part', 'Technology']} rows={STACK} />
       </Split>
-
     </>
   );
 }
