@@ -37,20 +37,20 @@ const DIRECTION = [
 
 const VALUES = [
   {
-    title: 'Openness and collaboration',
-    body: 'The code and the benchmark results are public. A report holds the same evidence for everyone who opens it, so two reviewers can compare notes.',
+    title: 'Open code and results',
+    body: 'The code and the research results are public. Everyone who opens a report sees the same findings.',
   },
   {
-    title: 'Privacy',
-    body: 'Uploaded files are deleted once the scan ends. The findings stay with your account until you delete them.',
+    title: 'Files are not kept',
+    body: 'Uploaded files are deleted once the scan ends. The findings stay in your account until you delete them.',
   },
   {
-    title: 'Accessibility',
-    body: 'Pages work with a keyboard, in light and dark themes, and in words a first-time analyst can follow.',
+    title: 'Made for first-time analysts',
+    body: 'Results are written in plain words. Every page works with a keyboard and in a light and a dark theme.',
   },
   {
-    title: 'Efficiency',
-    body: 'A new model has to beat a simple baseline before it is used, and small models are preferred when they do the job.',
+    title: 'Small models',
+    body: 'The scanner uses a random forest for programs and a logistic regression for images. Both run on an ordinary server without a graphics card.',
   },
 ];
 
