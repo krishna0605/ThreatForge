@@ -77,3 +77,24 @@
   @media (width < 48rem) { .scan-word { --grid: 3px; } }
   .scan-line { position: absolute; inset-block: 0; left: var(--at); width: 2px; margin-left: -1px; background: #fff; }
 }
+
+/* ── The moving row of icons on the home page ──────────────────── */
+@layer components {
+  .belt {
+    display: flex;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  }
+  .belt ul { display: flex; flex-shrink: 0; animation: belt 48s linear infinite; }
+  .belt li { @apply flex items-center gap-3 pr-14 font-medium text-ink whitespace-nowrap; }
+  .belt:hover ul { animation-play-state: paused; }
+
+  /* Without motion the icons stand still in columns, all of them in view. */
+  @media (prefers-reduced-motion: reduce) {
+    .belt { mask-image: none; }
+    .belt ul { @apply grid grow grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6; }
+    .belt li { padding-right: 0; }
+    .belt ul + ul { display: none; }
+  }
+}
+@keyframes belt { to { transform: translateX(-100%); } }
