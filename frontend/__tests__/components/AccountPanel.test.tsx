@@ -18,10 +18,17 @@ function open(still = false) {
     </AccountPanel>,
   );
   act(() => jest.advanceTimersByTime(700));
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  Object.assign(global, { IntersectionObserver: Observer, ResizeObserver: Observer });
 });
 afterEach(() => jest.useRealTimers());
 
 it('shows the ThreatForge mark at every screen size', () => {
+  open();
   const mark = screen.getByRole('button', { name: /Rotate the ThreatForge mark/ });
   expect(mark.closest('.hidden')).toBeNull();
 });
