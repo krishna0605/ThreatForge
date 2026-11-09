@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { Activity, ArrowUpRight, BookOpen, ChartNoAxesColumn, FileSearch, Images, ShieldCheck } from 'lucide-react';
+import { Activity, ArrowUpRight, BookOpen, ChartNoAxesColumn, FileSearch, Images, ShieldAlert } from 'lucide-react';
 import SphereArt from '@/components/site/artwork/SphereArt';
+import BuiltWith from '@/components/site/BuiltWith';
 import { Folds, Split } from '@/components/site/Pieces';
 import Plate from '@/components/site/Plate';
 import Walkthrough from '@/components/site/Walkthrough';
@@ -17,7 +18,7 @@ const SCAN_TYPES = [
     kind: 'image',
     icon: Images,
     title: 'Hidden data in images',
-    body: 'Look for pixel patterns that suggest something was tucked inside a PNG or JPEG, a technique called steganography.',
+    body: 'Look for pixel patterns that suggest a message or a file was hidden inside a PNG or JPEG. This is called steganography.',
   },
   {
     kind: 'network',
