@@ -145,8 +145,8 @@ function Rules() {
       <div>
         <h4 className="font-medium">Write your own</h4>
         <p className="mt-2">
-          Each rule describes a pattern to look for. Use the built-in set, or add rules for the threats you care about and
-          test them before they join a scan.
+          Each rule describes a pattern to look for. ThreatForge comes with a set of rules, and you can add your own. Try a
+          rule on a text or a file before you turn it on.
         </p>
         <pre className="mt-4 overflow-x-auto rounded-xl bg-soft p-4 font-mono text-[0.8125rem] leading-6 text-ink">
           {`rule Packed_Section {
