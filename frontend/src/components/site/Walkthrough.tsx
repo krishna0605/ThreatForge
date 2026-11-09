@@ -4,9 +4,9 @@ import { useRef, useState } from 'react';
 import { ArrowRight, FileCode2 } from 'lucide-react';
 
 const STEPS = [
-  { title: 'Select the evidence', body: 'Choose a program, image or traffic capture. The file type decides which checks apply.' },
+  { title: 'Choose a file', body: 'Upload a program, an image or a network capture. The kind of file decides which checks run.' },
   { title: 'Run the checks', body: 'For a program, compare file structure, YARA signatures and the model’s prediction.' },
-  { title: 'Read the report', body: 'See why the file was flagged before deciding what to investigate.' },
+  { title: 'Read the report', body: 'See why the file was flagged and what to do with it.' },
 ];
 
 function Rows({ rows }: { rows: [string, string, 'plain' | 'flagged' | 'clear'][] }) {
