@@ -11,20 +11,20 @@ export const metadata: Metadata = {
 
 const PRINCIPLES = [
   {
-    title: 'Explain the prediction',
-    body: 'A model score is shown with the patterns that led to it. You should be able to question a result and trace it back to the evidence.',
+    title: 'Explain every result',
+    body: 'A score comes with the rules that matched and the checks that raised it, so you can question it.',
   },
   {
-    title: 'Show progress early',
-    body: 'You can see when a scan starts, what is still waiting and when the report is ready. Nothing runs out of sight.',
+    title: 'Show the progress',
+    body: 'You can see when a scan starts, which checks are still waiting and when the report is ready.',
   },
   {
-    title: 'Limit access',
-    body: 'Every request is checked against the person making it. Someone you share one report with sees that report and nothing else.',
+    title: 'Keep scans private',
+    body: 'Every request is checked against the account behind it. Someone you share one report with sees that report and nothing else.',
   },
   {
-    title: 'Keep the parts independent',
-    body: 'The website, the scan queue and the models run separately, so a slow prediction does not interrupt someone reading a report.',
+    title: 'Run the parts separately',
+    body: 'The website, the scan queue and the models each run on their own, so a slow prediction does not interrupt someone reading a report.',
   },
 ];
 
