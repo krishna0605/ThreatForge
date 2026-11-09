@@ -33,7 +33,8 @@ it('shows the ThreatForge mark at every screen size', () => {
   expect(mark.closest('.hidden')).toBeNull();
 });
 
-it('leans the mark when a field is used, unless the animation is paused', () => {
+it('leans the mark when a field is used', () => {
+  open();
   const email = screen.getByLabelText('Email');
   fireEvent.focusIn(email);
   fireEvent.input(email, { target: { value: 'a' } });
