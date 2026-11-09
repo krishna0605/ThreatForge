@@ -28,29 +28,27 @@ const SCAN_TYPES = [
   },
 ] as const;
 
-const STACK = ['Python', 'FastAPI', 'PostgreSQL', 'Redis', 'YARA', 'scikit-learn', 'Docker'];
-
 const ENGINE = [
   {
-    title: 'Analysis pipeline',
-    body: 'A background worker reads the file’s details and picks the checks that fit it. A network capture needs a traffic model; a program needs its headers read. The page never waits for a slow scan.',
+    title: 'How a scan runs',
+    body: 'A background worker reads the file’s details and picks the checks that fit. A network capture gets a traffic model, a program gets its headers read. You can leave the page while it works.',
   },
   {
-    title: 'Identity and access',
-    body: 'Sign in by email or Google, add two-factor codes, and see where your account is signed in. Database rules keep each person’s scans visible only to them.',
+    title: 'Your account',
+    body: 'Sign in by email or Google, add two-factor codes, and see where your account is signed in. Database rules keep your scans visible only to you.',
   },
   {
-    title: 'API and integrations',
-    body: 'The web app is built on the same REST API you can use. Queue a scan, poll its status and collect the report from your own tools.',
+    title: 'The API',
+    body: 'The website uses the same REST API you can use. Start a scan, ask for its status and collect the report from your own programs.',
   },
   {
-    title: 'Research and evaluation',
-    body: 'Models are compared on held-out data. The guide shows where they do well, where they make mistakes and what changing a threshold costs.',
+    title: 'What the models know',
+    body: 'The models in the scanner learned from generated examples, so their answer is a hint next to the rules. For research, other models are tested on public data sets, and the workspace shows their mistakes too.',
   },
 ];
 
 function HeroChip({ icon: Icon, label, value, href, className }: {
-  icon: typeof ShieldCheck;
+  icon: typeof ShieldAlert;
   label: string;
   value: string;
   href: string;
