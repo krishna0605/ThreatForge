@@ -31,8 +31,8 @@ const PRINCIPLES = [
 const DIRECTION = [
   { when: 'Today', title: 'Three kinds of scan', body: 'Check files, images and network captures, and read the findings in one report.' },
   { when: 'Research', title: 'Isolated analysis', body: 'Run a suspicious file inside a sealed sandbox and record what it tries to do.' },
-  { when: 'Research', title: 'Related signals', body: 'Look for small findings across many scans that point to one larger incident.' },
-  { when: 'Idea', title: 'Coordinated response', body: 'Send a reviewed finding straight to the tools a team already uses to respond.' },
+  { when: 'Research', title: 'Links between scans', body: 'Look for small findings across many scans that point to one larger incident.' },
+  { when: 'Idea', title: 'Response workflows', body: 'Send a reviewed finding to the tools a team already uses to respond.' },
 ];
 
 const VALUES = [
