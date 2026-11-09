@@ -110,14 +110,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-label="Built with" className="border-y border-line">
-        <ul className="wrap flex flex-wrap items-center justify-center gap-x-10 gap-y-3 py-8 text-lg font-medium text-ink lg:justify-between">
-          <li className="text-base font-normal text-mute">Built with</li>
-          {STACK.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ul>
-      </section>
+      <BuiltWith />
 
       <section id="scan-types" className="wrap py-20 lg:py-28">
         <h2 className="title">
@@ -151,7 +144,7 @@ export default function HomePage() {
         <h2 className="title">
           The analyst <em>workspace</em>
         </h2>
-        <p className="lead mt-5 max-w-[52ch]">Track scans, manage detection rules and see where alerts come from.</p>
+        <p className="lead mt-5 max-w-[52ch]">Keep track of your scans, write your own rules and see which countries the addresses in your files belong to.</p>
         <WorkspacePreview />
       </section>
 
