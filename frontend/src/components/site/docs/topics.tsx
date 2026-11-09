@@ -55,7 +55,7 @@ export const TOPICS: Topic[] = [
   {
     slug: 'overview',
     title: 'Overview',
-    lead: 'ThreatForge brings three kinds of analysis into one workspace. Start with the kind of evidence you have.',
+    lead: 'ThreatForge scans programs and documents, images and network captures. Start with the kind of file you have.',
     sections: [
       {
         id: 'choose-a-scan',
@@ -89,8 +89,8 @@ export const TOPICS: Topic[] = [
         title: 'After the scan',
         body: (
           <p>
-            Compare the report with related activity before you act on it. A finding tells you where to look. It does not
-            decide for you, and a clean report does not prove that a file is safe.
+            Compare the report with what else you know about the file before you act on it. A finding shows you where to
+            look, and a clean report does not prove that a file is safe.
           </p>
         ),
       },
