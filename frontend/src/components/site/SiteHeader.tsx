@@ -13,7 +13,7 @@ const PLATFORM = [
   { href: '/#walkthrough', label: 'Inside a scan', icon: Workflow },
   { href: '/#workspace', label: 'Analyst workspace', icon: ChartSpline },
   { href: '/#engine', label: 'Behind the engine', icon: Layers },
-  { href: '/documentation/detection', label: 'Detection guide', icon: BookOpen },
+  { href: '/documentation#checks', label: 'Detection guide', icon: BookOpen },
 ];
 const PAGES = [
   { href: '/vision', label: 'Vision' },
