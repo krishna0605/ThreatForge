@@ -1639,27 +1639,6 @@ graph LR
     GlobalModel -->|Updated Parameters| ModelB
 ```
 
-### 20.6 Diagram: Future Feature Roadmap
-
-```mermaid
-gantt
-    title ThreatForge Development Roadmap
-    dateFormat  YYYY-MM
-    section Phase 1
-    Federated Learning POC    :2026-07, 2026-09
-    Differential Privacy      :2026-08, 2026-10
-    section Phase 2
-    Graph Neural Networks     :2026-10, 2027-01
-    Threat Correlation Engine :2026-11, 2027-02
-    section Phase 3
-    SOAR Integration          :2027-01, 2027-03
-    Autonomous Response       :2027-02, 2027-04
-    section Phase 4
-    Dynamic Sandbox           :2027-04, 2027-06
-    YARA-X Integration        :2027-04, 2027-05
-    TIP + MITRE ATT&CK        :2027-05, 2027-07
-```
-
 ---
 
 ## 21. Appendix A: Mathematical Glossary & Formal Definitions
