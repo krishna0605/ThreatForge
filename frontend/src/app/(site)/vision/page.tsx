@@ -42,7 +42,7 @@ const VALUES = [
   },
   {
     title: 'Files are not kept',
-    body: 'Uploaded files are deleted once the scan ends. The findings stay in your account until you delete them.',
+    body: 'Uploaded files are deleted after the scan, or within about an hour if a check has to be repeated. The findings stay in your account until you delete them.',
   },
   {
     title: 'Made for first-time analysts',
