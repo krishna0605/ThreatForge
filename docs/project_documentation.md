@@ -54,9 +54,9 @@ The platform implements a **defense-in-depth** strategy through three analysis l
 
 The platform addresses three critical challenges in modern application security:
 
-**Accessibility Gap:** Most vulnerability scanners require security expertise to configure and interpret. ThreatForge provides clear, actionable findings with remediation guidance that any developer can understand. This follows the principle of **Kerckhoffs's Law** — the system's security should depend on its keys, not on the obscurity of its design.
+**Accessibility Gap:** Most vulnerability scanners require security expertise to configure and interpret. ThreatForge provides findings with a short explanation and a next step. This follows the principle of **Kerckhoffs's Law** — the system's security should depend on its keys, not on the obscurity of its design.
 
-**Continuous Monitoring:** Security isn't a one-time check. ThreatForge enables scheduled scans and continuous monitoring, integrating security into the development lifecycle (DevSecOps). This embodies the **Shift-Left** paradigm where security testing moves earlier in the SDLC.
+**Checks from your own programs:** Files can be scanned through the REST API with an API key, for example from a build script. There are no scheduled scans.
 
 **Real-Time Visibility:** Traditional scanners operate as black boxes. ThreatForge shows every check with its result while a scan runs, and sends a notification when something is found.
 
@@ -98,7 +98,7 @@ Every architectural decision was evaluated against these core principles:
 
 **Scalability (Amdahl's Law):** The architecture supports horizontal scaling. According to Amdahl's Law, the theoretical speedup of a task is limited by the sequential fraction: `S(N) = 1 / ((1 - P) + P/N)`, where `P` is the parallelizable fraction. Our scanning pipeline is ~85% parallelizable.
 
-**Maintainability (SOLID Principles):** Clean code standards, comprehensive typing (Pydantic schemas + TypeScript), and documentation enable long-term maintenance.
+**Maintainability (SOLID Principles):** Clean code standards, typed code (Pydantic schemas + TypeScript), and documentation enable long-term maintenance.
 
 ### 2.4 Diagram: The ThreatForge Value Proposition
 
@@ -116,7 +116,7 @@ graph TD
     TF_Solution -->|Layer 2: Probabilistic| ML[Random Forest Classifier]
     TF_Solution -->|Layer 3: Heuristic| Entropy[Shannon Entropy Analysis]
     
-    YARA --> Verdict[Comprehensive Verdict]
+    YARA --> Verdict[Verdict]
     ML --> Verdict
     Entropy --> Verdict
     
@@ -915,7 +915,7 @@ Random Forests navigate the **Bias-Variance Trade-off**:
 
 `Error(x) = Bias²(x) + Variance(x) + Irreducible Noise (σ²)`
 
-By averaging `B` trees, variance is reduced by a factor proportional to `1/B` for independent predictors, yielding robust generalization.
+By averaging `B` trees, variance is reduced by a factor proportional to `1/B` for independent predictors, so the forest generalizes better than a single tree.
 
 ### 8.6 Diagram: ML Training & Inference Pipeline
 
