@@ -232,7 +232,7 @@ export default function WorkspacePreview() {
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4 text-[0.9375rem]">
         <p className="text-mute">The figures shown here are sample data.</p>
-        <Link href="/documentation/detection" className="link">
+        <Link href="/documentation#checks" className="link">
           How detection works
           <ArrowUpRight size={16} strokeWidth={1.75} />
         </Link>
