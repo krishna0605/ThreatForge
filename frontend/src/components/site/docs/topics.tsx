@@ -395,32 +395,3 @@ export const TOPICS: Topic[] = [
     ],
   },
 ];
-
-/** Every word shown for a topic, so search covers tables as well as text. */
-export function textOf(node: unknown): string {
-  if (typeof node === 'string' || typeof node === 'number') return `${node} `;
-  if (Array.isArray(node)) return node.map(textOf).join('');
-  if (node && typeof node === 'object' && 'props' in node) {
-    return Object.entries(node.props as Record<string, unknown>)
-      .map(([name, value]) => (name === 'className' ? '' : textOf(value)))
-      .join('');
-  }
-  return '';
-}
-
-export interface SearchEntry {
-  href: string;
-  topic: string;
-  section: string;
-  text: string;
-}
-
-export const SEARCH_INDEX: SearchEntry[] = TOPICS.flatMap(({ slug, title, lead, sections }) => [
-  { href: `/documentation/${slug}`, topic: title, section: '', text: lead.toLowerCase() },
-  ...sections.map(({ id, title: section, body }) => ({
-    href: `/documentation/${slug}#${id}`,
-    topic: title,
-    section,
-    text: textOf(body).toLowerCase(),
-  })),
-]);
