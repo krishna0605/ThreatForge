@@ -21,8 +21,9 @@ test('every link in the footer leads somewhere @once', async ({ page }) => {
   expect(links).toHaveLength(10);
   for (const link of links.filter((one) => one.startsWith('/'))) {
     const [path, place] = link.split('#');
-    expect((await page.request.get(path)).status(), link).toBe(200);
-    if (place) await expect(page.locator(`#${place}`), link).toHaveCount(1);
+    const answer = await page.request.get(path);
+    expect(answer.status(), link).toBe(200);
+    if (place) expect(await answer.text(), link).toContain(`id="${place}"`);
   }
 });
 
