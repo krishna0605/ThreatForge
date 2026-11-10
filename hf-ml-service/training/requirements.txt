@@ -1,0 +1,3 @@
+# Only for training. The service itself reads the finished model with NumPy.
+-r ../requirements.txt
+lightgbm==4.3.0
