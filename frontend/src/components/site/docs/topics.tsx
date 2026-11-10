@@ -97,58 +97,12 @@ export const TOPICS: Topic[] = [
     lead: 'Every request is checked twice: who is asking, and whether the record belongs to them.',
     sections: [
       {
-        id: 'signing-in',
-        title: 'Signing in',
-        body: (
-          <Facts
-            caption="How accounts are protected"
-            head={['Protection', 'How it works']}
-            rows={[
-              ['Sign-in', 'Email and password, or a Google account'],
-              ['Sessions', 'Access lasts 1 hour and renews for up to 30 days'],
-              ['Two-factor codes', 'Any authenticator app, with 10 single-use recovery codes'],
-              ['Repeated attempts', 'Sign-in is limited to 10 tries per minute'],
-            ]}
-          />
-        ),
-      },
-      {
-        id: 'permissions',
-        title: 'Who can see what',
-        body: (
-          <p>
-            An account is an analyst, a viewer or an administrator, and the role limits what it can do. The database
-            applies its own rule to every row, so your scans and reports are tied to your account at both levels.
-          </p>
-        ),
-      },
-      {
         id: 'shared-reports',
         title: 'Shared reports',
         body: (
           <p>
             A shared link opens one report without an account and stops working after 7 days. Anyone with the link can read
             the report, so send it only to people who should see it.
-          </p>
-        ),
-      },
-      {
-        id: 'uploads',
-        title: 'Uploaded files',
-        body: (
-          <p>
-            ThreatForge reads files and never runs them. Each upload is deleted after its scan, and only the findings are
-            kept.
-          </p>
-        ),
-      },
-      {
-        id: 'account-controls',
-        title: 'Account controls',
-        body: (
-          <p>
-            In settings you can turn on two-factor codes, change your password, see recent sign-ins and read the log of
-            security events.
           </p>
         ),
       },
