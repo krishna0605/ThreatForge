@@ -165,5 +165,5 @@ export function useArtwork(create: (canvas: HTMLCanvasElement) => Artwork | null
     },
   };
 
-  return { canvasRef, artRef, surface, paused, ready };
+  return { canvasRef, artRef, surface, paused, ready, refresh };
 }
