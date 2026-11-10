@@ -117,7 +117,7 @@ export default function HomePage() {
         <ul className="mt-12 grid gap-5 md:grid-cols-3">
           {SCAN_TYPES.map(({ kind, icon: Icon, title, body }) => (
             <li key={kind}>
-              <Link href="/documentation/detection" className="panel group block h-full p-6 hover:border-accent lg:p-8">
+              <Link href="/documentation#checks" className="panel group block h-full p-6 hover:border-accent lg:p-8">
                 <div className="mx-auto max-w-[300px]">
                   <Plate kind={kind}>
                     <Icon />
@@ -156,7 +156,7 @@ export default function HomePage() {
           }
           lead="Your file waits in a queue, goes through the checks and ends in a report. The website, the scanner and the models run separately, so a slow scan does not slow down the page."
           aside={
-            <Link href="/documentation/architecture" className="link">
+            <Link href="/documentation" className="link">
               Read about the architecture
               <ArrowUpRight size={16} strokeWidth={1.75} />
             </Link>
