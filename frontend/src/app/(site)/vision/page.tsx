@@ -90,7 +90,7 @@ export default function VisionPage() {
             </>
           }
           aside={
-            <Link href="/documentation/roadmap" className="link">
+            <Link href="/documentation#roadmap" className="link">
               Research directions
               <ArrowUpRight size={16} strokeWidth={1.75} />
             </Link>
