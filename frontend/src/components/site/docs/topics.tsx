@@ -69,29 +69,6 @@ export const TOPICS: Topic[] = [
     title: 'Architecture',
     lead: 'The website hands each scan to a queue. The work happens in the background, so the page stays responsive.',
     sections: [
-      { id: 'scan-route', title: 'How a scan travels', body: <ScanRoute /> },
-      {
-        id: 'request',
-        title: 'Accepting the file',
-        body: (
-          <p>
-            The API checks your session, the file type and the size, then records the scan. It answers with status{' '}
-            <Code>202</Code> and a scan number before any analysis starts. The website uses that number to ask for
-            progress.
-          </p>
-        ),
-      },
-      {
-        id: 'analysis',
-        title: 'Running the checks',
-        body: (
-          <p>
-            A background worker takes the next scan and runs the checks that fit the file. Predictions come from a separate
-            model service, which can be updated or restarted without touching the website. The uploaded file is deleted when
-            the scan ends.
-          </p>
-        ),
-      },
       {
         id: 'delays',
         title: 'When a scan is slow',
