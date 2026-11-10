@@ -1602,12 +1602,12 @@ Where:
 - Integration with SIEM platforms (Splunk, Elastic Security) via CEF/LEEF format
 - Runbook automation triggered by specific finding patterns
 
-### 20.4 Phase 4: Advanced Detection Capabilities (Q2 2027)
+### 20.4 Phase 4: Advanced Detection Capabilities
 
 - **Dynamic Analysis Sandbox:** Execute suspicious binaries in isolated containers, monitor system calls via `strace/dtrace`, network traffic via `tcpdump`
-- **YARA-X Integration:** Next-generation YARA engine written in Rust for 10× faster scanning
+- **YARA-X Integration:** The new YARA engine, written in Rust
 - **Threat Intelligence Platform (TIP):** Aggregate STIX/TAXII feeds from MITRE ATT&CK, AlienVault OTX
-- **Browser Extension:** Real-time URL reputation checking with local ML inference
+- **Browser Extension:** Checks web addresses in the browser
 
 ### 20.5 Diagram: Federated Learning Architecture
 
