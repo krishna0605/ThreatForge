@@ -1556,10 +1556,12 @@ graph TD
 
 ## 20. Future Roadmap: Federated Learning, GNN & Autonomous Response
 
-### 20.1 Phase 1: Federated Learning (Q3 2026)
+These are research ideas without a date. None of them is part of ThreatForge today.
+
+### 20.1 Phase 1: Federated Learning
 
 **Concept: Privacy-Preserving ML**
-Future versions will implement **Federated Learning** (McMahan et al., 2017), allowing enterprise clients to train models locally on their proprietary threat data and share only the weight updates (gradients), not the raw files.
+Future versions will implement **Federated Learning** (McMahan et al., 2017), so that organizations train models on their own data and share only the weight updates (gradients), not the raw files.
 
 **FedAvg Algorithm:**
 ```
@@ -1575,7 +1577,7 @@ Where:
 
 **Privacy Guarantee:** Raw threat data never leaves the client's infrastructure. Only model gradients are transmitted, which can be further protected with **Differential Privacy** (adding calibrated noise: `Δθ_k + N(0, σ²C²I)` where `C` is the clipping norm).
 
-### 20.2 Phase 2: Graph Neural Networks for Threat Correlation (Q4 2026)
+### 20.2 Phase 2: Graph Neural Networks for Threat Correlation
 
 **Concept:** Model relationships between threats as a graph and use **Graph Neural Networks (GNN)** to identify attack campaigns.
 
@@ -1592,7 +1594,7 @@ Where:
 
 **Application:** Connecting findings across scans — if two different files share the same C2 server IP, PE imports, or code signatures, the GNN can identify them as part of the same attack campaign.
 
-### 20.3 Phase 3: Autonomous Response (Q1 2027)
+### 20.3 Phase 3: Autonomous Response
 
 **SOAR Integration (Security Orchestration, Automation & Response):**
 - Automatic quarantine of high-confidence malware (confidence > 0.95)
