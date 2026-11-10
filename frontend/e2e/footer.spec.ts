@@ -7,9 +7,10 @@ test('the scan line follows the pointer', async ({ page }) => {
   const box = (await word.boundingBox())!;
   const line = async () => ((await page.locator('.scan-line').boundingBox())!.x - box.x) / box.width;
   await expect.poll(line).toBeCloseTo(0.7, 1);
-  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height / 2);
+  // Waits until the page stands still before it moves the pointer.
+  await word.hover({ position: { x: box.width * 0.25, y: box.height / 2 } });
   await expect.poll(line).toBeCloseTo(0.25, 1);
-  await page.mouse.move(box.x + 5, box.y - 30);
+  await page.mouse.move(5, 5);
   await expect.poll(line).toBeCloseTo(0.7, 1);
 });
 
