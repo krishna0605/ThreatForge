@@ -1,6 +1,4 @@
-import { ArrowDown, ArrowRight, Database, FileSearch, Globe, ListOrdered, Server } from 'lucide-react';
 import { Facts } from '../Pieces';
-import { STACK } from './facts';
 
 export interface Section {
   id: string;
@@ -20,36 +18,6 @@ const Code = ({ children }: { children: React.ReactNode }) => (
 const Block = ({ children }: { children: string }) => (
   <pre tabIndex={0} className="overflow-x-auto rounded-xl border border-line bg-soft p-5 font-mono text-sm leading-6 text-ink">{children}</pre>
 );
-
-const ROUTE = [
-  { icon: Globe, title: 'Website', body: 'You choose a file and start the scan' },
-  { icon: Server, title: 'API', body: 'Checks who you are, records the scan and answers at once' },
-  { icon: ListOrdered, title: 'Queue', body: 'Holds the scan until a worker is free' },
-  { icon: FileSearch, title: 'Worker', body: 'Runs the checks and asks the models for a prediction' },
-  { icon: Database, title: 'Database', body: 'Keeps the findings for your report' },
-];
-
-function ScanRoute() {
-  return (
-    <ol className="dots flex flex-col gap-2 rounded-2xl p-4 lg:flex-row lg:items-stretch lg:p-6">
-      {ROUTE.map(({ icon: Icon, title, body }, i) => (
-        <li key={title} className="flex flex-1 flex-col items-center gap-2 lg:flex-row">
-          <div className="panel h-full w-full flex-1 p-4">
-            <Icon size={20} strokeWidth={1.5} className="text-accent" />
-            <p className="mt-3 font-medium text-ink">{title}</p>
-            <p className="mt-1 text-sm leading-5">{body}</p>
-          </div>
-          {i < ROUTE.length - 1 && (
-            <>
-              <ArrowDown size={16} strokeWidth={1.75} aria-hidden className="text-accent lg:hidden" />
-              <ArrowRight size={16} strokeWidth={1.75} aria-hidden className="hidden shrink-0 text-accent lg:block" />
-            </>
-          )}
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 export const TOPICS: Topic[] = [
   {
