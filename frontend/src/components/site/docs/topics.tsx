@@ -18,7 +18,7 @@ const Code = ({ children }: { children: React.ReactNode }) => (
   <code className="rounded-md bg-tint px-1.5 py-0.5 font-mono text-[0.875em] text-ink">{children}</code>
 );
 const Block = ({ children }: { children: string }) => (
-  <pre className="overflow-x-auto rounded-xl border border-line bg-soft p-5 font-mono text-sm leading-6 text-ink">{children}</pre>
+  <pre tabIndex={0} className="overflow-x-auto rounded-xl border border-line bg-soft p-5 font-mono text-sm leading-6 text-ink">{children}</pre>
 );
 
 const ROUTE = [
@@ -484,7 +484,7 @@ export const TOPICS: Topic[] = [
 ];
 
 /** Every word shown for a topic, so search covers tables as well as text. */
-function textOf(node: unknown): string {
+export function textOf(node: unknown): string {
   if (typeof node === 'string' || typeof node === 'number') return `${node} `;
   if (Array.isArray(node)) return node.map(textOf).join('');
   if (node && typeof node === 'object' && 'props' in node) {
