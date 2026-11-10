@@ -92,38 +92,6 @@ export const TOPICS: Topic[] = [
     ],
   },
   {
-    slug: 'stack',
-    title: 'Tech stack',
-    lead: 'The website is written in TypeScript, the API and the model service in Python. Each one runs as its own service.',
-    sections: [
-      {
-        id: 'parts',
-        title: 'What each part uses',
-        body: <Facts caption="Technology used in each part" head={['Part', 'Technology']} rows={STACK} />,
-      },
-      {
-        id: 'why-python',
-        title: 'Why two Python services',
-        body: (
-          <p>
-            Flask handles accounts, scans and reports. FastAPI serves the models. Keeping them apart means the heavy model
-            files load once, in a service that does nothing else.
-          </p>
-        ),
-      },
-      {
-        id: 'monitoring',
-        title: 'Monitoring',
-        body: (
-          <p>
-            Each service can publish measurements for Prometheus, and Grafana draws them over time. OpenTelemetry tracing
-            is available for following one request across services, and stays off unless you turn it on.
-          </p>
-        ),
-      },
-    ],
-  },
-  {
     slug: 'security',
     title: 'Security',
     lead: 'Every request is checked twice: who is asking, and whether the record belongs to them.',
