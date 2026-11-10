@@ -10,7 +10,26 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   async redirects() {
-    return [{ source: '/features', destination: '/#scan-types', permanent: true }];
+    // The documentation used to be eight pages.
+    const chapters = {
+      architecture: '',
+      stack: '',
+      security: '#api-security',
+      detection: '#checks',
+      database: '#database',
+      api: '#api',
+      'api-reference': '#api',
+      overview: '#start',
+      roadmap: '#roadmap',
+    };
+    return [
+      { source: '/features', destination: '/#scan-types', permanent: true },
+      ...Object.entries(chapters).map(([topic, chapter]) => ({
+        source: `/documentation/${topic}`,
+        destination: `/documentation${chapter}`,
+        permanent: true,
+      })),
+    ];
   },
   async headers() {
     return [
