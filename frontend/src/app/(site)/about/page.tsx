@@ -102,7 +102,7 @@ export default function AboutPage() {
           </>
         }
         aside={
-          <Link href="/documentation/stack" className="link">
+          <Link href="/documentation" className="link">
             More about the stack
             <ArrowUpRight size={16} strokeWidth={1.75} />
           </Link>
