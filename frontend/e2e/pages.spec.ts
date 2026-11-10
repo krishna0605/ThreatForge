@@ -8,7 +8,6 @@ const PUBLIC: Record<string, Address> = {
   Vision: '/vision',
   About: '/about',
   Documentation: '/documentation',
-  'A documentation topic': '/documentation/api-reference',
   'Log in': '/login',
   'Create an account': '/signup',
   'Forgot password': '/forgot-password',
