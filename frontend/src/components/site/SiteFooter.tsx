@@ -20,8 +20,8 @@ const GROUPS = [
     name: 'Guides',
     links: [
       { href: '/documentation', label: 'Documentation' },
-      { href: '/documentation/detection', label: 'Detection guide' },
-      { href: '/documentation/api', label: 'API reference' },
+      { href: '/documentation#checks', label: 'Detection guide' },
+      { href: '/documentation#api', label: 'API reference' },
       { href: USER_GUIDE, label: 'User guide' },
     ],
   },
