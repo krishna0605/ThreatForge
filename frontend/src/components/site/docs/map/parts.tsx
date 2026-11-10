@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { TOPICS, textOf, type SearchEntry, type Section } from '../topics';
+import { textOf, type SearchEntry } from '../search';
+import { TOPICS, type Section } from '../topics';
 import type { PartId } from './scene';
 
 export const VIEWS = ['purpose', 'stack', 'security'] as const;
