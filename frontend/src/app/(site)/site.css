@@ -98,3 +98,34 @@
   }
 }
 @keyframes belt { to { transform: translateX(-100%); } }
+
+/* ── The map on the documentation page ─────────────────────────── */
+@layer components {
+  .map-stage { height: clamp(560px, 100svh - 320px, 700px); cursor: grab; }
+  .map-stage:active { cursor: grabbing; }
+  @media (40rem <= width < 64rem) { .map-stage { height: 520px; } }
+  /* The ground fades out on all four sides. */
+  .map-stage canvas {
+    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 14%, #000 90%, transparent);
+    mask-composite: intersect;
+  }
+  .map-spot { position: absolute; top: 0; left: 0; }
+  .map-name {
+    @apply absolute bottom-full left-1/2 mb-1 flex flex-col items-center rounded-lg px-2 py-0.5 whitespace-nowrap;
+    transform: translateX(-50%);
+    line-height: 1.35;
+    background: color-mix(in srgb, var(--canvas) 78%, transparent);
+    transition: opacity 200ms;
+  }
+  @media (width >= 40rem) { .map-spot[data-under="wide"] .map-name { @apply top-full bottom-auto mt-1 mb-0; } }
+  @media (width < 40rem) { .map-spot[data-under="narrow"] .map-name { @apply top-full bottom-auto mt-0.5 mb-0; } }
+  .map-short { @apply text-mute; font-size: 0.875rem; }
+  .map-spot:hover .map-name > :first-child { color: var(--accent); }
+  .map-stage[data-open="true"] .map-name, .map-stage[data-turning="true"] .map-name { opacity: 0; }
+  @media (width < 40rem) {
+    .map-stage { height: 600px; transition: height 300ms var(--ease-out); }
+    .map-stage[data-open="true"] { height: 300px; }
+    .map-name { font-size: 0.875rem; }
+    .map-short { font-size: 0.75rem; }
+  }
+}
