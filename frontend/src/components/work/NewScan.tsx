@@ -105,7 +105,7 @@ export default function NewScan() {
 
   return (
     <>
-      <PageTitle title="New scan" note="Files are deleted from the server as soon as the scan is done" />
+      <PageTitle title="New scan" note="Files are deleted after the scan, or within about an hour if a check has to be repeated" />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="panel p-5" aria-label="Files">
           <div
