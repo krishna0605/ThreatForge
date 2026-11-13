@@ -334,9 +334,9 @@ class InferenceService:
         }
 
     @staticmethod
-    def analyze_network(temp_filename: str, original_filename: str) -> Dict[str, Any]:
+    def analyze_network(data: bytes, original_filename: str) -> Dict[str, Any]:
         start_time = time.time()
-        result = NetworkFeatureExtractor.extract(temp_filename)
+        result = NetworkFeatureExtractor.extract(data)
 
         if result.get('error') and result.get('packet_count', 0) == 0:
             return {"error": result['error']}
