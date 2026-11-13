@@ -54,6 +54,32 @@ class InferenceService:
             )
             raise ModelUnavailableError('Required model is unavailable') from exc
 
+    @staticmethod
+    def _open_tables(model_path, model_info) -> Forest:
+        model = Forest.load(model_path)
+        if (model.feature_set, model.features) != (model_info['feature_set'], model_info['feature_count']):
+            raise ModelUnavailableError('The model reads other values than the manifest says')
+        return model
+
+    @staticmethod
+    def _open_estimator(model_path, model_info):
+        try:
+            installed_version = package_version(model_info['framework'])
+        except PackageNotFoundError as exc:
+            raise ModelUnavailableError('Required model framework is not installed') from exc
+        if installed_version != model_info['framework_version']:
+            raise ModelUnavailableError('Model framework version does not match the manifest')
+
+        model = joblib.load(model_path)
+        actual_class = f'{model.__class__.__module__}.{model.__class__.__name__}'
+        if actual_class != model_info.get('expected_class'):
+            raise ModelUnavailableError('Loaded model class does not match the manifest')
+
+        actual_features = getattr(model, 'n_features_in_', None)
+        if actual_features is not None and int(actual_features) != len(model_info.get('features', [])):
+            raise ModelUnavailableError('Loaded model feature count does not match the manifest')
+        return model
+
     @classmethod
     def preload_required_models(cls):
         """Verify and load every required model, returning safe readiness metadata."""
