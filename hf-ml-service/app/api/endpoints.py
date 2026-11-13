@@ -51,72 +51,35 @@ def health_check():
     return readiness_response()
 
 
-async def process_upload(file: UploadFile, analysis_func, valid_exts=None):
-    temp_filename = None
+async def process_upload(file: UploadFile, analyze, endings=None):
+    """Hand the bytes of an upload to one check. Nothing is written to disk."""
+    if endings and not (file.filename or "").lower().endswith(endings):
+        raise HTTPException(status_code=400, detail=f"Invalid file type. Supported: {', '.join(endings)}")
+    limit = settings.MAX_FILE_SIZE_MB * 1024 * 1024
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail=f"File too large. Maximum size: {settings.MAX_FILE_SIZE_MB}MB")
     try:
-        filename = file.filename.lower() if file.filename else ""
-        if valid_exts and not filename.endswith(valid_exts):
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid file type. Supported: {', '.join(valid_exts)}"
-            )
-
-        # Enforce file size limit
-        max_bytes = settings.MAX_FILE_SIZE_MB * 1024 * 1024
-        contents = await file.read()
-        if len(contents) > max_bytes:
-            logger.warning("file_too_large",
-                           filename=file.filename,
-                           size_mb=round(len(contents) / (1024 * 1024), 2),
-                           max_mb=settings.MAX_FILE_SIZE_MB)
-            raise HTTPException(
-                status_code=413,
-                detail=f"File too large. Maximum size: {settings.MAX_FILE_SIZE_MB}MB"
-            )
-        await file.seek(0)  # Reset for shutil.copyfileobj
-
-        suffix = os.path.splitext(file.filename)[1] if file.filename else ""
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-            shutil.copyfileobj(file.file, tmp)
-            temp_filename = tmp.name
-
-        result = analysis_func(temp_filename, file.filename)
-
-        if "error" in result:
-            # The file is damaged or empty. Sending it again would not help.
-            raise HTTPException(status_code=422, detail="This file could not be read")
-
-        return result
-
+        # In a thread, so the service keeps answering while it works.
+        result = await run_in_threadpool(analyze, data, file.filename)
     except ModelUnavailableError:
         raise HTTPException(
             status_code=503,
-            detail={
-                "code": "model_unavailable",
-                "message": "Required model is unavailable",
-            },
+            detail={"code": "model_unavailable", "message": "Required model is unavailable"},
         )
-    except HTTPException:
-        raise
     except Exception as exc:
-        logger.error(
-            "upload_processing_error",
-            filename=file.filename,
-            error_type=type(exc).__name__,
-        )
+        logger.error("upload_processing_error", error_type=type(exc).__name__)
         raise HTTPException(status_code=500, detail="Analysis failed")
-    finally:
-        if temp_filename and os.path.exists(temp_filename):
-            try:
-                os.remove(temp_filename)
-            except OSError:
-                pass
+    if "error" in result:
+        # The file is damaged, empty or of another kind. Sending it again would not help.
+        raise HTTPException(status_code=422, detail="This file could not be read")
+    return result
 
 
 @router.post("/predict")
 @limiter.limit(settings.Rate_Limit)
 async def predict_file(request: Request, file: UploadFile = File(...), api_key: str = Depends(get_api_key)):
-    return await process_upload(file, InferenceService.analyze_malware)
+    return await process_upload(file, InferenceService.analyze_program)
 
 
 @router.post("/analyze/stego")
