@@ -11,7 +11,10 @@ SERVICE_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SERVICE_ROOT))
 
 from app.services.inference import InferenceService  # noqa: E402
-from app.services.model_registry import ModelRegistry, ModelRegistryError  # noqa: E402
+from app.services.model_registry import TABLES, ModelRegistry, ModelRegistryError  # noqa: E402
+
+TABLES_CONTRACT = ('format', 'feature_set', 'feature_count', 'limits')
+ESTIMATOR_CONTRACT = ('expected_class', 'framework', 'framework_version', 'features')
 
 
 def build_release_manifest() -> dict:
