@@ -1,8 +1,6 @@
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-import shutil
-import tempfile
-import os
 import time
 import structlog
 from app.core.security import get_api_key
