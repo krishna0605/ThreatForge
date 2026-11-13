@@ -111,3 +111,10 @@ class TestInferenceService:
         status = InferenceService.preload_required_models()
         assert status['good']['ready'] is True
         assert status['bad']['ready'] is False
+
+    @pytest.mark.parametrize('contract', [('programs-0', 1237), ('programs-1', 12)])
+    def test_tables_that_read_other_values_are_rejected(self, contract):
+        info = ModelRegistry.get_model_info('programs')
+        wrong = {**info, 'feature_set': contract[0], 'feature_count': contract[1]}
+        with patch.object(ModelRegistry, 'get_model_info', return_value=wrong), pytest.raises(ModelUnavailableError):
+            InferenceService.load_model('programs')
