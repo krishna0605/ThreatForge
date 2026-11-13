@@ -1,7 +1,7 @@
 """Release hf-ml-service/ to the Hugging Face Space as a single commit.
 
 Uses the Hub upload API rather than `git push`: the Space must contain the
-model .joblib files (runtime downloads are disabled), and the Hub rejects
+model files (runtime downloads are disabled), and the Hub rejects
 binary files pushed over plain git. Files in the Space that are no longer in
 hf-ml-service/ are removed in the same commit, so the Space mirrors the repo.
 
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import json
 import os
 import subprocess
 import sys
