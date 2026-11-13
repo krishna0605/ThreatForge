@@ -1,27 +1,6 @@
 {
   "schema_version": "2.0",
   "models": {
-    "malware_rf_v1": {
-      "filename": "malware_rf_v1.joblib",
-      "algorithm": "RandomForest",
-      "version": "1.0.0",
-      "sha256": "c9286ab9b668c9aa1f168fb182d58b5fa019c829ab43bd3d4f564b242e90683a",
-      "size_bytes": 48313,
-      "expected_class": "sklearn.ensemble._forest.RandomForestClassifier",
-      "framework": "scikit-learn",
-      "framework_version": "1.8.0",
-      "trained_at": "2026-02-13T09:00:00Z",
-      "features": ["entropy", "file_size", "suspicious_sections", "import_count", "suspicious_import_count"],
-      "metrics": {
-        "accuracy": 0.92,
-        "f1": 0.89,
-        "precision": 0.91,
-        "recall": 0.87
-      },
-      "description": "Random Forest classifier for PE malware detection",
-      "active": true,
-      "required": true
-    },
     "stego_lr_v1": {
       "filename": "stego_lr_v1.joblib",
       "algorithm": "LogisticRegression",
@@ -32,7 +11,12 @@
       "framework": "scikit-learn",
       "framework_version": "1.8.0",
       "trained_at": "2026-02-13T09:00:00Z",
-      "features": ["lsb_variance", "chi_square", "ones_deviation", "suspicion_score"],
+      "features": [
+        "lsb_variance",
+        "chi_square",
+        "ones_deviation",
+        "suspicion_score"
+      ],
       "metrics": {
         "accuracy": 0.88,
         "f1": 0.85,
@@ -53,11 +37,61 @@
       "framework": "scikit-learn",
       "framework_version": "1.8.0",
       "trained_at": "2026-02-13T09:00:00Z",
-      "features": ["avg_packet_size", "unique_ports", "unique_flows", "anomaly_score"],
+      "features": [
+        "avg_packet_size",
+        "unique_ports",
+        "unique_flows",
+        "anomaly_score"
+      ],
       "metrics": {
         "contamination": 0.1
       },
       "description": "Isolation Forest for network traffic anomaly detection",
+      "active": true,
+      "required": true
+    },
+    "programs": {
+      "filename": "programs.npz",
+      "format": "tables",
+      "algorithm": "GradientBoostedTrees",
+      "version": "2.0.0",
+      "sha256": "05bdf8b165781a9762960531c4cd1ebf998318274efa3a696ffbc4475c0bf0eb",
+      "size_bytes": 2787394,
+      "feature_set": "programs-1",
+      "feature_count": 1237,
+      "limits": {
+        "lowest": -12.1913,
+        "suspicious": 1.579,
+        "malicious": 4.5196,
+        "highest": 9.9031
+      },
+      "trained_on": "EMBER 2018",
+      "metrics": {
+        "learned_from": 513586,
+        "judged_on": 200000,
+        "values": 1237,
+        "trees": 1200,
+        "nodes": 303600,
+        "size_kb": 2722,
+        "auc": 0.9942,
+        "with_these_limits": {
+          "suspicious": {
+            "found": 0.933,
+            "false_alarms": 0.0097
+          },
+          "malicious": {
+            "found": 0.7391,
+            "false_alarms": 0.0007
+          }
+        },
+        "found_at_false_alarms": {
+          "0.001": 0.7607,
+          "0.005": 0.896,
+          "0.01": 0.9338,
+          "0.02": 0.9527
+        }
+      },
+      "description": "Rates Windows programs by their structure",
       "active": true,
       "required": true
     }
