@@ -8,6 +8,7 @@ os.environ.setdefault("ML_API_KEY", "test-api-key-for-testing")
 
 from app.main import app
 from app.core.config import settings
+from tests.samples import program
 
 
 @pytest.fixture(scope="module")
@@ -23,14 +24,11 @@ def authorized_client(client):
     return client
 
 @pytest.fixture
-def sample_exe():
-    """Create a dummy EXE file."""
-    with tempfile.NamedTemporaryFile(suffix=".exe", delete=False) as tmp:
-        tmp.write(b"MZ" + os.urandom(1024)) # PE header + random data
-        tmp_name = tmp.name
-    yield tmp_name
-    if os.path.exists(tmp_name):
-        os.remove(tmp_name)
+def sample_exe(tmp_path):
+    """A small, harmless Windows program."""
+    path = tmp_path / "tool.exe"
+    path.write_bytes(program())
+    return str(path)
 
 @pytest.fixture
 def sample_pcap():
