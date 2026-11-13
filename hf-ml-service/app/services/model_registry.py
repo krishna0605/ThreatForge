@@ -152,6 +152,23 @@ class ModelRegistry:
         )
         return model_path
 
+    @staticmethod
+    def _check_tables_entry(info: dict[str, Any]):
+        limits = info.get('limits')
+        if not isinstance(info.get('feature_set'), str) or not isinstance(info.get('feature_count'), int):
+            raise ModelManifestError('Model feature contract is missing')
+        if not isinstance(limits, dict) or not limits or list(limits.values()) != sorted(limits.values()):
+            raise ModelManifestError('Model limits are missing or not in order')
+
+    @staticmethod
+    def _check_estimator_entry(info: dict[str, Any]):
+        for field in ('expected_class', 'framework', 'framework_version'):
+            if not isinstance(info.get(field), str) or not info[field]:
+                raise ModelManifestError('Required model metadata is missing')
+        features = info.get('features')
+        if not isinstance(features, list) or not features or any(not isinstance(one, str) or not one for one in features):
+            raise ModelManifestError('Model feature contract is missing')
+
     @classmethod
     def ensure_model_available(cls, model_name: str) -> Path:
         """Compatibility wrapper: packaged models must be present and verified."""
