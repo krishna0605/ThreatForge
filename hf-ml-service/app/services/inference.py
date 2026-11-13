@@ -1,6 +1,3 @@
-import pefile
-import math
-import os
 import joblib
 from importlib.metadata import PackageNotFoundError, version as package_version
 import numpy as np
@@ -9,21 +6,11 @@ import structlog
 from typing import Dict, Any
 
 from app.core.metrics import INFERENCE_LATENCY, INFERENCE_TOTAL, MODEL_LOAD_TOTAL
-from app.services.model_registry import ModelRegistry, ModelRegistryError
-
-# Fix import to work with both test and run modes
-try:
-    from app.features.image_features import ImageFeatureExtractor
-    from app.features.network_features import NetworkFeatureExtractor
-except ImportError:
-    try:
-        from features.image_features import ImageFeatureExtractor
-        from features.network_features import NetworkFeatureExtractor
-    except ImportError:
-        import sys
-        sys.path.append(os.path.join(os.path.dirname(__file__), '../..'))
-        from app.features.image_features import ImageFeatureExtractor
-        from app.features.network_features import NetworkFeatureExtractor
+from app.features.image_features import ImageFeatureExtractor
+from app.features.network_features import NetworkFeatureExtractor
+from app.ml.forest import Forest
+from app.services import programs
+from app.services.model_registry import TABLES, ModelRegistry, ModelRegistryError
 
 logger = structlog.get_logger(__name__)
 
