@@ -17,6 +17,8 @@ _BASE_DIR = Path(__file__).resolve().parent.parent
 _MODELS_DIR = _BASE_DIR / 'ml' / 'models'
 _REGISTRY_PATH = _MODELS_DIR / 'model_registry.json'
 _SHA256_RE = re.compile(r'^[0-9a-f]{64}$')
+# A model file that holds number tables only, see app/ml/forest.py.
+TABLES = 'tables'
 
 
 class ModelRegistryError(Exception):
@@ -109,14 +111,6 @@ class ModelRegistry:
 
         expected_hash = info.get('sha256')
         expected_size = info.get('size_bytes')
-        expected_class = info.get('expected_class')
-        features = info.get('features')
-        required_text_fields = (
-            'version',
-            'algorithm',
-            'framework',
-            'framework_version',
-        )
         if not isinstance(expected_hash, str) or not _SHA256_RE.fullmatch(expected_hash):
             raise ModelManifestError('Model SHA-256 is missing or invalid')
         if not isinstance(expected_size, int) or expected_size <= 0:
