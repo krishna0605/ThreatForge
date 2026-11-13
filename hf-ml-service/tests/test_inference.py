@@ -1,9 +1,7 @@
 import pytest
-import os
-import tempfile
 from unittest.mock import MagicMock, patch
 from app.services.inference import InferenceService, ModelUnavailableError
-from app.services.model_registry import ModelArtifactError
+from app.services.model_registry import ModelArtifactError, ModelRegistry
 
 class TestInferenceService:
 
