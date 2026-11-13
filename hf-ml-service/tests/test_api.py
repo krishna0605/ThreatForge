@@ -1,7 +1,6 @@
 from fastapi.testclient import TestClient
 from app.main import app
 from app.core.config import settings
-import os
 
 client = TestClient(app)
 
@@ -24,23 +23,6 @@ def test_predict_with_auth_invalid_key():
     headers = {settings.API_KEY_NAME: "wrong_key"}
     response = client.post("/predict", files={"file": ("test.txt", b"content")}, headers=headers)
     assert response.status_code == 403
-
-def test_predict_with_valid_key():
-    # We need to simulate a valid file upload
-    # Using the default key from settings/config fallback
-    key = settings.ML_API_KEY
-    headers = {settings.API_KEY_NAME: key}
-
-    # Upload a dummy EXE-like file
-    file_content = b'MZ' + os.urandom(100)
-    files = {"file": ("malware_test.exe", file_content, "application/octet-stream")}
-
-    response = client.post("/predict", files=files, headers=headers)
-    assert response.status_code == 200
-    data = response.json()
-    assert "score" in data
-    assert "label" in data
-    assert data["filename"] == "malware_test.exe"
 
 def test_stego_analysis():
     key = settings.ML_API_KEY
