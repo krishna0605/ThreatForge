@@ -72,10 +72,10 @@ def main() -> int:
     source = args.source.resolve()
     files = files_to_upload(source)
     total = sum(path.stat().st_size for path in files)
-    models = [p for p in files if p.suffix == ".joblib"]
-    print(f"{len(files)} files, {total / 1024:.0f} KiB, {len(models)} model artifacts from {source.name}/")
-    if len(models) < 3:
-        print("error: expected the 3 bundled .joblib models under app/ml/models/", file=sys.stderr)
+    print(f"{len(files)} files, {total / 1024:.0f} KiB from {source.name}/")
+    missing = missing_models(source, files)
+    if missing:
+        print(f"error: these models are listed but not there: {', '.join(missing)}", file=sys.stderr)
         return 1
     if args.dry_run:
         for path in files:
