@@ -116,145 +116,23 @@ class InferenceService:
         cls._load_errors = {}
 
     @staticmethod
-    def calculate_entropy(data: bytes) -> float:
-        if not data:
-            return 0.0
-        entropy = 0
-        for x in range(256):
-            p_x = float(data.count(x)) / len(data)
-            if p_x > 0:
-                entropy += - p_x * math.log(p_x, 2)
-        return entropy
+    def analyze_program(data: bytes, filename: str) -> Dict[str, Any]:
+        started = time.perf_counter()
+        model = InferenceService.load_model(programs.MODEL)
+        info = ModelRegistry.get_model_info(programs.MODEL)
+        result = programs.rate_program(data, model, info['limits'])
+        if 'error' in result:
+            return result
+        duration = time.perf_counter() - started
+        INFERENCE_LATENCY.labels(model='programs', status='ok').observe(duration)
+        INFERENCE_TOTAL.labels(model='programs', result=result['label']).inc()
+        logger.info('program_rated', score=result['score'], label=result['label'], duration_ms=round(duration * 1000, 1))
+        return {'filename': filename, 'model_version': info['version'], **result}
 
     @staticmethod
-    def analyze_malware(temp_filename: str, original_filename: str) -> Dict[str, Any]:
+    def analyze_steganography(data: bytes, original_filename: str) -> Dict[str, Any]:
         start_time = time.time()
-
-        with open(temp_filename, "rb") as f:
-            content = f.read()
-
-        entropy = InferenceService.calculate_entropy(content)
-        file_size = os.path.getsize(temp_filename)
-
-        has_suspicious_sections = 0
-        pe_sections = []
-        suspicious_imports = []
-        import_count = 0
-        suspicious_import_count = 0
-
-        try:
-            pe = pefile.PE(name=temp_filename)
-            for section in pe.sections:
-                sec_name = section.Name.decode('utf-8', errors='replace').strip('\x00')
-                sec_entropy = section.get_entropy()
-                pe_sections.append({
-                    'name': sec_name,
-                    'entropy': round(sec_entropy, 4),
-                    'size': section.SizeOfRawData,
-                })
-                if sec_entropy > 7.5:
-                    has_suspicious_sections = 1
-
-            dangerous_apis = {
-                'VirtualAlloc', 'VirtualProtect', 'WriteProcessMemory',
-                'CreateRemoteThread', 'NtUnmapViewOfSection', 'URLDownloadToFile',
-                'WinExec', 'ShellExecute', 'IsDebuggerPresent',
-            }
-            if hasattr(pe, 'DIRECTORY_ENTRY_IMPORT'):
-                for entry in pe.DIRECTORY_ENTRY_IMPORT:
-                    for imp in entry.imports:
-                        import_count += 1
-                        if imp.name:
-                            name = imp.name.decode('utf-8', errors='replace')
-                            if name in dangerous_apis:
-                                suspicious_imports.append(name)
-                                suspicious_import_count += 1
-
-            pe.close()
-        except pefile.PEFormatError:
-            pass
-
-        # ML Prediction
-        model = InferenceService.load_model('malware_rf_v1')
-        ml_score = 0
-        ml_verdict = "unknown"
-        model_info = ModelRegistry.get_model_info('malware_rf_v1')
-
-        # Features: [entropy, size, suspicious_sections, import_count, suspicious_imports]
-        features = np.array([[entropy, file_size, has_suspicious_sections, import_count, suspicious_import_count]])
-        try:
-            prediction = model.predict(features)[0]
-            proba = model.predict_proba(features)[0][1]  # Probability of class 1 (malware)
-            ml_score = round(proba * 100, 2)
-            ml_verdict = "malicious" if prediction == 1 else "safe"
-        except Exception as exc:
-            logger.error("inference_failed", model_name="malware_rf_v1", error_type=type(exc).__name__)
-            raise ModelUnavailableError("Required model inference failed") from exc
-
-        # Heuristic Fallback / Augmentation
-        heuristic_score = 0
-        reasons = []
-
-        if entropy > 7.0:
-            heuristic_score += 50
-            reasons.append(f'High entropy ({entropy:.2f})')
-
-        if has_suspicious_sections:
-            heuristic_score += 30
-            reasons.append('Packed/encrypted PE sections')
-
-        if suspicious_imports:
-            heuristic_score += min(len(suspicious_imports) * 5, 20)
-            reasons.append(f'Suspicious imports: {", ".join(suspicious_imports[:5])}')
-
-        if original_filename.lower().endswith(('.exe', '.dll', '.scr')):
-            if heuristic_score > 0:
-                heuristic_score += 10
-
-        # Hybrid Score (Weighted)
-        final_score = (ml_score * 0.7) + (heuristic_score * 0.3)
-
-        final_score = min(max(final_score, 0), 100)
-
-        label = "safe"
-        if final_score > 80:
-            label = "malicious"
-        elif final_score > 50:
-            label = "suspicious"
-
-        # Record metrics
-        duration = time.time() - start_time
-        INFERENCE_LATENCY.labels(model="malware", status="ok").observe(duration)
-        INFERENCE_TOTAL.labels(model="malware", result=label).inc()
-        logger.info(
-            "malware_analysis_complete",
-            filename=original_filename,
-            score=round(final_score, 1),
-            label=label,
-            duration_ms=round(duration * 1000, 1),
-        )
-
-        return {
-            "filename": original_filename,
-            "score": round(final_score, 1),
-            "label": label,
-            "reasons": reasons,
-            "ml_verdict": ml_verdict,
-            "ml_confidence": ml_score,
-            "model_version": model_info.get("version"),
-            "features": {
-                "entropy": round(entropy, 4),
-                "size": file_size,
-                "suspicious_sections": bool(has_suspicious_sections),
-                "pe_sections": pe_sections,
-                "suspicious_imports": suspicious_imports,
-            }
-        }
-
-    @staticmethod
-    def analyze_steganography(temp_filename: str, original_filename: str) -> Dict[str, Any]:
-        start_time = time.time()
-        features = ImageFeatureExtractor.extract(temp_filename)
+        features = ImageFeatureExtractor.extract(data)
 
         if features.get('error'):
             return {"error": features['error']}
