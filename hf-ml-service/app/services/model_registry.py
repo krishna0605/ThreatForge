@@ -115,19 +115,12 @@ class ModelRegistry:
             raise ModelManifestError('Model SHA-256 is missing or invalid')
         if not isinstance(expected_size, int) or expected_size <= 0:
             raise ModelManifestError('Model size is missing or invalid')
-        if not isinstance(expected_class, str) or not expected_class:
-            raise ModelManifestError('Expected model class is missing')
-        if any(
-            not isinstance(info.get(field), str) or not info[field]
-            for field in required_text_fields
-        ):
+        if any(not isinstance(info.get(field), str) or not info[field] for field in ('version', 'algorithm')):
             raise ModelManifestError('Required model metadata is missing')
-        if (
-            not isinstance(features, list)
-            or not features
-            or any(not isinstance(feature, str) or not feature for feature in features)
-        ):
-            raise ModelManifestError('Model feature contract is missing')
+        if info.get('format') == TABLES:
+            cls._check_tables_entry(info)
+        else:
+            cls._check_estimator_entry(info)
 
         model_path = cls.get_model_path(model_name)
         if model_path.is_symlink():
