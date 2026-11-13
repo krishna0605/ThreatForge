@@ -98,13 +98,13 @@ ml-service/models/
 ml-service/app/ml/models/*.joblib
 ml-service/app/ml/models/*.pkl
 ml-service/app/ml/models/*.onnx
-hf-ml-service/models/
 *.pcap
 *.pcapng
 *.csv
 *.parquet
 *.npy
 *.npz
+!hf-ml-service/app/ml/models/*.npz
 *.pkl
 *.joblib
 *.zip
