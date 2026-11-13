@@ -32,25 +32,8 @@ class InferenceService:
             model_path = ModelRegistry.ensure_model_available(model_name)
             model_info = ModelRegistry.get_model_info(model_name)
 
-            framework = model_info.get('framework')
-            expected_framework_version = model_info.get('framework_version')
-            if framework and expected_framework_version:
-                try:
-                    installed_version = package_version(framework)
-                except PackageNotFoundError as exc:
-                    raise ModelUnavailableError('Required model framework is not installed') from exc
-                if installed_version != expected_framework_version:
-                    raise ModelUnavailableError('Model framework version does not match the manifest')
-
-            model = joblib.load(model_path)
-            actual_class = f'{model.__class__.__module__}.{model.__class__.__name__}'
-            if actual_class != model_info.get('expected_class'):
-                raise ModelUnavailableError('Loaded model class does not match the manifest')
-
-            expected_features = len(model_info.get('features', []))
-            actual_features = getattr(model, 'n_features_in_', None)
-            if actual_features is not None and int(actual_features) != expected_features:
-                raise ModelUnavailableError('Loaded model feature count does not match the manifest')
+            model = cls._open_tables(model_path, model_info) if model_info.get('format') == TABLES \
+                else cls._open_estimator(model_path, model_info)
 
             cls._models[model_name] = model
             cls._load_errors.pop(model_name, None)
@@ -61,15 +44,6 @@ class InferenceService:
                 model_version=model_info.get('version'),
             )
             return model
-        except (ModelRegistryError, ModelUnavailableError, OSError, ValueError) as exc:
-            cls._load_errors[model_name] = type(exc).__name__
-            MODEL_LOAD_TOTAL.labels(model=model_name, status="error").inc()
-            logger.error(
-                "model_load_failed",
-                model_name=model_name,
-                error_type=type(exc).__name__,
-            )
-            raise ModelUnavailableError('Required model is unavailable') from exc
         except Exception as exc:
             cls._load_errors[model_name] = type(exc).__name__
             MODEL_LOAD_TOTAL.labels(model=model_name, status="error").inc()
