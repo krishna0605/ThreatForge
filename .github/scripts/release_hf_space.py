@@ -52,6 +52,13 @@ def files_to_upload(source: Path) -> list[Path]:
     )
 
 
+def missing_models(source: Path, files: list[Path]) -> list[str]:
+    """Every model that the service needs to start must be part of the upload."""
+    folder = source / "app" / "ml" / "models"
+    listed = json.loads((folder / "model_registry.json").read_text(encoding="utf-8"))["models"].values()
+    return [model["filename"] for model in listed if model.get("active") and folder / model["filename"] not in files]
+
+
 def current_commit(source: Path) -> str:
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
 
