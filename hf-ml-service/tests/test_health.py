@@ -16,7 +16,7 @@ class TestHealthEndpoint:
 
     def test_readiness_returns_200_when_all_required_models_are_ready(self, client):
         model_status = {
-            'malware_rf_v1': {'ready': True, 'version': '1.0.0'},
+            'programs': {'ready': True, 'version': '1.0.0'},
             'stego_lr_v1': {'ready': True, 'version': '1.0.0'},
         }
         with patch('app.api.endpoints.InferenceService.readiness', return_value=model_status):
@@ -26,7 +26,7 @@ class TestHealthEndpoint:
 
     def test_readiness_returns_503_when_a_required_model_is_unavailable(self, client):
         model_status = {
-            'malware_rf_v1': {'ready': False, 'version': '1.0.0'},
+            'programs': {'ready': False, 'version': '1.0.0'},
             'stego_lr_v1': {'ready': True, 'version': '1.0.0'},
         }
         with patch('app.api.endpoints.InferenceService.readiness', return_value=model_status):
@@ -37,7 +37,7 @@ class TestHealthEndpoint:
     def test_legacy_health_aliases_readiness(self, client):
         with patch(
             'app.api.endpoints.InferenceService.readiness',
-            return_value={'malware_rf_v1': {'ready': False, 'version': '1.0.0'}},
+            return_value={'programs': {'ready': False, 'version': '1.0.0'}},
         ):
             response = client.get('/health')
         assert response.status_code == 503
