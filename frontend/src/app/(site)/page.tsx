@@ -43,7 +43,7 @@ const ENGINE = [
   },
   {
     title: 'What the models know',
-    body: 'The models in the scanner learned from generated examples, so their answer is a hint next to the rules. For research, other models are tested on public data sets, and the workspace shows their mistakes too.',
+    body: 'The program model learned from half a million real programs, half of them malware. In its test it found 93% of the malware and flagged 1% of the ordinary programs. The documentation also says where it goes wrong.',
   },
 ];
 
