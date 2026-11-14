@@ -181,8 +181,10 @@ export const TOPICS: Topic[] = [
         body: (
           <>
             <p>
-              The three models in the scanner learned from generated examples, not from real malware. Treat their answer as
-              a hint. It counts for more when another check found something too.
+              The program model learned from half a million real programs, half of them malware. In a test with 200,000
+              newer ones it found 93% of the malware and flagged 1% of the ordinary programs. The data is from 2018, so
+              expect it to miss more of today&apos;s malware. The picture and network models are simpler. Treat their
+              answer as a hint.
             </p>
             <p className="mt-4">
               For research, other models are tested on public data sets. On one split of CICIDS2017, a collection of
