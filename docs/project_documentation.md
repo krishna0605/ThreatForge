@@ -862,44 +862,35 @@ The ML service is a **standalone FastAPI microservice** running on Uvicorn, with
 
 | Endpoint | Model | Input |
 | :--- | :--- | :--- |
-| `POST /predict` | Random Forest | 5 features of a Windows program |
+| `POST /predict` | Gradient boosted trees | 1,237 features of a Windows program |
 | `POST /analyze/network` | Isolation Forest | 4 features of a network capture |
 | `POST /analyze/stego` | Logistic Regression | 4 features of an image |
 
-### 8.2 Random Forest Classifier — Ensemble Theory
+### 8.2 Gradient Boosted Decision Trees
 
-The **Random Forest** (Breiman, 2001) is an ensemble method that combines multiple decision trees trained on bootstrap samples.
+The program model adds up 1,200 small decision trees (Friedman, 2001; trained with LightGBM). Each new tree corrects what the trees before it got wrong.
 
-**Bagging (Bootstrap Aggregating):**
-Given training set `D` of size `n`, generate `B` bootstrap samples `D₁, D₂, ..., D_B`, each by sampling `n` instances from `D` with replacement. Each bootstrap sample omits approximately `1 - 1/e ≈ 36.8%` of the original data (the **out-of-bag** samples), which serve as a built-in validation set.
+**One step of training:**
+With the rating so far `F(x)`, the chance of malware is `p = 1 / (1 + e^(-F(x)))`. The next tree `h(x)` is fitted to the errors `y - p`, and a small part of it is added:
 
-**Node Splitting — Gini Impurity:**
-At each node, the algorithm selects the feature and threshold that minimizes the weighted Gini impurity:
+`F_new(x) = F(x) + η · h(x)`, with the learning rate `η = 0.05`
 
-`Gini(D) = 1 - Σᵢ₌₁ᶜ pᵢ²`
+**Choosing a split:**
+For every value and every limit, the tree compares how much the error shrinks when the programs are divided there. With the sums `G` of the first and `H` of the second derivatives of the error on each side, it takes the largest
 
-Where `C` is the number of classes and `pᵢ` is the proportion of class `i` in dataset `D`.
+`gain = G_L² / (H_L + λ) + G_R² / (H_R + λ) - (G_L + G_R)² / (H_L + H_R + λ)`
 
-For a binary classification (malware/benign): `Gini = 2p(1-p)`, maximized at `p = 0.5` (maximum uncertainty).
+**Against learning by heart:** each tree sees 70% of the programs and 40% of the values, and every leaf needs at least 60 programs.
 
-**Information Gain (alternative criterion):**
-`IG(D, A) = H(D) - Σᵥ (|Dᵥ|/|D|) · H(Dᵥ)`
+**From a rating to a score:** two limits are chosen on programs that were not used for learning, so that at most 1% (suspicious) and 0.1% (malicious) of ordinary programs reach them. They become 50 and 80 on the scale from 0 to 100.
 
-Where `H(D) = -Σ pᵢ log₂(pᵢ)` is the Shannon entropy of the dataset.
-
-**Random Feature Subsampling:**
-At each split, only `√d` features are considered (where `d` is total feature count). This decorrelates the trees, reducing variance without increasing bias — the key insight that makes Random Forests superior to single decision trees or bagged trees.
-
-**Final Prediction — Majority Voting:**
-`ŷ = mode({h₁(x), h₂(x), ..., h_B(x)})`
-
-The confidence score is the proportion of trees that voted for the winning class.
+**Reasons:** on its way through a tree, a program moves the rating up or down at every split. These steps are added up by topic, and the topics that raised the rating most are shown in words.
 
 ### 8.3 Feature Engineering
 
 | Model | Features |
 | :--- | :--- |
-| Malware | Entropy, file size, suspicious sections, number of imports, number of suspicious imports |
+| Malware | 1,237 values in the layout of EMBER 2018: byte spread, text, header, sections, imported and exported functions, data directories |
 | Network | Average packet size, unique ports, unique flows, anomaly score |
 | Hidden data | LSB variance, chi-square, deviation of ones, suspicion score |
 
