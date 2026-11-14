@@ -43,11 +43,11 @@
 
 **ThreatForge** is a hybrid threat intelligence platform designed to address a fundamental problem in cybersecurity that is closely related to the **Halting Problem** (Turing, 1936)—determining whether a given executable will exhibit malicious behavior without running it indefinitely. Alan Turing proved that no general algorithm can solve the Halting Problem for all possible program-input pairs. In cybersecurity, this manifests as the impossibility of creating a perfect malware detector.
 
-ThreatForge addresses this undecidable problem through **probabilistic approximation**: by combining deterministic static analysis (YARA rule matching) with probabilistic machine learning (Random Forest ensemble classifiers), we get a useful approximation to an otherwise unsolvable problem. Measured results are in [RESULTS.md](../RESULTS.md).
+ThreatForge addresses this undecidable problem through **probabilistic approximation**: by combining deterministic static analysis (YARA rule matching) with probabilistic machine learning (boosted decision trees), we get a useful approximation to an otherwise unsolvable problem. Measured results are in [models.md](models.md).
 
 The platform implements a **defense-in-depth** strategy through three analysis layers:
 - **Layer 1 — Deterministic:** YARA signature matching with `O(1)` hash lookups and pattern-based rules
-- **Layer 2 — Probabilistic:** Random Forest classifier with `n_estimators=100`, based on features of the program file
+- **Layer 2 — Probabilistic:** 1,200 gradient boosted trees, based on 1,237 features of the program file
 - **Layer 3 — Heuristic:** Randomness and structure of the file
 
 ### 1.2 Core Value Proposition
@@ -113,7 +113,7 @@ graph TD
     Obfuscated --> TF_Solution
     
     TF_Solution -->|Layer 1: Deterministic| YARA[YARA Static Rules]
-    TF_Solution -->|Layer 2: Probabilistic| ML[Random Forest Classifier]
+    TF_Solution -->|Layer 2: Probabilistic| ML[Boosted Decision Trees]
     TF_Solution -->|Layer 3: Heuristic| Entropy[Shannon Entropy Analysis]
     
     YARA --> Verdict[Verdict]
@@ -793,7 +793,7 @@ The `ScanOrchestrator` class implements the **Command Pattern** (GoF), orchestra
 2. **Calculate Shannon Entropy** (if `enable_entropy`) — Statistical randomness measure
 3. **Parse PE Headers** (if `enable_pe`) — Portable Executable structure analysis
 4. **Scan with YARA Rules** (if `enable_yara`) — Pattern-based signature matching
-5. **ML Malware Prediction** (if `enable_ml`) — Random Forest classifier
+5. **ML Malware Prediction** (if `enable_ml`) — gradient boosted trees
 6. **Steganography Detection** (if file is image) — Hidden data detection
 7. **Network Traffic Analysis** (if file is PCAP) — Anomaly detection in packet captures
 8. **Suspicious Import Check** (if PE file) — Dangerous API detection
