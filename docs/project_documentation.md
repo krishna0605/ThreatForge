@@ -905,17 +905,17 @@ The confidence score is the proportion of trees that voted for the winning class
 
 ### 8.4 Training Pipeline
 
-The scripts in `ml-service/training/` train these models on generated numbers. Their results are a hint and not a measured detection rate. The research models are trained on public data sets, see [RESULTS.md](../RESULTS.md).
+The program model is trained with `hf-ml-service/training/programs.py` on EMBER 2018. It learns from programs first seen before October 2018, picks its limits on October, and is judged on November and December. Results and limits are in [models.md](models.md). The research models are trained separately, see [RESULTS.md](../RESULTS.md).
 
 ### 8.5 Bias-Variance Trade-off
 
-Random Forests navigate the **Bias-Variance Trade-off**:
+Tree models navigate the **Bias-Variance Trade-off**:
 - **Single Decision Tree:** Low bias, high variance (overfits)
-- **Random Forest:** Low bias, reduced variance (via bagging + feature subsampling)
+- **Boosted trees:** Each tree lowers the bias. A small learning rate and random parts of the data keep the variance low
 
 `Error(x) = Bias²(x) + Variance(x) + Irreducible Noise (σ²)`
 
-By averaging `B` trees, variance is reduced by a factor proportional to `1/B` for independent predictors, so the forest generalizes better than a single tree.
+More trees stop helping at some point. The model is therefore judged on newer programs that played no part in training.
 
 ### 8.6 Diagram: ML Training & Inference Pipeline
 
