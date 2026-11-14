@@ -42,13 +42,13 @@ Files are read and never started.
 
 | Model | Type | Input |
 |---|---|---|
-| Malware | Random forest | 5 numbers of a Windows program, such as randomness and imported functions |
+| Malware | 1,200 decision trees, trained on 800,000 real programs | 1,237 numbers of a Windows program |
 | Hidden data | Logistic regression | 4 numbers of a picture |
 | Network traffic | Isolation forest | 4 numbers of a network capture |
 
 The model files are part of the release. The service compares size and checksum with `app/ml/models/model_registry.json` before it loads one.
 
-These three models were trained on generated numbers, so treat their results as a hint. The models on the research pages are different ones. They were trained and measured on public data sets, and are not used for scans yet.
+The malware model finds 93.3% of the malware in its test and flags 0.97% of ordinary programs, see [models.md](models.md). The other two were trained on generated numbers, so treat their results as a hint. The models on the research pages are different ones and are not used for scans.
 
 ## Sign-in
 
