@@ -89,6 +89,9 @@ const MODEL_WORDS: Record<string, string> = { safe: 'No concern', suspicious: 'S
 
 function Malware({ result }: ViewProps) {
   const reasons: string[] = result.reasons ?? [];
+  const { functions, libraries, signed } = result.features ?? {};
+  // Older scans were rated by an earlier model, which counted other things.
+  const current = typeof functions === 'number';
   return (
     <>
       <FactList
