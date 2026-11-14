@@ -117,7 +117,7 @@ export const PARTS: Part[] = [
     ],
     stack: [
       ['FastAPI', 'Takes a file and returns a prediction'],
-      ['scikit-learn', 'A random forest for programs, logistic regression for images and an isolation forest for network traffic'],
+      ['scikit-learn', 'Logistic regression for images and an isolation forest for network traffic. The decision trees for programs need only NumPy'],
       ['Pillow and NumPy', 'Turn pixels and packets into numbers'],
     ],
     security: [
