@@ -9,58 +9,42 @@ pinned: false
 
 # ThreatForge ML Service
 
-This is the AI microservice for the ThreatForge cybersecurity platform. It provides file analysis capabilities using static analysis (PE headers, entropy) and machine learning models.
+Rates files for [ThreatForge](https://github.com/krishna0605/ThreatForge). It reads them and never runs them.
 
-## API Endpoints
+| Address | File | Answer |
+|---|---|---|
+| `POST /predict` | Windows program | Score from 0 to 100, label, reasons |
+| `POST /analyze/stego` | Picture | Whether it may hide data |
+| `POST /analyze/network` | Network capture | Traffic summary and unusual patterns |
+| `GET /health/live` | | Whether the service runs |
+| `GET /health/ready` | | Whether every model is loaded |
 
-### `POST /predict`
-Upload a file to get a threat score and classification.
+The three `POST` addresses need the header `X-API-Key` and one file in the field `file`, up to 50 MB.
 
-**Request:** `multipart/form-data` with `file` field.
-
-**Response:**
 ```json
 {
-  "filename": "suspicious.exe",
-  "score": 85,
+  "filename": "tool.exe",
+  "score": 93.4,
   "label": "malicious",
-  "features": {
-    "entropy": 7.2,
-    "size": 10240,
-    "suspicious_sections": true
-  }
+  "model_version": "2.0.0",
+  "reasons": ["Its code is packed or encrypted (7.9 of 8)", "It has no digital signature"],
+  "features": { "size": 61952, "sections": 3, "libraries": 4, "functions": 61, "signed": false }
 }
 ```
 
-## Running Locally
+From 50 a program is suspicious, from 80 malicious. What the models learned from and how good they are is described in [docs/models.md](https://github.com/krishna0605/ThreatForge/blob/main/docs/models.md).
 
-1. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Run it
 
-2. Run the server:
-   ```bash
-   python app.py
-   ```
-   Server will start at `http://localhost:7860`.
-
-## Docker
-
-Build and run with Docker:
 ```bash
 docker build -t threatforge-ml .
-docker run -p 7860:7860 threatforge-ml
+docker run -p 7860:7860 -e ML_API_KEY=choose-a-key threatforge-ml
 ```
 
-## Deployment
-This service is designed to be deployed on **Hugging Face Spaces** using the Docker SDK.
+Run the tests with `pytest tests/`, with `ML_API_KEY` set to any value.
 
-## Runtime Model Artifacts
-Required model artifacts are bundled with the release and described by
-`app/ml/models/model_registry.json`. At startup, the service validates each
-artifact's filename, byte size, SHA-256 digest, estimator type, framework
-version, and feature contract before deserialization. Missing, altered, or
-incompatible required models keep readiness unhealthy and cause the affected
-analysis endpoint to return `503 model_unavailable`; runtime downloads and
-heuristic-only fallback are intentionally disabled.
+## Models
+
+The models are part of the release, in `app/ml/models`. `model_registry.json` lists their size, SHA-256 checksum, the values they read and their limits. The service checks all of this before it uses a model. If one is missing or changed, `/health/ready` reports it and the affected address answers `503 model_unavailable`. Nothing is downloaded while the service runs.
+
+The scripts in `training/` build the models again from public data sets.
