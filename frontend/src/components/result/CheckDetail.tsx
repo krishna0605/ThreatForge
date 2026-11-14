@@ -113,8 +113,9 @@ function Malware({ result }: ViewProps) {
       )}
       <Part title="How far to trust it">
         <p className="max-w-[68ch]">
-          The model was trained on generated examples and also doubts some ordinary programs. Its answer only counts for more
-          when another check found something too.
+          {current
+            ? 'The model learned from half a million real programs, half of them malware. It reads the structure of the file and never runs it. It can still be wrong, so compare its answer with the other checks.'
+            : 'An earlier model rated this program, and it also doubted many ordinary ones. Scan the file again for a better answer.'}
         </p>
       </Part>
     </>
