@@ -50,7 +50,7 @@ const VALUES = [
   },
   {
     title: 'Small models',
-    body: 'The scanner uses a random forest for programs and a logistic regression for images. Both run on an ordinary server without a graphics card.',
+    body: 'The program model is a file of 3 MB. It rates a program in a few milliseconds, on an ordinary server without a graphics card.',
   },
 ];
 
