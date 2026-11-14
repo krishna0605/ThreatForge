@@ -922,17 +922,17 @@ More trees stop helping at some point. The model is therefore judged on newer pr
 ```mermaid
 graph TB
     subgraph Training_Phase["Training Phase (Offline)"]
-        RawData["Generated Data (CSV)"] --> FeatEng["Feature Engineering"]
-        FeatEng --> Split["Train/Test Split (80/20)"]
-        Split --> Train["Train Random Forest"]
-        Train --> CV["5-Fold Cross Validation"]
-        CV --> Eval["Evaluate (F1, AUC-ROC)"]
-        Eval --> Serialize["joblib.dump(model)"]
+        RawData["EMBER 2018"] --> FeatEng["1,237 values per program"]
+        FeatEng --> Split["Divide by the month first seen"]
+        Split --> Train["Train boosted trees"]
+        Train --> Limits["Choose two limits"]
+        Limits --> Eval["Judge on newer programs"]
+        Eval --> Serialize["Save as number tables"]
     end
 
     subgraph Inference_Phase["Inference Phase (Online)"]
         File["Uploaded Binary"] --> Extract["Feature Extraction"]
-        Extract --> Load["joblib.load(model)"]
+        Extract --> Load["Checked number tables"]
         Load --> Predict["model.predict_proba(X)"]
         Predict --> Threshold{"confidence > 0.8?"}
         Threshold -->|Yes| Malicious["⚠️ MALICIOUS"]
