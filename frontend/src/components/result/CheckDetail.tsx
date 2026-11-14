@@ -99,9 +99,20 @@ function Malware({ result }: ViewProps) {
           ['Answer', MODEL_WORDS[result.label] ?? result.label],
           ['Model score', `${Math.round(result.score)} of 100`],
           ['Model version', result.model_version],
-          ['Functions it looks for', (result.features?.suspicious_imports ?? []).join(', ') || 'None present'],
+          ['Windows functions', current ? `${functions.toLocaleString()} from ${libraries} ${libraries === 1 ? 'library' : 'libraries'}` : null],
+          ['Digital signature', current ? (signed ? 'Present, but not checked' : 'None') : null],
         ]}
       />
+      <div className="mt-8 print:mt-4">
+        <Gauge
+          value={result.score}
+          max={100}
+          mark={{ at: 50, text: 'Suspicious from 50' }}
+          left="Like ordinary programs"
+          right="Like malware"
+          label={`${Math.round(result.score)} of 100, suspicious from 50 and malicious from 80`}
+        />
+      </div>
       {reasons.length > 0 && (
         <Part title="What raised the score">
           <ul className="list-disc space-y-1 pl-5">
