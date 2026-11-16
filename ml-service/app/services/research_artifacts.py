@@ -237,18 +237,6 @@ class ResearchArtifactService:
             return Path(env_root).resolve()
         return Path(__file__).resolve().parents[3]
 
-    def _infer_task(self, model_name: str, info: dict[str, Any]) -> str:
-        text = " ".join([
-            model_name,
-            str(info.get("description", "")),
-            " ".join(info.get("features", [])),
-        ]).lower()
-        if "stego" in text or "lsb" in text:
-            return "steganography_detection"
-        if "network" in text or "packet" in text or "flow" in text:
-            return "network_anomaly_detection"
-        return "malware_feature_classification"
-
     def _is_relative_to(self, child: Path, parent: Path) -> bool:
         try:
             child.relative_to(parent)
