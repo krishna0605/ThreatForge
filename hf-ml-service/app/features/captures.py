@@ -1,7 +1,13 @@
-"""Reads the packets of a network capture, in the older pcap and the newer pcapng format."""
+"""Reads the packets of a network capture, in the older pcap and the newer pcapng format.
+
+Finding where each packet starts goes one by one. Everything after that is done for many packets at
+the same time, so that a capture of 50 MB takes about a second.
+"""
 import ipaddress
 import struct
-from typing import Any, Dict, Iterator, Optional, Tuple
+from dataclasses import dataclass, field
+
+import numpy as np
 
 PCAPNG_SECTION = b'\x0a\x0d\x0d\x0a'
 # The first four bytes say in which order numbers are written, and how exact the times are.
