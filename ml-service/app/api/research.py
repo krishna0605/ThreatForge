@@ -83,13 +83,12 @@ def get_research_metrics(
 
 @research_router.get("/models")
 def get_research_models(
-    source: str = Query(default="all", pattern="^(all|runtime|research)$"),
     task: str | None = None,
     active_only: bool = False,
     api_key: str = Depends(get_api_key),
 ):
     try:
-        payload = ResearchArtifactService().list_models(source=source, task=task, active_only=active_only)
+        payload = ResearchArtifactService().list_models(task=task, active_only=active_only)
         RESEARCH_API_TOTAL.labels(endpoint="models", status="ok").inc()
         return payload
     except ResearchArtifactError as exc:
