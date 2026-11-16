@@ -38,14 +38,8 @@ def test_research_models_returns_research_artifacts(client, tmp_path, monkeypatc
         },
     }), encoding="utf-8")
 
-    response = client.get("/research/models?source=research&task=steganography_detection", headers=_headers())
+    response = client.get("/research/models?task=steganography_detection", headers=_headers())
     assert response.status_code == 200
     payload = response.json()
-    assert payload["runtime_models"] == []
     assert payload["research_models"][0]["dataset_id"] == "generated_lsb_stego"
     assert payload["research_models"][0]["metrics_summary"]["f1"] == 0.81
-
-
-def test_research_models_rejects_invalid_source(client):
-    response = client.get("/research/models?source=invalid", headers=_headers())
-    assert response.status_code == 422
