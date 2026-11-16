@@ -36,6 +36,20 @@ def packet(content, order='<', interface=0):
 FRAME = ETHERNET + b'\x08\x00' + IPV4
 
 
+def read_packets(capture):
+    """What is known about each packet, in words."""
+    read = read_capture(capture)
+    for i in range(len(read) if read else 0):
+        told = {'length': int(read.length[i])}
+        if read.protocol[i] >= 0:
+            told |= {'src_ip': read.addresses[read.source[i]], 'dst_ip': read.addresses[read.target[i]], 'protocol': PROTOCOLS[read.protocol[i]]}
+        if read.source_port[i] >= 0:
+            told |= {'src_port': int(read.source_port[i]), 'dst_port': int(read.target_port[i])}
+        if i in read.questions:
+            told['dns_query'] = read.questions[i]
+        yield told
+
+
 @pytest.mark.parametrize('capture', [
     pcap(FRAME),
     pcap(FRAME, order='>'),
