@@ -3,8 +3,7 @@ import struct
 
 import pytest
 
-from app.features.captures import read_packets
-from app.features.network_features import NetworkFeatureExtractor
+from app.features.captures import PROTOCOLS, read_capture
 
 QUESTION = b'\x00\x07\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00' + b'\x07example\x03com\x00' + b'\x00\x01\x00\x01'
 UDP = struct.pack('!HHHH', 50000, 53, 8 + len(QUESTION), 0) + QUESTION
