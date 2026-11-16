@@ -96,13 +96,10 @@ def test_every_cut_is_harmless():
             list(read_packets(whole[:end]))
 
 
-def test_the_summary_is_the_same_for_both_formats(tmp_path):
-    old, new = pcap(FRAME), pcapng(packet(FRAME))
-    file = tmp_path / 'capture.pcapng'
-    file.write_bytes(new)
-    summary = NetworkFeatureExtractor.extract(old)
-    assert summary == NetworkFeatureExtractor.extract(new) == NetworkFeatureExtractor.extract(str(file))
-    assert summary['packet_count'] == 1 and summary['dns_queries'] == ['example.com']
+def test_reads_times_and_content():
+    for capture in (pcap(FRAME), pcapng(block(6, struct.pack('<5I', 0, 0, 1_000_000, len(FRAME), len(FRAME)) + FRAME))):
+        read = read_capture(capture)
+        assert read.time.tolist() == [1.0] and read.content.tolist() == [len(QUESTION)]
 
 
 def test_the_service_takes_the_newer_format(authorized_client):
