@@ -6,8 +6,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-from app.services.model_registry import ModelRegistry
-
 
 class ResearchArtifactError(Exception):
     """Expected research artifact validation failure."""
@@ -54,65 +52,28 @@ class ResearchArtifactService:
         filtered.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
         return filtered[:limit]
 
-    def list_models(self, source: str = "all", task: str | None = None, active_only: bool = False) -> dict[str, Any]:
-        if source not in {"all", "runtime", "research"}:
-            raise ResearchArtifactError(
-                "invalid_research_filter",
-                "source must be one of: all, runtime, research.",
-                400,
-                {"source": source},
-            )
-
-        runtime_models = []
-        if source in {"all", "runtime"}:
-            manifest = ModelRegistry.get_manifest()
-            for model_name, info in manifest.get("models", {}).items():
-                if active_only and not info.get("active", False):
-                    continue
-                inferred_task = self._infer_task(model_name, info)
-                if task and inferred_task != task:
-                    continue
-                runtime_models.append({
-                    "model_name": model_name,
-                    "active": bool(info.get("active", False)),
-                    "model_type": "runtime_inference",
-                    "version": info.get("version"),
-                    "task": inferred_task,
-                    "algorithm": info.get("algorithm"),
-                    "metadata": {
-                        "features": info.get("features", []),
-                        "metrics": info.get("metrics", {}),
-                        "description": info.get("description"),
-                    },
-                })
-
+    def list_models(self, task: str | None = None, active_only: bool = False) -> dict[str, Any]:
         research_models = []
-        if source in {"all", "research"}:
-            for row in self.list_metric_rows(task=task, limit=1000):
-                if active_only and row.get("status") != "ok":
-                    continue
-                research_models.append({
-                    "model_name": row["model_name"],
-                    "run_id": row["run_id"],
-                    "dataset_id": row.get("dataset_id"),
-                    "task": row.get("task"),
-                    "model_family": row.get("model_family"),
-                    "model_stage": row.get("model_stage"),
-                    "status": row.get("status"),
-                    "metrics_summary": {
-                        "accuracy": row.get("accuracy"),
-                        "f1": row.get("f1"),
-                        "roc_auc": row.get("roc_auc"),
-                    },
-                })
-
+        for row in self.list_metric_rows(task=task, limit=1000):
+            if active_only and row.get("status") != "ok":
+                continue
+            research_models.append({
+                "model_name": row["model_name"],
+                "run_id": row["run_id"],
+                "dataset_id": row.get("dataset_id"),
+                "task": row.get("task"),
+                "model_family": row.get("model_family"),
+                "model_stage": row.get("model_stage"),
+                "status": row.get("status"),
+                "metrics_summary": {
+                    "accuracy": row.get("accuracy"),
+                    "f1": row.get("f1"),
+                    "roc_auc": row.get("roc_auc"),
+                },
+            })
         return {
-            "runtime_models": runtime_models,
             "research_models": research_models,
-            "artifact_status": {
-                "runtime_registry_available": True,
-                "research_artifacts_available": bool(research_models),
-            },
+            "artifact_status": {"research_artifacts_available": bool(research_models)},
         }
 
     def resolve_run_dir(self, run_dir: str) -> Path:
