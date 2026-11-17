@@ -1,26 +1,15 @@
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Request, Form, Query
-from fastapi.responses import JSONResponse
-import shutil
-import tempfile
-import os
+"""Shows that the service runs. Files are scanned by hf-ml-service, not here."""
 import time
-import structlog
-from app.core.security import get_api_key
-from app.core.config import settings
-from app.core.metrics import EXPLANATION_LATENCY, EXPLANATION_TOTAL
-from app.services.inference import InferenceService
-from app.services.model_registry import ModelRegistry
-from app.services.runtime_explanation import build_runtime_malware_explanation
-from app.core.limiter import limiter
 
-logger = structlog.get_logger(__name__)
+from fastapi import APIRouter
+
 router = APIRouter()
 _start_time = time.time()
 
 
 @router.get("/")
 def read_root():
-    return {"status": "online", "service": "ThreatForge ML Model", "version": "2.0"}
+    return {"status": "online", "service": "ThreatForge research", "version": "2.0"}
 
 
 @router.get("/health")
