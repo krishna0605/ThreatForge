@@ -1,13 +1,12 @@
-import pytest
 import os
-import tempfile
+
+import pytest
 from fastapi.testclient import TestClient
 
-# Set ML_API_KEY before importing the app (required since no fallback)
+# The service refuses to work without a key, so set one before it is loaded.
 os.environ.setdefault("ML_API_KEY", "test-api-key-for-testing")
 
-from app.main import app
-from app.core.config import settings
+from app.main import app  # noqa: E402
 
 
 @pytest.fixture(scope="module")
