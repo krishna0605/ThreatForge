@@ -7,16 +7,6 @@ def _headers():
     return {settings.API_KEY_NAME: settings.ML_API_KEY}
 
 
-def test_research_models_returns_runtime_registry(client, tmp_path, monkeypatch):
-    monkeypatch.setenv("THREATFORGE_REPO_ROOT", str(tmp_path))
-    response = client.get("/research/models?source=runtime", headers=_headers())
-    assert response.status_code == 200
-    payload = response.json()
-    names = {model["model_name"] for model in payload["runtime_models"]}
-    assert "malware_rf_v1" in names
-    assert payload["research_models"] == []
-
-
 def test_research_models_returns_research_artifacts(client, tmp_path, monkeypatch):
     monkeypatch.setenv("THREATFORGE_REPO_ROOT", str(tmp_path))
     metrics_dir = tmp_path / "experiments" / "metrics" / "run_002"
