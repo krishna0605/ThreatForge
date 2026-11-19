@@ -177,12 +177,35 @@ def test_the_malware_model_counts_more_when_another_check_agrees(scan):
                 program=packed)['verdict'] == 'malicious'
 
 
-@pytest.mark.parametrize("data,confidence,severity", [
-    (PNG, 0.45, 'medium'), (PNG, 0.9, 'high'), (JPEG, 0.9, 'low'),
+def hidden(kind=None, score=0):
+    """What the service says about a picture with an attachment, or with data in its lowest bits."""
+    attached = {'kind': kind, 'size': 2048, 'at': 900} if kind else None
+    bits = {'checked': True, 'score': score, 'share': 0.31, 'room': 5120}
+    return {'has_hidden_data': True, 'score': max(score, 75 if kind else 0), 'attached': attached, 'bits': bits}
+
+
+@pytest.mark.parametrize("answer,severities,title", [
+    (hidden('zip archive'), ['medium'], 'The picture has an attachment: zip archive'),
+    (hidden('Windows program'), ['high'], 'The picture has an attachment: Windows program'),
+    (hidden(score=62), ['medium'], 'Data may be hidden in the colors of this picture'),
+    (hidden(score=91), ['high'], 'Data may be hidden in the colors of this picture'),
 ])
-def test_hidden_data(scan, data, confidence, severity):
-    result = scan(data, 'photo.bin', answer={'has_hidden_data': True, 'confidence': confidence})
-    assert [f['severity'] for f in result['findings']] == [severity]
+def test_hidden_data(scan, answer, severities, title):
+    result = scan(PNG, 'photo.png', answer=answer)
+    assert [f['severity'] for f in result['findings']] == severities
+    assert result['titles'] == [title]
+
+
+def test_says_when_the_colors_of_a_picture_cannot_be_checked(scan):
+    reason = 'JPEG compression changes the lowest bits, so they say nothing.'
+    result = scan(JPEG, 'photo.jpg', answer={
+        'has_hidden_data': False, 'score': 0, 'attached': {'kind': 'video', 'size': 9000, 'at': 10}, 'bits': {'checked': False, 'reason': reason}})
+    assert result['findings'] == [] and reason in check(result, 'hidden_data')['reason']
+
+
+def pattern(kind, attack_like=None, **more):
+    return {'kind': kind, 'title': '203.0.113.66 tried 400 ports of 192.168.1.5', 'attack_like': attack_like,
+            'from': ['203.0.113.66'], 'to': ['192.168.1.5'], 'connections': 400, 'seconds': 4.0, **more}
 
 
 def test_network_findings(scan):
