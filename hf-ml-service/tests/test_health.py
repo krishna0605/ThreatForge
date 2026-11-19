@@ -17,7 +17,7 @@ class TestHealthEndpoint:
     def test_readiness_returns_200_when_all_required_models_are_ready(self, client):
         model_status = {
             'programs': {'ready': True, 'version': '1.0.0'},
-            'stego_lr_v1': {'ready': True, 'version': '1.0.0'},
+            'pictures': {'ready': True, 'version': '1.0.0'},
         }
         with patch('app.api.endpoints.InferenceService.readiness', return_value=model_status):
             response = client.get('/health/ready')
@@ -27,7 +27,7 @@ class TestHealthEndpoint:
     def test_readiness_returns_503_when_a_required_model_is_unavailable(self, client):
         model_status = {
             'programs': {'ready': False, 'version': '1.0.0'},
-            'stego_lr_v1': {'ready': True, 'version': '1.0.0'},
+            'pictures': {'ready': True, 'version': '1.0.0'},
         }
         with patch('app.api.endpoints.InferenceService.readiness', return_value=model_status):
             response = client.get('/health/ready')
