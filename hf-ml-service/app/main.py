@@ -67,7 +67,7 @@ app = FastAPI(title="ThreatForge ML Service", version="2.0")
 @app.on_event("startup")
 def preload_verified_models():
     """Verify and load packaged model artifacts in each worker before serving."""
-    app.state.model_readiness = InferenceService.preload_required_models()
+    app.state.model_readiness = InferenceService.readiness()
 
 # Middleware for Correlation ID and Request ID
 @app.middleware("http")
