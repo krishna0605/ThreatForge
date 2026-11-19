@@ -250,21 +250,29 @@ function HiddenData({ result }: ViewProps) {
         ]}
       />
       <Part
-        title="Lowest bits of the pixels"
-        note="Hidden messages are often stored in the last bit of each color value, where the eye cannot see them. A message makes these bits split evenly, close to 50%."
+        title="Lowest bits of the colors"
+        note="Hidden messages are often stored in the last bit of each color value, where the eye cannot see them. In an untouched picture this bit still follows the picture a little. A message breaks that."
       >
-        {channels ? (
-          <Facts
-            caption="Share of ones in the lowest bit"
-            head={['Color', 'Last bits that are 1', 'Average brightness']}
-            rows={COLORS.filter((name) => channels[name]).map((name) => [
-              name[0].toUpperCase() + name.slice(1),
-              `${(channels[name].lsb_ratio * 100).toFixed(1)}%`,
-              `${Math.round(channels[name].mean)} of 255`,
-            ])}
-          />
+        {bits.checked ? (
+          <>
+            <Gauge
+              value={bits.score}
+              max={100}
+              mark={{ at: 50, text: 'Suspicious from 50' }}
+              left="Untouched"
+              right="Data hidden"
+              label={`${Math.round(bits.score)} of 100, suspicious from 50`}
+            />
+            <div className="mt-8 print:mt-4">
+              <Facts
+                caption="How much looks replaced, measured in three ways"
+                head={['Method', 'Bits that look replaced']}
+                rows={Object.entries(bits.methods as Record<string, number>).map(([method, part]) => [method, share(part)])}
+              />
+            </div>
+          </>
         ) : (
-          <p>No color details were stored.</p>
+          <p className="max-w-[68ch]">This could not be checked. {bits.reason}</p>
         )}
       </Part>
     </>
