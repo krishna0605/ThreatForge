@@ -23,7 +23,10 @@ def _addresses(details: dict | None) -> set[str]:
     details = details or {}
     in_text = [address for address in (details.get('strings') or {}).get('ips') or []
                if not NOT_AN_ADDRESS.fullmatch(address)]
-    return set(ADDRESS.findall(str([in_text, details.get('network_analysis'), details.get('iocs')])))
+    pattern = details.get('pattern') or {}
+    # The last two are from scans that an earlier version made.
+    in_traffic = [pattern.get('from'), pattern.get('to'), details.get('network_analysis'), details.get('iocs')]
+    return set(ADDRESS.findall(str([in_text, in_traffic])))
 
 
 def _is_public(address: str) -> bool:
