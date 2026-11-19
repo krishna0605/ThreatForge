@@ -1,55 +1,6 @@
 {
   "schema_version": "2.0",
   "models": {
-    "stego_lr_v1": {
-      "filename": "stego_lr_v1.joblib",
-      "algorithm": "LogisticRegression",
-      "version": "1.0.0",
-      "sha256": "694f177b1a54e295ffb2fc0adede2b0e1ac5d4ec602a84a65216bbb20887c937",
-      "size_bytes": 863,
-      "expected_class": "sklearn.linear_model._logistic.LogisticRegression",
-      "framework": "scikit-learn",
-      "framework_version": "1.8.0",
-      "trained_at": "2026-02-13T09:00:00Z",
-      "features": [
-        "lsb_variance",
-        "chi_square",
-        "ones_deviation",
-        "suspicion_score"
-      ],
-      "metrics": {
-        "accuracy": 0.88,
-        "f1": 0.85,
-        "precision": 0.86,
-        "recall": 0.84
-      },
-      "description": "Logistic Regression for LSB steganography detection",
-      "active": true,
-      "required": true
-    },
-    "network_if_v1": {
-      "filename": "network_if_v1.joblib",
-      "algorithm": "IsolationForest",
-      "version": "1.0.0",
-      "sha256": "5b6f6815dd4dbc85d0fc502b4f081b0708c6c9d4dedd0b36b35c557584d3fd9c",
-      "size_bytes": 1052201,
-      "expected_class": "sklearn.ensemble._iforest.IsolationForest",
-      "framework": "scikit-learn",
-      "framework_version": "1.8.0",
-      "trained_at": "2026-02-13T09:00:00Z",
-      "features": [
-        "avg_packet_size",
-        "unique_ports",
-        "unique_flows",
-        "anomaly_score"
-      ],
-      "metrics": {
-        "contamination": 0.1
-      },
-      "description": "Isolation Forest for network traffic anomaly detection",
-      "active": true,
-      "required": true
-    },
     "programs": {
       "filename": "programs.npz",
       "format": "tables",
@@ -92,6 +43,119 @@
         }
       },
       "description": "Rates Windows programs by their structure",
+      "active": true,
+      "required": true
+    },
+    "connections": {
+      "filename": "connections.npz",
+      "format": "tables",
+      "algorithm": "GradientBoostedTrees",
+      "version": "2.0.0",
+      "sha256": "5b04751f5b92a801d69936bde58c69f00f7584e5cdab12e13508e3c12b08c4db",
+      "size_bytes": 198783,
+      "feature_set": "connections-1",
+      "feature_count": 14,
+      "limits": {
+        "lowest": -15.9347,
+        "suspicious": -10.5011,
+        "malicious": -7.9647,
+        "highest": 13.9025
+      },
+      "trained_on": "CICIDS2017",
+      "metrics": {
+        "learned_from": 1147858,
+        "judged_on": 382633,
+        "values": 14,
+        "auc": 1.0,
+        "with_these_limits": {
+          "suspicious": {
+            "false_alarms": 0.0188,
+            "DDoS": 1.0,
+            "DoS Hulk": 1.0,
+            "DoS GoldenEye": 1.0,
+            "DoS Slowhttptest": 1.0,
+            "DoS slowloris": 1.0,
+            "FTP-Patator": 1.0,
+            "SSH-Patator": 1.0
+          },
+          "malicious": {
+            "false_alarms": 0.0039,
+            "DDoS": 1.0,
+            "DoS Hulk": 1.0,
+            "DoS GoldenEye": 1.0,
+            "DoS Slowhttptest": 1.0,
+            "DoS slowloris": 0.9988,
+            "FTP-Patator": 1.0,
+            "SSH-Patator": 1.0
+          }
+        },
+        "at_other_speeds": {
+          "0.1": {
+            "false_alarms": 0.0168,
+            "found": 1.0
+          },
+          "10": {
+            "false_alarms": 0.0262,
+            "found": 1.0
+          }
+        },
+        "found_without_ever_seeing_it": {
+          "DDoS": 0.9999,
+          "DoS Hulk": 0.9925,
+          "DoS GoldenEye": 0.8599,
+          "DoS Slowhttptest": 0.9661,
+          "DoS slowloris": 0.9689,
+          "FTP-Patator": 0.424,
+          "SSH-Patator": 0.0068
+        }
+      },
+      "description": "Compares network connections with recorded attacks",
+      "active": true,
+      "required": true
+    },
+    "pictures": {
+      "filename": "pictures.npz",
+      "format": "tables",
+      "algorithm": "GradientBoostedTrees",
+      "version": "2.0.0",
+      "sha256": "34fd1c75440e83a8514c7a6c4b3d81b5742fa337f09b28438f7dd1203c4d9edf",
+      "size_bytes": 210001,
+      "feature_set": "pictures-1",
+      "feature_count": 27,
+      "limits": {
+        "lowest": -9.0734,
+        "suspicious": 1.1559,
+        "malicious": 3.508,
+        "highest": 11.4747
+      },
+      "trained_on": "BOSSbase 1.01 and ALASKA2",
+      "metrics": {
+        "learned_from": 50332,
+        "judged_on": 10624,
+        "values": 27,
+        "auc": 0.995,
+        "with_these_limits": {
+          "suspicious": {
+            "false_alarms": 0.0085,
+            "found_when_0_to_5_percent_is_used": 0.581,
+            "found_when_5_to_10_percent_is_used": 0.8718,
+            "found_when_10_to_20_percent_is_used": 0.9757,
+            "found_when_20_to_50_percent_is_used": 0.9924,
+            "found_when_50_to_101_percent_is_used": 0.9992,
+            "found_from_20_percent": 0.9952
+          },
+          "malicious": {
+            "false_alarms": 0.0015,
+            "found_when_0_to_5_percent_is_used": 0.3259,
+            "found_when_5_to_10_percent_is_used": 0.7026,
+            "found_when_10_to_20_percent_is_used": 0.8943,
+            "found_when_20_to_50_percent_is_used": 0.9648,
+            "found_when_50_to_101_percent_is_used": 0.9976,
+            "found_from_20_percent": 0.9785
+          }
+        }
+      },
+      "description": "Finds data hidden in the lowest bits of pictures",
       "active": true,
       "required": true
     }
