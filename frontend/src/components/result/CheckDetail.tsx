@@ -338,23 +338,36 @@ function Network({ result, limit = 40 }: ViewProps) {
         items={[
           ['Packets', result.packet_count?.toLocaleString()],
           ['Connections', result.unique_flows?.toLocaleString()],
+          ['Length', result.seconds ? duration(result.seconds) : null],
           ['Average packet', result.avg_packet_size ? `${Math.round(result.avg_packet_size)} bytes` : null],
-          ['Unusual pattern', result.is_anomalous ? 'Yes' : 'No'],
+          ['Attacks', patterns ? patterns.length || 'None seen' : null],
+          ['Unusual pattern', patterns ? null : result.is_anomalous ? 'Yes' : 'No'],
         ]}
       />
+      {patterns && patterns.length > 0 && (
+        <Part
+          title="Attacks in this traffic"
+          note="Attacks are recognized by counting who contacts whom, how often and how fast. A model then compares the connections with recorded attacks."
+        >
+          <Facts
+            caption="Attacks in this traffic"
+            head={['Kind', 'What happened', 'Like recorded attacks']}
+            rows={patterns.slice(0, limit).map((pattern) => [
+              PATTERNS[pattern.kind] ?? 'Unusual traffic',
+              pattern.title,
+              pattern.attack_like === null ? 'Nothing to compare' : share(pattern.attack_like),
+            ])}
+          />
+        </Part>
+      )}
       <div className="mt-8 grid gap-x-12 gap-y-8 md:grid-cols-2">
         <Ranking title="Protocols" name="Protocol" counts={result.protocols} limit={limit} />
         <Ranking title="Contacted ports" name="Port" counts={result.top_dst_ports} note={(port) => PORTS[port]} limit={limit} />
         <Ranking title="Sent by" name="Address" counts={result.top_src_ips} limit={limit} />
         <Ranking title="Sent to" name="Address" counts={result.top_dst_ips} limit={limit} />
       </div>
-      {known.length > 0 && (
-        <Part title="On the watch list" note="A short built-in example list, not a live threat feed.">
-          <Lines items={known} limit={limit} />
-        </Part>
-      )}
       {odd.length > 0 && (
-        <Part title="Unusual website names" note="They look random, or end in a way that is often misused.">
+        <Part title="Website names that look made up" note="Harmful programs often make up long random names to find their server.">
           <Lines items={odd} limit={limit} />
         </Part>
       )}
