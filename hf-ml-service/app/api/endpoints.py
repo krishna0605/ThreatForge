@@ -86,11 +86,11 @@ async def predict_file(request: Request, file: UploadFile = File(...), api_key: 
 @limiter.limit(settings.Rate_Limit)
 async def analyze_steganography(request: Request, file: UploadFile = File(...), api_key: str = Depends(get_api_key)):
     image_exts = ('.png', '.jpg', '.jpeg', '.gif', '.bmp', '.tiff', '.webp')
-    return await process_upload(file, InferenceService.analyze_steganography, image_exts)
+    return await process_upload(file, InferenceService.analyze_picture, image_exts)
 
 
 @router.post("/analyze/network")
 @limiter.limit(settings.Rate_Limit)
 async def analyze_network(request: Request, file: UploadFile = File(...), api_key: str = Depends(get_api_key)):
     pcap_exts = ('.pcap', '.pcapng', '.cap')
-    return await process_upload(file, InferenceService.analyze_network, pcap_exts)
+    return await process_upload(file, InferenceService.analyze_capture, pcap_exts)
