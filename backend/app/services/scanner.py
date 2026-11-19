@@ -350,6 +350,10 @@ class ScanOrchestrator:
         return MLClient(base_url=url)
 
 
+def _first(addresses: list[str]) -> str:
+    return addresses[0] if len(addresses) == 1 else f'{addresses[0]} and others' if addresses else 'an unknown address'
+
+
 def tidy(value: Any, items: int = 100, letters: int = 1000) -> Any:
     """Make a result small enough to store, and free of values the database refuses."""
     if isinstance(value, dict):
