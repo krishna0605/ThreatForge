@@ -297,38 +297,35 @@ class ScanOrchestrator:
     def _check_capture(self, file_path, ml_service_url, kind):
         answer = self._service(ml_service_url).analyze_capture(file_path, f"sample{kind['extension']}")
         answer.pop('filename', None)
-        if not isinstance(answer.get('packet_count'), int):
+        patterns = answer.get('patterns')
+        if not isinstance(answer.get('packet_count'), int) or not isinstance(patterns, list):
             raise CheckFailed('The analysis service sent an answer that could not be read.')
 
         findings = []
-        if answer.get('is_anomalous'):
+        for pattern in patterns[:MOST_PATTERNS]:
+            title, advice = ATTACKS.get(pattern['kind'], ('Unusual traffic', 'Look at which device made the connections, and why.'))
+            similar = pattern.get('attack_like')
+            sure = similar is None or similar >= 0.5
             findings.append({
                 'finding_type': 'network',
-                'severity': 'medium',
-                'title': 'Unusual traffic',
-                'description': 'The pattern of connections differs from normal traffic, as in a network scan.',
-                'details': {'network_analysis': answer},
-                'remediation': 'Look at which device made the connections, and why.',
+                'severity': 'high' if sure else 'medium',
+                'title': f"{title} from {_first(pattern['from'])}",
+                'description': f"{pattern['title']}." + (
+                    '' if similar is None else f' {similar:.0%} of these connections resemble recorded attacks.'),
+                'details': {'pattern': pattern},
+                'remediation': advice,
             })
-        if answer.get('iocs_found'):
+        names = answer.get('suspicious_dns') or []
+        if names:
             findings.append({
                 'finding_type': 'network',
-                'severity': 'medium',
-                'title': f"Contact with {len(answer['iocs_found'])} address(es) on the watch list",
-                'description': 'The watch list is a short built-in example list, not a live threat feed.',
-                'details': {'iocs': answer['iocs_found']},
-                'remediation': 'Look the addresses up in a current threat feed.',
+                'severity': 'medium' if len(names) >= 3 else 'low',
+                'title': f"{len(names)} website name{'' if len(names) == 1 else 's'} that look{'s' if len(names) == 1 else ''} made up",
+                'description': 'Harmful programs often make up long random names to find their server.',
+                'details': {'suspicious_domains': names},
+                'remediation': 'Check whether you know these names, and which device asked for them.',
             })
-        if answer.get('suspicious_dns'):
-            findings.append({
-                'finding_type': 'network',
-                'severity': 'low',
-                'title': f"{len(answer['suspicious_dns'])} unusual website name(s)",
-                'description': 'These names look random, or end in a way that is often misused.',
-                'details': {'suspicious_domains': answer['suspicious_dns']},
-                'remediation': 'Check whether you know these names.',
-            })
-        return answer, findings, f"{answer['packet_count']} packets read."
+        return answer, findings, f"{answer['packet_count']:,} packets read."
 
     def _check_strings(self, data):
         strings = self.file_analyzer.extract_strings(data)
