@@ -315,10 +315,23 @@ function Ranking({ title, counts, name, note, limit }: {
   );
 }
 
+interface Pattern {
+  kind: string;
+  title: string;
+  from: string[];
+  attack_like: number | null;
+  connections: number;
+  seconds: number;
+}
+
+const PATTERNS: Record<string, string> = {
+  port_scan: 'Port scan', address_scan: 'Search for computers', flood: 'Flood of traffic', password_guessing: 'Password guessing',
+};
+
 function Network({ result, limit = 40 }: ViewProps) {
   const odd: string[] = result.suspicious_dns ?? [];
   const names: string[] = result.dns_queries ?? [];
-  const known: string[] = (result.iocs_found ?? []).map((entry: unknown) => (typeof entry === 'string' ? entry : JSON.stringify(entry)));
+  const patterns: Pattern[] | undefined = result.patterns;
   return (
     <>
       <FactList
