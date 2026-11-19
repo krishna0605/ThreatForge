@@ -1,88 +1,20 @@
----
-title: ThreatForge ML Service
-emoji: 🛡️
-colorFrom: blue
-colorTo: gray
-sdk: docker
-pinned: false
----
+# ThreatForge research pipeline
 
-# ThreatForge ML Service
+Prepares public data sets, trains and compares models on them, and explains their answers. The results are in [RESULTS.md](../RESULTS.md) and on the research pages of the website.
 
-This is the AI microservice for the ThreatForge cybersecurity platform. It provides file analysis capabilities using static analysis (PE headers, entropy) and machine learning models.
+Files that people upload are not scanned here. That is the job of [`hf-ml-service/`](../hf-ml-service).
 
-## API Endpoints
-
-### `POST /predict`
-Upload a file to get a threat score and classification.
-
-**Request:** `multipart/form-data` with `file` field.
-
-**Response:**
-```json
-{
-  "filename": "suspicious.exe",
-  "score": 85,
-  "label": "malicious",
-  "features": {
-    "entropy": 7.2,
-    "size": 10240,
-    "suspicious_sections": true
-  }
-}
-```
-
-Optional research mode can be enabled with `research_mode=true` as a query parameter or multipart form field:
+## Set up
 
 ```bash
-curl -X POST "http://localhost:7860/predict?research_mode=true" \
-  -H "X-API-Key: $ML_API_KEY" \
-  -F "file=@sample.exe"
+pip install -r requirements-research.txt
 ```
 
-When enabled, the response keeps the normal prediction fields and adds a lightweight `explanation` object based on the same static indicators already calculated during inference. This runtime explanation does not run SHAP or LIME and should be treated as decision-support context, not proof of malicious activity.
+Download the data sets by hand from their official pages into `datasets/raw/<dataset_id>/`. This folder and `datasets/processed/` are not part of the repository.
 
-### Research API Endpoints
+## Prepare data
 
-Phase 11 adds API-key protected research endpoints for local experiment metadata:
-
-- `GET /research/metrics`: lists summarized Phase 5-9 experiment metrics from ignored local artifacts.
-- `GET /research/models`: lists runtime model-registry entries and research model summaries.
-- `POST /research/explain`: generates Phase 7 explanations for a completed experiment run.
-
-Example:
-
-```bash
-curl -H "X-API-Key: $ML_API_KEY" http://localhost:7860/research/metrics
-curl -H "X-API-Key: $ML_API_KEY" http://localhost:7860/research/models
-curl -X POST http://localhost:7860/research/explain \
-  -H "X-API-Key: $ML_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d "{\"run_dir\":\"experiments/runs/<run_id>\",\"model\":\"xgboost_classifier\",\"sample_count\":20,\"top_k\":5}"
-```
-
-The research endpoints expose summary metadata only. They do not expose raw datasets, processed parquet files, packet captures, image datasets, archives, or model binaries.
-
-### Prometheus Metrics
-
-The service exposes Prometheus metrics at `/metrics`. Phase 11 adds:
-
-- `ml_explanation_duration_seconds`
-- `ml_explanation_total`
-- `ml_research_api_total`
-- `ml_model_load_status`
-
-Existing inference metrics remain available:
-
-- `ml_inference_duration_seconds`
-- `ml_inference_total`
-- `ml_model_loads_total`
-
-## Research Data Pipeline
-
-The research data pipeline is separate from the `/predict` API. It prepares public benchmark datasets for later experiments and does not train models.
-
-From this `ml-service/` directory:
+Run these in `ml-service/`:
 
 ```bash
 python -m data.cli validate-manifest --manifest ../datasets/dataset_manifest.json
