@@ -10,8 +10,8 @@ RANDOM = bytes(range(256)) * 16
 RULE = 'rule Marker { strings: $a = "marker" condition: $a }'
 
 SAFE = {'filename': 'sample.exe', 'label': 'safe', 'score': 3.2}
-NO_HIDDEN_DATA = {'has_hidden_data': False, 'confidence': 0.1}
-CALM = {'packet_count': 12, 'is_anomalous': False, 'iocs_found': [], 'suspicious_dns': []}
+NO_HIDDEN_DATA = {'has_hidden_data': False, 'score': 4, 'attached': None, 'bits': {'checked': True, 'score': 4}}
+CALM = {'packet_count': 12, 'patterns': [], 'suspicious_dns': []}
 
 
 def pe(sections=(), imports=()):
