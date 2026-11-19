@@ -271,28 +271,37 @@ class ScanOrchestrator:
     def _check_image(self, file_path, ml_service_url, kind):
         answer = self._service(ml_service_url).analyze_image(file_path, f"sample{kind['extension']}")
         answer.pop('filename', None)
-        if not isinstance(answer.get('has_hidden_data'), bool):
+        bits, attached = answer.get('bits'), answer.get('attached')
+        if not isinstance(answer.get('has_hidden_data'), bool) or not isinstance(bits, dict):
             raise CheckFailed('The analysis service sent an answer that could not be read.')
-        if not answer['has_hidden_data']:
-            return answer, [], 'No signs of hidden data.'
 
-        confidence = min(max(float(answer.get('confidence') or 0), 0), 1)
-        description = 'The lowest bits of the pixels look more random than in an ordinary picture.'
-        if kind['extension'] == '.jpg':
-            # Saving as JPEG changes the very bits that this check reads.
-            severity = 'low'
-            description += ' JPEG compression often causes the same effect, so this is a weak sign.'
-        else:
-            severity = 'high' if confidence > 0.8 else 'medium'
-        return answer, [{
-            'finding_type': 'steganography',
-            'severity': severity,
-            'title': 'The image may contain hidden data',
-            'description': description,
-            'confidence': confidence,
-            'details': {'stego_analysis': answer},
-            'remediation': 'Compare it with the original picture, or examine it with a dedicated tool.',
-        }], 'There are signs of hidden data.'
+        findings = []
+        if answer['has_hidden_data'] and attached and answer['score'] > bits.get('score', 0):
+            findings.append({
+                'finding_type': 'steganography',
+                'severity': 'high' if 'program' in attached['kind'] else 'medium',
+                'title': f"The picture has an attachment: {attached['kind']}",
+                'description': f"{attached['size']:,} bytes follow after the end of the picture. Programs that show "
+                               'pictures skip them, so nobody sees that they are there.',
+                'details': {'attached': attached},
+                'remediation': 'Ask where the picture comes from. The attached part can be cut off and scanned on its own.',
+            })
+        if (bits.get('score') or 0) >= SUSPICIOUS_FROM:
+            findings.append({
+                'finding_type': 'steganography',
+                'severity': 'high' if bits['score'] >= MALICIOUS_FROM else 'medium',
+                'title': 'Data may be hidden in the colors of this picture',
+                'description': f"About {bits['share']:.0%} of the lowest bits look replaced. That leaves room for "
+                               f"{bits['room']:,} bytes that the eye cannot see.",
+                'confidence': min(bits['score'] / 100, 1),
+                'details': {'bits': bits},
+                'remediation': 'Compare it with the original picture, or examine it with a dedicated tool.',
+            })
+        if findings:
+            return answer, findings, 'There are signs of hidden data.'
+        if bits.get('checked'):
+            return answer, [], 'No signs of hidden data.'
+        return answer, [], f"Nothing is attached. The colors cannot be checked: {bits.get('reason') or 'unknown reason.'}"
 
     def _check_capture(self, file_path, ml_service_url, kind):
         answer = self._service(ml_service_url).analyze_capture(file_path, f"sample{kind['extension']}")
