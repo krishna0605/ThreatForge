@@ -150,8 +150,10 @@ function evidenceOf(scan: ScanDetail): [string, string][] {
   const image = result('hidden_data');
   rules?.matches?.forEach((match: { rule_name: string; matched_strings?: string[] }) => add(`Rule ${match.rule_name}`, match.matched_strings));
   add('Libraries', result('program')?.imports?.map(({ dll }: { dll: string }) => dll));
-  if (image) rows.push(['Hidden data', `${Math.round((image.confidence ?? 0) * 100)}% sure`]);
+  if (image?.attached) rows.push(['After the picture', `${image.attached.kind}, ${fileSize(image.attached.size)}`]);
+  if (image?.bits?.score >= 50) rows.push(['Hidden data', `About ${Math.round(image.bits.share * 100)}% of the lowest bits look replaced`]);
   if (network) rows.push(['Traffic', `${network.packet_count} packets, ${network.unique_flows} connections`]);
+  add('Attacks', network?.patterns?.map(({ title }: { title: string }) => title));
   add('Unusual website names', network?.suspicious_dns);
   add('Commands', strings?.commands);
   add('Registry paths', strings?.registry_keys);
