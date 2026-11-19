@@ -88,6 +88,13 @@ def test_addresses_are_grouped_by_country(client, auth_headers, database):
     assert '5.5.5.5' not in str(answer) and '192.168' not in str(answer)
 
 
+def test_both_sides_of_an_attack_are_on_the_map(client, auth_headers, database):
+    pattern = {'title': '1.0.16.1 tried 400 ports of 8.8.4.4', 'from': ['1.0.16.1'], 'to': ['8.8.4.4']}
+    database.tables['findings'].append(finding(5, 'two', 'network', 'high', pattern=pattern))
+    answer = client.get('/api/threats/places', headers=auth_headers).get_json()
+    assert {'1.0.16.1', '8.8.4.4'} <= {item['address'] for country in answer['countries'] for item in country['addresses']}
+
+
 def test_only_serious_findings_in_own_files_are_listed(client, auth_headers, database):
     answer = client.get('/api/threats/findings', headers=auth_headers).get_json()['findings']
     assert [(row['id'], row['severity']) for row in answer] == [('3', 'high'), ('2', 'medium')]
