@@ -187,11 +187,22 @@ def test_hidden_data(scan, data, confidence, severity):
 
 def test_network_findings(scan):
     result = scan(PCAP, 'a.pcap', answer={
-        'packet_count': 405, 'is_anomalous': True, 'iocs_found': ['198.51.100.7'], 'suspicious_dns': ['x.top'],
+        'packet_count': 1405, 'suspicious_dns': ['xk2vq9wz7tplm4.com'],
+        'patterns': [pattern('port_scan'), pattern('password_guessing', 0.1), pattern('flood', 0.9, **{'from': ['203.0.113.66', '203.0.113.67']})],
     })
-    assert [f['severity'] for f in result['findings']] == ['medium', 'medium', 'low']
-    assert all(f.get('confidence') is None for f in result['findings'])
-    assert check(result, 'network')['reason'] == '405 packets read.'
+    assert [f['severity'] for f in result['findings']] == ['high', 'medium', 'high', 'low']
+    assert result['titles'] == ['Port scan from 203.0.113.66', 'Password guessing from 203.0.113.66',
+                                'Flood of traffic from 203.0.113.66 and others', '1 website name that looks made up']
+    assert '90% of these connections resemble recorded attacks' in result['findings'][2]['description']
+    assert check(result, 'network')['reason'] == '1,405 packets read.'
+
+
+@pytest.mark.parametrize("data,answer", [
+    (PNG, {'has_hidden_data': True, 'confidence': 0.4}), (PCAP, {'packet_count': 3, 'is_anomalous': False}), (PCAP, {'patterns': []}),
+])
+def test_an_answer_in_an_unknown_form_is_a_failed_check(scan, data, answer):
+    result = scan(data, 'file.bin', answer=answer)
+    assert result['verdict'] == 'incomplete' and 'failed' in result['states'].values()
 
 
 @pytest.mark.parametrize("text,severity", [
