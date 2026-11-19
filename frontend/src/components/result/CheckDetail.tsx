@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { Facts } from '@/components/site/Pieces';
-import { fileSize, plural } from '@/lib/format';
+import { duration, fileSize, plural } from '@/lib/format';
 import type { Check, Finding } from '@/lib/scans';
 import { FactList } from './FileFacts';
 import { SeverityTag } from './Findings';
@@ -217,10 +217,28 @@ function Lines({ items, limit, empty }: { items: string[]; limit: number; empty?
   );
 }
 
-const COLORS = ['red', 'green', 'blue'];
+const share = (part: number) => `${Math.round(part * 100)}%`;
 
 function HiddenData({ result }: ViewProps) {
-  const { dimensions, channels, chi_square } = result.features ?? {};
+  const { dimensions, format } = result.features ?? {};
+  const { bits, attached } = result;
+  // Older scans only looked at how evenly the last bits are split, and were often wrong.
+  if (!bits) {
+    return (
+      <>
+        <FactList
+          items={[
+            ['Signs of hidden data', result.has_hidden_data ? 'Yes' : 'No'],
+            ['Picture', dimensions && `${dimensions.width} × ${dimensions.height} pixels`],
+            ['Model version', result.model_version],
+          ]}
+        />
+        <Part title="How far to trust it">
+          <p className="max-w-[68ch]">An earlier model checked this picture, and it was often wrong. Scan the file again for a better answer.</p>
+        </Part>
+      </>
+    );
+  }
   return (
     <>
       <FactList
