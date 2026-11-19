@@ -244,9 +244,8 @@ function HiddenData({ result }: ViewProps) {
       <FactList
         items={[
           ['Signs of hidden data', result.has_hidden_data ? 'Yes' : 'No'],
-          ['How sure', `${Math.round((result.confidence ?? 0) * 100)}%`],
-          ['Picture', dimensions && `${dimensions.width} × ${dimensions.height} pixels`],
-          ['Evenness test', typeof chi_square === 'number' ? `${chi_square.toFixed(2)}, lower is more suspicious` : null],
+          ['Picture', dimensions?.width && `${dimensions.width.toLocaleString()} × ${dimensions.height.toLocaleString()} pixels, ${format}`],
+          ['After the picture', attached ? `${fileSize(attached.size)}, ${attached.kind}` : 'Nothing'],
           ['Model version', result.model_version],
         ]}
       />
