@@ -28,6 +28,16 @@ INJECTION_FUNCTIONS = {
 DOWNLOAD_FUNCTIONS = {'URLDownloadToFile', 'InternetOpen', 'HttpSendRequest'}
 START_FUNCTIONS = {'WinExec', 'ShellExecute', 'ShellExecuteEx', 'CreateProcess'}
 
+# The scale of the analysis service.
+SUSPICIOUS_FROM, MALICIOUS_FROM = 50, 80
+MOST_PATTERNS = 10
+ATTACKS = {
+    'port_scan': ('Port scan', 'Find out who runs this device. Close the ports that nobody outside needs.'),
+    'address_scan': ('Search for other computers', 'Check the device that searches. Harmful programs do this to spread.'),
+    'flood': ('Flood of traffic', 'Limit how much one address may send, or block it in the firewall.'),
+    'password_guessing': ('Password guessing', 'Block the address, and check whether one of the sign-ins worked.'),
+}
+
 SWITCHED_OFF = 'Switched off for this scan.'
 
 
