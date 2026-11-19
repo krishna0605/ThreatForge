@@ -109,11 +109,11 @@ def attached_to(data: bytes) -> dict[str, Any] | None:
     """What follows after the end of the picture, if it is more than filling."""
     end = end_of(data)
     rest = data[end:] if end is not None else b''
-    told = rest.strip(b'\0\r\n \xff')
-    if len(told) < 4:
+    if len(rest.strip(b'\0\r\n \xff')) < 2:
         return None
+    told = rest.strip(b'\0\r\n ')
     kind = next((name for start, name in ATTACHED if told.startswith(start)), None)
-    if kind is None and (told[4:8] == b'ftyp' or b'MotionPhoto_Data' in told):
+    if kind is None and (b'ftyp' in rest[:32] or b'MotionPhoto_Data' in rest):
         kind = 'video'
     if kind is None and told.endswith(b'SEFT'):
         kind = 'camera details'
