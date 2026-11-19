@@ -91,28 +91,25 @@ python -m data.cli preprocess --dataset cicids2017 --manifest ../datasets/datase
 python -m data.cli validate-splits --dataset cicids2017 --manifest ../datasets/dataset_manifest.json
 ```
 
-Datasets must be downloaded manually from official sources and placed under the ignored `datasets/raw/<dataset_id>/` folders. Processed outputs are written to ignored `datasets/processed/<dataset_id>/` folders.
+The experiments that use the data are described in [docs/research_mode.md](../docs/research_mode.md).
 
-## Running Locally
+## Read the results over HTTP
 
-1. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. Run the server:
-   ```bash
-   python app.py
-   ```
-   Server will start at `http://localhost:7860`.
-
-## Docker
-
-Build and run with Docker:
 ```bash
-docker build -t threatforge-ml .
-docker run -p 7860:7860 threatforge-ml
+ML_API_KEY=choose-a-key uvicorn app.main:app --port 7861
 ```
 
-## Deployment
-This service is designed to be deployed on **Hugging Face Spaces** using the Docker SDK.
+| Address | Answer |
+|---|---|
+| `GET /research/metrics` | Results of every experiment |
+| `GET /research/models` | Models that were compared |
+| `POST /research/explain` | Explains the answers of one finished experiment |
+| `GET /health` | Whether the service runs |
+
+The research addresses need the header `X-API-Key`. They only return summaries, never data sets or trained models.
+
+```bash
+curl -X POST http://localhost:7861/research/explain \
+  -H "X-API-Key: $ML_API_KEY" -H "Content-Type: application/json" \
+  -d '{"run_dir": "experiments/runs/<run_id>", "model": "xgboost_classifier", "sample_count": 20, "top_k": 5}'
+```
