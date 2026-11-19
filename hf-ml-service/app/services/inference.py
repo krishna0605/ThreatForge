@@ -1,16 +1,13 @@
-import joblib
-from importlib.metadata import PackageNotFoundError, version as package_version
-import numpy as np
+"""Loads the verified models once and rates uploaded files with them."""
 import time
+from typing import Any
+
 import structlog
-from typing import Dict, Any
 
 from app.core.metrics import INFERENCE_LATENCY, INFERENCE_TOTAL, MODEL_LOAD_TOTAL
-from app.features.image_features import ImageFeatureExtractor
-from app.features.network_features import NetworkFeatureExtractor
 from app.ml.forest import Forest
-from app.services import programs
-from app.services.model_registry import TABLES, ModelRegistry, ModelRegistryError
+from app.services import pictures, programs, traffic
+from app.services.model_registry import ModelRegistry, ModelRegistryError
 
 logger = structlog.get_logger(__name__)
 
