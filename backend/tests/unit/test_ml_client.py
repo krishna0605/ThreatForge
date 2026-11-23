@@ -58,17 +58,17 @@ def test_refusals_are_not_sent_twice(client, sample, status, can_retry, words):
 
 
 @responses.activate
-def test_a_service_that_wakes_up_gets_a_second_try(client, sample):
+def test_a_service_that_wakes_up_gets_a_second_try(client):
     responses.add(responses.POST, f'{URL}/predict', status=503)
     responses.add(responses.POST, f'{URL}/predict', json={'score': 5})
-    assert client.predict_file(sample) == {'score': 5}
+    assert client.predict_file(SAMPLE, 'sample.exe') == {'score': 5}
 
 
 @responses.activate
-def test_a_service_that_stays_asleep(client, sample):
+def test_a_service_that_stays_asleep(client):
     responses.add(responses.POST, f'{URL}/predict', status=503)
     with pytest.raises(CheckFailed, match='not ready'):
-        client.predict_file(sample)
+        client.predict_file(SAMPLE, 'sample.exe')
     assert len(responses.calls) == 2
 
 
