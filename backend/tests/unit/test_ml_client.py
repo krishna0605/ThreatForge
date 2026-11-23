@@ -77,10 +77,10 @@ def test_a_service_that_stays_asleep(client):
     (requests.exceptions.ReadTimeout('slow'), 1, 'too long'),
 ])
 @responses.activate
-def test_no_connection(client, sample, error, tries, words):
+def test_no_connection(client, error, tries, words):
     responses.add(responses.POST, f'{URL}/predict', body=error)
     with pytest.raises(CheckFailed, match=words):
-        client.predict_file(sample)
+        client.predict_file(SAMPLE, 'sample.exe')
     assert len(responses.calls) == tries
 
 
