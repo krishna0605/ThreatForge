@@ -1,25 +1,25 @@
-from fastapi.testclient import TestClient
-from app.main import app
+import pytest
 from app.core.config import settings
+from tests.samples import program
+from tests.test_pictures import saved, scene
+from tests.traffic_samples import pcap, question
 
-client = TestClient(app)
-
-def test_read_root():
+def test_read_root(client):
     response = client.get("/")
     assert response.status_code == 200
     assert response.json()["status"] == "online"
 
-def test_health_check():
+def test_health_check(client):
     response = client.get("/health/live")
     assert response.status_code == 200
     assert "uptime_seconds" in response.json()
 
-def test_predict_no_auth():
+def test_predict_no_auth(client):
     # Should fail with 403
     response = client.post("/predict", files={"file": ("test.txt", b"content")})
     assert response.status_code == 403
 
-def test_predict_with_auth_invalid_key():
+def test_predict_with_auth_invalid_key(client):
     headers = {settings.API_KEY_NAME: "wrong_key"}
     response = client.post("/predict", files={"file": ("test.txt", b"content")}, headers=headers)
     assert response.status_code == 403
