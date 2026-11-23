@@ -16,11 +16,7 @@ def client(monkeypatch):
     return module.MLClient(base_url=f'{URL}/')
 
 
-@pytest.fixture
-def sample(tmp_path):
-    path = tmp_path / 'private-name.exe'
-    path.write_bytes(b'MZ' + b'\x00' * 100)
-    return str(path)
+SAMPLE = b'MZ' + b'\x00' * 100
 
 
 @pytest.mark.parametrize("method,path", [
