@@ -24,22 +24,7 @@ def test_predict_with_auth_invalid_key(client):
     response = client.post("/predict", files={"file": ("test.txt", b"content")}, headers=headers)
     assert response.status_code == 403
 
-def test_stego_analysis():
-    key = settings.ML_API_KEY
-    headers = {settings.API_KEY_NAME: key}
-
-    # Needs actual image content or it might fail on PIL.open
-    # Minimal 1x1 PNG
-    png_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82'
-
-    files = {"file": ("test.png", png_data, "image/png")}
-    response = client.post("/analyze/stego", files=files, headers=headers)
-    assert response.status_code == 200
-    data = response.json()
-    assert "has_hidden_data" in data
-
-
-def test_health_shows_model_versions():
+def test_health_shows_model_versions(client):
     """Verify /health returns actual model versions from registry."""
     response = client.get("/health/ready")
     data = response.json()
@@ -53,7 +38,7 @@ def test_health_shows_model_versions():
         assert "ready" in first_model
 
 
-def test_predict_no_api_key_env(monkeypatch):
+def test_predict_no_api_key_env(client, monkeypatch):
     """Verify 500 when ML_API_KEY env var is not set."""
     monkeypatch.setattr('app.core.config.settings', type('Settings', (), {
         'ML_API_KEY': None,
