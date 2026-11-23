@@ -77,21 +77,21 @@ class TestModelRegistry:
             'schema_version': '2.0',
             'models': {
                 'demo': {
-                    'filename': 'demo.joblib',
+                    'filename': 'demo.npz',
                     'version': '1.0.0',
-                    'algorithm': 'DemoEstimator',
+                    'algorithm': 'DemoTrees',
                     'sha256': digest,
                     'size_bytes': len(artifact),
-                    'expected_class': 'example.Demo',
-                    'framework': 'scikit-learn',
-                    'framework_version': '1.8.0',
-                    'features': ['feature'],
+                    'format': 'tables',
+                    'feature_set': 'demo-1',
+                    'feature_count': 2,
+                    'limits': {'suspicious': 1, 'malicious': 2},
                     'active': True,
                     'required': True,
                 }
             },
         }
-        model_path = tmp_path / 'demo.joblib'
+        model_path = tmp_path / 'demo.npz'
         model_path.write_bytes(artifact)
         monkeypatch.setattr('app.services.model_registry._MODELS_DIR', tmp_path)
         ModelRegistry._manifest = manifest
