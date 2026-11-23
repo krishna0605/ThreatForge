@@ -25,33 +25,26 @@ class MLClient:
         """Return auth headers for ML service requests."""
         return {'X-API-Key': self.api_key} if self.api_key else {}
 
-    def predict_file(self, file_path: str, name: str = None) -> Dict[str, Any]:
+    def predict_file(self, data: bytes, name: str) -> Dict[str, Any]:
         """Rate a program. Returns score, label, reasons and features."""
-        return self._send('/predict', file_path, name, timeout=60)
+        return self._send('/predict', data, name, timeout=60)
 
-    def analyze_image(self, file_path: str, name: str = None) -> Dict[str, Any]:
+    def analyze_image(self, data: bytes, name: str) -> Dict[str, Any]:
         """Look for hidden data in an image."""
-        return self._send('/analyze/stego', file_path, name, timeout=60)
+        return self._send('/analyze/stego', data, name, timeout=60)
 
-    def analyze_capture(self, file_path: str, name: str = None) -> Dict[str, Any]:
+    def analyze_capture(self, data: bytes, name: str) -> Dict[str, Any]:
         """Look for unusual traffic in a network capture."""
-        return self._send('/analyze/network', file_path, name, timeout=120)
+        return self._send('/analyze/network', data, name, timeout=120)
 
-    def _send(self, path: str, file_path: str, name: str | None, timeout: int) -> Dict[str, Any]:
+    def _send(self, path: str, data: bytes, name: str, timeout: int) -> Dict[str, Any]:
         response = None
         for attempt in (1, 2):
             try:
-                with open(file_path, 'rb') as f:
-                    response = requests.post(
-                        f'{self.base_url}{path}',
-                        files={'file': (name or os.path.basename(file_path), f)},
-                        headers=self._get_headers(),
-                        timeout=timeout,
-                    )
+                response = _session.post(
+                    f'{self.base_url}{path}', files={'file': (name, data)}, headers=self._get_headers(), timeout=timeout)
                 if response.status_code not in WAKING_UP:
                     break
-            except FileNotFoundError as error:
-                raise CheckFailed('The uploaded file is no longer available.', can_retry=False) from error
             except requests.Timeout as error:
                 raise CheckFailed('The analysis service took too long to answer.') from error
             except requests.RequestException as error:
