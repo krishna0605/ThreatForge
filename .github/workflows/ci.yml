@@ -200,7 +200,7 @@ jobs:
 
   # --------------------------------------------------------------- ML services
   test-ml-service:
-    name: Test ML Service
+    name: Test Research Pipeline
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -218,7 +218,7 @@ jobs:
       ML_API_KEY: test-ml-api-key-for-ci
 
   test-hf-ml-service:
-    name: Verify Packaged HF Models
+    name: Test Analysis Service
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
