@@ -54,13 +54,33 @@ def test_predict_no_api_key_env(client, monkeypatch):
     assert response.status_code in (500, 403)
 
 
-def test_stego_response_has_model_version():
-    """Verify stego responses include model_version."""
-    key = settings.ML_API_KEY
-    headers = {settings.API_KEY_NAME: key}
-    png_data = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82'
-    files = {"file": ("test.png", png_data, "image/png")}
-    response = client.post("/analyze/stego", files=files, headers=headers)
-    if response.status_code == 200:
-        data = response.json()
-        assert "model_version" in data
+CHECKS = [
+    ('/predict', 'tool.exe', program(), {'score', 'reasons', 'features'}),
+    ('/analyze/stego', 'photo.png', saved(scene(80, 60)), {'has_hidden_data', 'bits', 'attached', 'features'}),
+    ('/analyze/network', 'traffic.pcap', pcap(question(0, 'example.com')), {'packet_count', 'patterns', 'protocols'}),
+]
+
+
+@pytest.mark.parametrize('address, name, data, told', CHECKS)
+def test_every_check_answers(authorized_client, address, name, data, told):
+    answer = authorized_client.post(address, files={'file': (name, data)})
+    assert answer.status_code == 200
+    result = answer.json()
+    assert told | {'score', 'label', 'model_version', 'filename'} <= set(result)
+    assert (result['filename'], result['label']) == (name, 'safe')
+
+
+@pytest.mark.parametrize('address, name, data, told', CHECKS)
+def test_every_check_needs_the_key_and_a_file(client, authorized_client, address, name, data, told):
+    assert client.post(address, files={'file': (name, data)}).status_code == 403
+    assert authorized_client.post(address).status_code == 422
+    assert authorized_client.post(address, files={'file': (name, b'something else')}).status_code == 422
+
+
+@pytest.mark.parametrize('address', ['/analyze/stego', '/analyze/network'])
+def test_other_kinds_of_file_are_refused(authorized_client, address):
+    assert authorized_client.post(address, files={'file': ('tool.exe', program())}).status_code == 400
+
+
+def test_an_answer_carries_the_number_of_its_request(client):
+    assert client.get('/health/live', headers={'X-Correlation-ID': 'one-scan'}).headers['X-Correlation-ID'] == 'one-scan'
