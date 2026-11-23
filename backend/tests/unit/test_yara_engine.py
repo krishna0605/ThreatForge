@@ -99,7 +99,20 @@ class TestMatchFile:
         other.write_text(VALID_YARA_RULE)
         rule = f'include "{other.as_posix()}"'
         assert engine.validate_rule(rule)['valid'] is False
-        assert engine.compile_rules_from_sources([{'name': 'Include', 'content': rule}]) == ['Include']
+        assert engine.match_rules([{'name': 'Include', 'content': rule}], b'test_string') == ([], ['Include'])
+
+    def test_the_same_rules_are_prepared_once(self, engine, monkeypatch):
+        prepared = []
+        compiling = module.yara.compile
+        monkeypatch.setattr(module, '_compile', lambda sources: prepared.append(1) or compiling(sources=sources))
+        module._compiled.cache_clear()
+        rules = [{'name': 'First name', 'content': VALID_YARA_RULE, 'severity': 'low'}]
+        engine.match_rules(rules, b'test_string')
+        # Name and level may change without preparing the rules again, the contents may not.
+        [match], _ = engine.match_rules([{**rules[0], 'name': 'Second name', 'severity': 'high'}], b'test_string')
+        assert (match['namespace'], match['severity'], len(prepared)) == ('Second name', 'high', 1)
+        engine.match_rules([{**rules[0], 'content': VALID_YARA_RULE + ' '}], b'')
+        assert len(prepared) == 2
 
 
 class TestWritingRules:
