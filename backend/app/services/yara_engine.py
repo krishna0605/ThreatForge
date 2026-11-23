@@ -120,6 +120,35 @@ class YaraEngine:
         } for match in compiled.match(data=data, timeout=TRY_TIMEOUT_SECONDS)]
 
 
+@lru_cache(maxsize=8)
+def _compiled(contents: tuple[str, ...]):
+    """The rules ready to use, and the numbers of those that cannot be read.
+
+    Preparing the rules takes longer than using them, so the last sets are kept. One broken rule
+    must not switch the others off: when the whole set cannot be prepared, each is tried alone.
+    """
+    sources = {str(number): content for number, content in enumerate(contents)}
+    if not sources:
+        return None, ()
+    try:
+        return _compile(sources), ()
+    except yara.Error:
+        pass
+    readable, broken = {}, []
+    for number, content in sources.items():
+        try:
+            _compile({number: content})
+            readable[number] = content
+        except yara.Error:
+            broken.append(int(number))
+    return _compile(readable) if readable else None, tuple(broken)
+
+
+def _compile(sources: Dict[str, str]):
+    # Rules are written by users, so they may not read other files on the server.
+    return yara.compile(sources=sources, includes=False)
+
+
 def _with_line(text: str, content: str) -> Dict[str, Any]:
     """Split 'line 8: undefined string "$b"' into the line and the message."""
     found = re.match(r'(?:.*?)\(?line (\d+)\)?: (?:error: |warning: )?(.*)', text, re.DOTALL)
