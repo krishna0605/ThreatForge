@@ -125,13 +125,7 @@ class TestModelRegistry:
 
     @pytest.mark.parametrize(
         ('field', 'value'),
-        [
-            ('version', ''),
-            ('algorithm', None),
-            ('framework', ''),
-            ('framework_version', None),
-            ('features', ['valid', '']),
-        ],
+        [('version', ''), ('algorithm', None), ('size_bytes', 0), ('sha256', None)],
     )
     def test_incomplete_model_contract_is_rejected(
         self, tmp_path, monkeypatch, field, value
@@ -143,13 +137,13 @@ class TestModelRegistry:
 
     def test_filename_traversal_is_rejected(self, tmp_path, monkeypatch):
         _, manifest = self.configure_temp_model(tmp_path, monkeypatch)
-        manifest['models']['demo']['filename'] = '../demo.joblib'
+        manifest['models']['demo']['filename'] = '../demo.npz'
         with pytest.raises(ModelManifestError, match='path'):
             ModelRegistry.verify_model_artifact('demo')
 
     def test_symlink_is_rejected(self, tmp_path, monkeypatch):
         target, _ = self.configure_temp_model(tmp_path, monkeypatch)
-        link = tmp_path / 'linked.joblib'
+        link = tmp_path / 'linked.npz'
         try:
             link.symlink_to(target)
         except OSError:
