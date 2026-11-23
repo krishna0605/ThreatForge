@@ -80,26 +80,18 @@ class TestMatchFile:
         assert matches[0]['namespace'] == 'Good'
         assert matches[0]['matched_strings'][0]['data'] == b'test_string'.hex()
 
-    def test_builtin_rules_name_their_own_severity(self, engine, tmp_path):
-        f = tmp_path / "target.bin"
-        f.write_bytes(b'marker')
+    def test_builtin_rules_name_their_own_severity(self, engine):
         content = 'rule A { meta: severity = "high" description = "Why" strings: $a = "marker" condition: $a }'
         rules = [{'name': 'Shipped', 'content': content, 'severity': 'low', 'is_builtin': True},
                  {'name': 'Own', 'content': content, 'severity': 'low', 'is_builtin': False}]
-        found = [(m['severity'], m['description']) for m in engine.match_file(str(f), rules)]
+        found = [(m['severity'], m['description']) for m in engine.match_rules(rules, b'marker')[0]]
         assert found == [('high', 'Why'), ('low', 'Why')]
 
-    def test_only_broken_rules(self, engine, tmp_path):
-        f = tmp_path / "target.bin"
-        f.write_bytes(b'test data')
-        rules = [{'name': 'Broken', 'content': INVALID_YARA_RULE}]
-        assert engine.compile_rules_from_sources(rules) == ['Broken']
-        assert engine.match_file(str(f), rules) == []
+    def test_only_broken_rules(self, engine):
+        assert engine.match_rules([{'name': 'Broken', 'content': INVALID_YARA_RULE}], b'test data') == ([], ['Broken'])
 
-    def test_places_in_the_file_are_limited(self, engine, tmp_path):
-        f = tmp_path / "target.bin"
-        f.write_bytes(b'test_string ' * 200)
-        match = engine.match_file(str(f), [{'name': 'Many', 'content': VALID_YARA_RULE}])[0]
+    def test_places_in_the_file_are_limited(self, engine):
+        [match], _ = engine.match_rules([{'name': 'Many', 'content': VALID_YARA_RULE}], b'test_string ' * 200)
         assert len(match['matched_strings']) == MAX_PLACES_PER_RULE
 
     def test_a_rule_cannot_read_other_files(self, engine, tmp_path):
