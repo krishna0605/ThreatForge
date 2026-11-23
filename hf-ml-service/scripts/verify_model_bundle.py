@@ -25,8 +25,7 @@ def build_release_manifest() -> dict:
 
     models = {}
     for name, info in ModelRegistry.get_required_models().items():
-        contract = TABLES_CONTRACT if info.get('format') == TABLES else ESTIMATOR_CONTRACT
-        models[name] = {field: info[field] for field in ('version', 'sha256', 'size_bytes', *contract)}
+        models[name] = {field: info[field] for field in CONTRACT}
 
     return {
         'schema_version': '1.0',
