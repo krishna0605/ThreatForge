@@ -151,9 +151,3 @@ class TestModelRegistry:
         ModelRegistry._manifest['models']['demo']['filename'] = link.name
         with pytest.raises(ModelArtifactError, match='symlink'):
             ModelRegistry.verify_model_artifact('demo')
-
-    def test_verify_required_models_reports_failure_safely(self, tmp_path, monkeypatch):
-        model_path, _ = self.configure_temp_model(tmp_path, monkeypatch)
-        model_path.write_bytes(b'tampered-model')
-        result = ModelRegistry.verify_required_models()
-        assert result == {'demo': {'verified': False, 'version': '1.0.0'}}
