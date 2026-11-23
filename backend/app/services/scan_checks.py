@@ -37,11 +37,12 @@ class CheckNotNeeded(Exception):
 
 
 class CheckList:
-    """Runs checks one by one and remembers what happened to each."""
+    """Runs checks and remembers what happened to each. `on_progress` gets the state of every check so far."""
 
-    def __init__(self):
+    def __init__(self, on_progress: Callable[[dict[str, str]], None] | None = None):
         self.checks: list[dict[str, Any]] = []
         self.findings: list[dict[str, Any]] = []
+        self._on_progress = on_progress
 
     def skip(self, check_id: str, state: str, reason: str):
         self._add(check_id, state, reason)
