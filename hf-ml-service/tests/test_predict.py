@@ -3,6 +3,7 @@ import os
 
 import pytest
 
+from app.core.config import settings
 from app.ml.scale import label_of
 from app.services.inference import InferenceService, ModelUnavailableError
 from app.services.model_registry import ModelRegistry
@@ -29,10 +30,9 @@ def test_refuses_files_that_are_not_programs(predict, data):
     assert predict(data).status_code == 422
 
 
-def test_needs_a_file_of_an_allowed_size(authorized_client, oversized_file):
+def test_needs_a_file_of_an_allowed_size(authorized_client, predict):
     assert authorized_client.post('/predict').status_code == 422
-    with open(oversized_file, 'rb') as file:
-        assert authorized_client.post('/predict', files={'file': file}).status_code == 413
+    assert predict(bytes(settings.MAX_FILE_SIZE_MB * 1024 * 1024 + 1)).status_code == 413
 
 
 def test_says_when_the_model_is_missing(predict, monkeypatch):
