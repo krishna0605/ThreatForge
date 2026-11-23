@@ -73,10 +73,9 @@ class TestMatchFile:
             # Two rules may share a name.
             {'name': 'Good', 'content': VALID_YARA_RULE, 'severity': 'low'},
         ]
+        matches, unreadable = engine.match_rules(rules, b'this contains test_string in it')
 
-        assert engine.compile_rules_from_sources(rules) == ['Broken']
-        matches = engine.match_file(str(f))
-
+        assert unreadable == ['Broken']
         assert [(m['rule_id'], m['severity']) for m in matches] == [('rule-1', 'critical'), (None, 'low')]
         assert matches[0]['namespace'] == 'Good'
         assert matches[0]['matched_strings'][0]['data'] == b'test_string'.hex()
