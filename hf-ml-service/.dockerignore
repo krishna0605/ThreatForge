@@ -1,9 +1,13 @@
+.venv/
+venv/
 .env
 .env.*
 __pycache__
 *.pyc
 .git
 tests/
+training/
+requirements-dev.txt
 *.md
 .pytest_cache
 .coverage
