@@ -1,10 +1,15 @@
-"""File Analyzer Service"""
-import os
-import math
+"""Reads what a file is and what is in it. Files are never run."""
 import hashlib
+import math
 import re
 from collections import Counter
-from typing import Dict, Any
+from functools import lru_cache
+from typing import Any
+
+try:
+    import yara
+except ImportError:
+    yara = None
 
 # Numbers in the shape of an address that programs carry for other reasons: "2.5.4.3" stands for
 # a name in a certificate, and "6.0.0.0" is a version.
