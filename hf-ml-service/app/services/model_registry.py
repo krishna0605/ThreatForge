@@ -17,7 +17,7 @@ _BASE_DIR = Path(__file__).resolve().parent.parent
 _MODELS_DIR = _BASE_DIR / 'ml' / 'models'
 _REGISTRY_PATH = _MODELS_DIR / 'model_registry.json'
 _SHA256_RE = re.compile(r'^[0-9a-f]{64}$')
-# A model file that holds number tables only, see app/ml/forest.py.
+# The only format that is accepted: files that hold numbers and can never run code, see app/ml/forest.py.
 TABLES = 'tables'
 
 
@@ -117,10 +117,13 @@ class ModelRegistry:
             raise ModelManifestError('Model size is missing or invalid')
         if any(not isinstance(info.get(field), str) or not info[field] for field in ('version', 'algorithm')):
             raise ModelManifestError('Required model metadata is missing')
-        if info.get('format') == TABLES:
-            cls._check_tables_entry(info)
-        else:
-            cls._check_estimator_entry(info)
+        if info.get('format') != TABLES:
+            raise ModelManifestError('Only models that are plain number tables can be used')
+        if not isinstance(info.get('feature_set'), str) or not isinstance(info.get('feature_count'), int):
+            raise ModelManifestError('Model feature contract is missing')
+        limits = info.get('limits')
+        if not isinstance(limits, dict) or not limits or list(limits.values()) != sorted(limits.values()):
+            raise ModelManifestError('Model limits are missing or not in order')
 
         model_path = cls.get_model_path(model_name)
         if model_path.is_symlink():
