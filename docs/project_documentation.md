@@ -889,12 +889,12 @@ For every value and every limit, the tree compares how much the error shrinks wh
 | Model | Features |
 | :--- | :--- |
 | Malware | 1,237 values in the layout of EMBER 2018: byte spread, text, header, sections, imported and exported functions, data directories |
-| Network | Average packet size, unique ports, unique flows, anomaly score |
-| Hidden data | LSB variance, chi-square, deviation of ones, suspicion score |
+| Network | Packets, bytes, duration, pauses and flags of each connection, without addresses and port numbers |
+| Hidden data | Share of replaced lowest bits according to RS analysis, sample pairs and weighted stego, for the whole picture and its parts |
 
 ### 8.4 Training Pipeline
 
-The program model is trained with `hf-ml-service/training/programs.py` on EMBER 2018. It learns from programs first seen before October 2018, picks its limits on October, and is judged on November and December. Results and limits are in [models.md](models.md). The research models are trained separately, see [RESULTS.md](../RESULTS.md).
+The program model is trained with `hf-ml-service/training/programs.py` on EMBER 2018. It learns from programs first seen before October 2018, picks its limits on October, and is judged on November and December. `training/pictures.py` hides data in photos from BOSSbase and ALASKA2, and `training/connections.py` learns from CICIDS2017. Results and limits are in [models.md](models.md). The research models are trained separately, see [RESULTS.md](../RESULTS.md).
 
 ### 8.5 Bias-Variance Trade-off
 
@@ -1717,6 +1717,7 @@ The MFA system went through three iteration cycles:
 | v2.0 | Pre-trained model download | Model not found on HF Spaces | Generated mock training data, trained locally |
 | v3.0 | scikit-learn with CSV data | Model files not persisted | Added `joblib.dump()` in training scripts |
 | v4.0 | Production pipeline | Rate limiting missing | Added `slowapi` to FastAPI |
+| v5.0 | Trained on public data sets | Generated data taught the models nothing about real files | New models, stored as number tables |
 
 ---
 
