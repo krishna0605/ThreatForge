@@ -41,7 +41,7 @@ docker build -t threatforge-ml .
 docker run -p 7860:7860 -e ML_API_KEY=choose-a-key threatforge-ml
 ```
 
-Run the tests with `pytest tests/`, with `ML_API_KEY` set to any value.
+Install `requirements-dev.txt` to run the tests with `pytest tests/`.
 
 ## Models
 
