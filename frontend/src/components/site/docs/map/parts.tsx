@@ -110,19 +110,19 @@ export const PARTS: Part[] = [
   {
     id: 'models',
     name: 'Models',
-    short: { purpose: 'Give a second opinion', stack: 'scikit-learn, FastAPI', security: 'Own access key' },
+    short: { purpose: 'Give a second opinion', stack: 'NumPy, FastAPI', security: 'Own access key' },
     purpose: [
       'Three small models look at programs, images and network captures. Each one returns a prediction and how sure it is.',
       'They run as their own service, so they can be updated without touching the website.',
     ],
     stack: [
       ['FastAPI', 'Takes a file and returns a prediction'],
-      ['scikit-learn', 'Logistic regression for images and an isolation forest for network traffic. The decision trees for programs need only NumPy'],
-      ['Pillow and NumPy', 'Turn pixels and packets into numbers'],
+      ['NumPy', 'Reads packets and walks through the decision trees of all three models'],
+      ['Pillow', 'Turns pictures into numbers'],
     ],
     security: [
       ['Own access key', 'Only requests that carry the key of the service get an answer.'],
-      ['Nothing is kept', 'The copy of the file is deleted after each prediction.'],
+      ['Nothing is kept', 'A file only stays in memory while it is rated.'],
       ['Limits', 'Files of up to 50 MB and 100 requests a minute.'],
     ],
     more: [{ ...section('detection', 'models'), id: 'trust' }],
