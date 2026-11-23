@@ -26,7 +26,7 @@ class TestModelRegistry:
 
     def test_get_active_models_returns_expected(self):
         models = ModelRegistry.get_active_models()
-        assert {'programs', 'stego_lr_v1', 'network_if_v1'} <= set(models)
+        assert set(models) == {'programs', 'pictures', 'connections'}
         assert all(info['required'] for info in models.values())
 
     def test_packaged_models_pass_integrity_verification(self):
@@ -35,21 +35,17 @@ class TestModelRegistry:
             assert path.is_file()
 
     def test_manifest_has_required_security_fields(self):
-        required = {'filename', 'version', 'sha256', 'size_bytes', 'active', 'required'}
-        contract = {'tables': {'feature_set', 'feature_count', 'limits'}}
-        estimator = {'expected_class', 'framework', 'framework_version', 'features'}
+        required = {'filename', 'version', 'sha256', 'size_bytes', 'active', 'required', 'format', 'feature_set', 'feature_count', 'limits'}
         for name, info in ModelRegistry.get_required_models().items():
-            needed = required | contract.get(info.get('format'), estimator)
-            assert needed <= set(info), f'{name} is missing required fields'
+            assert required <= set(info), f'{name} is missing required fields'
+            assert list(info['limits']) == ['lowest', 'suspicious', 'malicious', 'highest']
 
     @pytest.mark.parametrize('change', [
         {'feature_set': None}, {'feature_count': '1237'}, {'limits': {}}, {'limits': {'suspicious': 2, 'malicious': 1}},
+        {'format': 'joblib'}, {'format': None},
     ])
-    def test_tables_need_a_complete_contract(self, tmp_path, monkeypatch, change):
+    def test_every_model_needs_a_complete_contract(self, tmp_path, monkeypatch, change):
         _, manifest = self.configure_temp_model(tmp_path, monkeypatch)
-        manifest['models']['demo'].update({
-            'format': 'tables', 'feature_set': 'demo-1', 'feature_count': 2, 'limits': {'suspicious': 1, 'malicious': 2},
-        })
         ModelRegistry.verify_model_artifact('demo')
         manifest['models']['demo'].update(change)
         with pytest.raises(ModelManifestError):
