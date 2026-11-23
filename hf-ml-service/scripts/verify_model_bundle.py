@@ -11,15 +11,14 @@ SERVICE_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SERVICE_ROOT))
 
 from app.services.inference import InferenceService  # noqa: E402
-from app.services.model_registry import TABLES, ModelRegistry, ModelRegistryError  # noqa: E402
+from app.services.model_registry import ModelRegistry, ModelRegistryError  # noqa: E402
 
-TABLES_CONTRACT = ('format', 'feature_set', 'feature_count', 'limits')
-ESTIMATOR_CONTRACT = ('expected_class', 'framework', 'framework_version', 'features')
+CONTRACT = ('version', 'sha256', 'size_bytes', 'format', 'feature_set', 'feature_count', 'limits')
 
 
 def build_release_manifest() -> dict:
     manifest = ModelRegistry.get_manifest()
-    readiness = InferenceService.preload_required_models()
+    readiness = InferenceService.readiness()
     if not readiness or not all(item.get('ready') for item in readiness.values()):
         raise RuntimeError('One or more required models failed verification or loading')
 
