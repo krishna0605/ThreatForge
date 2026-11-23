@@ -49,7 +49,7 @@ Around the scans there is more:
 |---|---|---|
 | `frontend/` | Next.js 16, React 19, TypeScript, Tailwind CSS 4, TanStack Query | Vercel |
 | `backend/` | Python 3.11, Flask, YARA, pefile | Render |
-| `hf-ml-service/` | FastAPI, scikit-learn, Pillow | Hugging Face Spaces |
+| `hf-ml-service/` | FastAPI, NumPy, Pillow | Hugging Face Spaces |
 | Database and sign-in | Supabase (PostgreSQL) | Supabase |
 | Queue | Redis | |
 
