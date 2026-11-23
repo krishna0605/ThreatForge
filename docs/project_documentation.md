@@ -861,8 +861,8 @@ The ML service is a **standalone FastAPI microservice** running on Uvicorn, with
 | Endpoint | Model | Input |
 | :--- | :--- | :--- |
 | `POST /predict` | Gradient boosted trees | 1,237 features of a Windows program |
-| `POST /analyze/network` | Isolation Forest | 4 features of a network capture |
-| `POST /analyze/stego` | Logistic Regression | 4 features of an image |
+| `POST /analyze/network` | Counting rules and gradient boosted trees | 14 features of every connection in a capture |
+| `POST /analyze/stego` | Gradient boosted trees | 27 features of a picture |
 
 ### 8.2 Gradient Boosted Decision Trees
 
