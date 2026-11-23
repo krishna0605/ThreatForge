@@ -25,15 +25,14 @@ SAMPLE = b'MZ' + b'\x00' * 100
     ('analyze_capture', '/analyze/network'),
 ])
 @responses.activate
-def test_sends_the_file_and_returns_the_answer(client, sample, method, path):
+def test_sends_the_file_and_returns_the_answer(client, method, path):
     responses.add(responses.POST, URL + path, json={'score': 85})
 
-    assert getattr(client, method)(sample, 'sample.exe') == {'score': 85}
+    assert getattr(client, method)(SAMPLE, 'sample.exe') == {'score': 85}
 
     request = responses.calls[0].request
     assert request.headers['X-API-Key'] == 'test-key'
-    assert b'filename="sample.exe"' in request.body
-    assert b'private-name' not in request.body
+    assert b'filename="sample.exe"' in request.body and SAMPLE in request.body
 
 
 @pytest.mark.parametrize("status,can_retry,words", [
@@ -46,11 +45,11 @@ def test_sends_the_file_and_returns_the_answer(client, sample, method, path):
     (500, True, 'could not finish'),
 ])
 @responses.activate
-def test_refusals_are_not_sent_twice(client, sample, status, can_retry, words):
+def test_refusals_are_not_sent_twice(client, status, can_retry, words):
     responses.add(responses.POST, f'{URL}/predict', json={'error': 'internal detail'}, status=status)
 
     with pytest.raises(CheckFailed, match=words) as failure:
-        client.predict_file(sample)
+        client.predict_file(SAMPLE, 'sample.exe')
 
     assert failure.value.can_retry is can_retry
     assert 'internal detail' not in failure.value.reason
