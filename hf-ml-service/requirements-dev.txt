@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0
+# A second opinion on the structure of Windows programs, for the tests of the reader.
+pefile==2023.2.7
