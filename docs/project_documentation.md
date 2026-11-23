@@ -392,9 +392,7 @@ graph TD
         direction TB
         FastAPI["FastAPI 0.109"]
         Uvicorn["Uvicorn 0.27"]
-        Sklearn["scikit-learn 1.4"]
-        Numpy["NumPy 1.26"]
-        Joblib["Joblib 1.3.2"]
+        Numpy["NumPy 1.26 (Models)"]
         Pillow["Pillow 10.2 (Image Analysis)"]
         SlowAPI["SlowAPI 0.1.9 (Rate Limiting)"]
     end
