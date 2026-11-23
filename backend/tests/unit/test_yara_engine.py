@@ -1,6 +1,6 @@
 """Unit Tests — YARA Engine"""
-import os
 import pytest
+from app.services import yara_engine as module
 from app.services.yara_engine import MAX_PLACES_PER_RULE, YaraEngine
 
 
@@ -44,29 +44,17 @@ class TestValidateRule:
         assert result['valid'] is False
 
 
-class TestMatchFile:
-    """Tests for YaraEngine.match_file()"""
+class TestMatchRules:
+    """Tests for YaraEngine.match_rules()"""
 
-    def test_match_file_with_match(self, engine, tmp_path):
-        f = tmp_path / "target.bin"
-        f.write_bytes(b'this contains test_string in it')
+    def test_match(self, engine):
+        [match], unreadable = engine.match_rules([{'name': 'TestRule', 'content': VALID_YARA_RULE}], b'has test_string in it')
+        assert (match['rule_name'], unreadable) == ('TestRule', [])
 
-        rules = [{'name': 'TestRule', 'content': VALID_YARA_RULE}]
-        matches = engine.match_file(str(f), rules)
-        assert isinstance(matches, list)
+    def test_no_match(self, engine):
+        assert engine.match_rules([{'name': 'TestRule', 'content': VALID_YARA_RULE}], bytes(100)) == ([], [])
 
-    def test_match_file_no_match(self, engine, tmp_path):
-        f = tmp_path / "clean.bin"
-        f.write_bytes(b'\x00' * 100)
-
-        rules = [{'name': 'TestRule', 'content': VALID_YARA_RULE}]
-        matches = engine.match_file(str(f), rules)
-        # Should return empty or no positive matches
-        assert isinstance(matches, list)
-
-    def test_one_broken_rule_does_not_switch_the_others_off(self, engine, tmp_path):
-        f = tmp_path / "target.bin"
-        f.write_bytes(b'this contains test_string in it')
+    def test_one_broken_rule_does_not_switch_the_others_off(self, engine):
         rules = [
             {'name': 'Broken', 'content': INVALID_YARA_RULE},
             {'id': 'rule-1', 'name': 'Good', 'content': VALID_YARA_RULE, 'severity': 'critical'},
