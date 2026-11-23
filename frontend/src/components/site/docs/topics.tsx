@@ -183,8 +183,13 @@ export const TOPICS: Topic[] = [
             <p>
               The program model learned from half a million real programs, half of them malware. In a test with 200,000
               newer ones it found 93% of the malware and flagged 1% of the ordinary programs. The data is from 2018, so
-              expect it to miss more of today&apos;s malware. The picture and network models are simpler. Treat their
-              answer as a hint.
+              expect it to miss more of today&apos;s malware.
+            </p>
+            <p className="mt-4">
+              The picture model finds 99% of the pictures in which at least a fifth of the room is used for hidden data.
+              Short messages often stay unnoticed, and the colors of JPEG files cannot be checked. Attacks in network
+              captures are recognized by counting, and a model compares them with recorded attacks. Slow attacks can be
+              missed.
             </p>
             <p className="mt-4">
               For research, other models are tested on public data sets. On one split of CICIDS2017, a collection of
