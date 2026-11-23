@@ -86,16 +86,10 @@ def test_no_connection(client, error, tries, words):
 
 @pytest.mark.parametrize("body", ['not json', '[]', '{"error": "Analysis failed"}'])
 @responses.activate
-def test_unreadable_answers(client, sample, body):
+def test_unreadable_answers(client, body):
     responses.add(responses.POST, f'{URL}/predict', body=body, status=200)
     with pytest.raises(CheckFailed):
-        client.predict_file(sample)
-
-
-def test_missing_file(client):
-    with pytest.raises(CheckFailed) as failure:
-        client.predict_file('/nonexistent/file.bin')
-    assert failure.value.can_retry is False
+        client.predict_file(SAMPLE, 'sample.exe')
 
 
 @pytest.mark.parametrize("status,healthy", [(200, True), (503, False)])
