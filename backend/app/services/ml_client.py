@@ -10,6 +10,9 @@ from .scan_checks import CheckFailed
 RETRY_PAUSE_SECONDS = 3
 WAKING_UP = (502, 503, 504)
 
+# Keeps the connection open between scans, which saves several trips to the service.
+_session = requests.Session()
+
 
 class MLClient:
     """Sends files to the ML service. Raises CheckFailed with a readable reason when it cannot."""
