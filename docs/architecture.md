@@ -19,7 +19,7 @@ flowchart LR
 - The **website** holds no data. Signed-in pages load everything from the backend. In development the requests go through `/api/proxy`, in production straight to the address in `NEXT_PUBLIC_API_URL`.
 - The **backend** is the only part that writes to the database. Row-level security is on for all tables, and people can only read their own rows.
 - The **scan worker** is a thread inside the backend. It takes jobs from Redis. Without Redis it uses a queue in memory.
-- The **analysis service** keeps nothing. It receives a file, returns numbers and deletes the file.
+- The **analysis service** keeps nothing. It receives a file, keeps it in memory while it is rated, and returns numbers.
 
 ## One scan
 
@@ -43,12 +43,12 @@ Files are read and never started.
 | Model | Type | Input |
 |---|---|---|
 | Malware | 1,200 decision trees, trained on 800,000 real programs | 1,237 numbers of a Windows program |
-| Hidden data | Logistic regression | 4 numbers of a picture |
-| Network traffic | Isolation forest | 4 numbers of a network capture |
+| Hidden data | Decision trees, trained on 18,000 pictures | 27 numbers of a picture |
+| Network traffic | Counting, then decision trees trained on 1.9 million connections | 14 numbers of each connection |
 
 The model files are part of the release. The service compares size and checksum with `app/ml/models/model_registry.json` before it loads one.
 
-The malware model finds 93.3% of the malware in its test and flags 0.97% of ordinary programs, see [models.md](models.md). The other two were trained on generated numbers, so treat their results as a hint. The models on the research pages are different ones and are not used for scans.
+What the models learned from, how good they are and where they go wrong is described in [models.md](models.md). The models on the research pages are different ones and are not used for scans.
 
 ## Sign-in
 
