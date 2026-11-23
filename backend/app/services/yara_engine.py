@@ -2,6 +2,7 @@
 
 import re
 
+from functools import lru_cache
 from itertools import islice
 from typing import List, Dict, Any
 
@@ -18,59 +19,21 @@ MOST_SHOWN_BYTES = 50
 
 
 class YaraEngine:
-    """Compile and match YARA rules against files."""
+    """Runs detection rules on a file and checks rules that people write."""
 
-    def __init__(self, rules_directory: str = None):
-        self.rules_directory = rules_directory
-        self.compiled_rules = None
-        self.rules_by_namespace = {}
-
-    def compile_rules_from_sources(self, rules_list: List[Dict[str, str]]) -> List[str]:
-        """Compile {name, content, severity} rules and return the names of those that cannot be read.
-
-        One broken rule must not switch the others off, so when the whole set does not
-        compile, each rule is tried on its own and only the readable ones are kept.
-        """
-        self.compiled_rules = None
-        self.rules_by_namespace = {f'rule_{number}': rule for number, rule in enumerate(rules_list)}
-        sources = {namespace: rule['content'] for namespace, rule in self.rules_by_namespace.items()}
-        if not sources:
-            return []
-        try:
-            self.compiled_rules = self._compile(sources)
-            return []
-        except yara.Error:
-            pass
-
-        readable, unreadable = {}, []
-        for namespace, content in sources.items():
-            try:
-                self._compile({namespace: content})
-                readable[namespace] = content
-            except yara.Error:
-                unreadable.append(self.rules_by_namespace[namespace].get('name') or 'Unnamed rule')
-        if readable:
-            self.compiled_rules = self._compile(readable)
-        return unreadable
-
-    @staticmethod
-    def _compile(sources: Dict[str, str]):
-        # Rules are written by users, so they may not read other files on the server.
-        return yara.compile(sources=sources, includes=False)
-
-    def match_file(self, file_path: str, rules_list: List[Dict[str, str]] = None) -> List[Dict[str, Any]]:
-        """Match a file against the given rules, or against the ones compiled before.
+    def match_rules(self, rules: List[Dict[str, str]], data: bytes) -> tuple[List[Dict[str, Any]], List[str]]:
+        """What the {name, content, severity} rules find, and the names of those that cannot be read.
 
         Raises yara.Error when the file cannot be checked.
         """
-        if rules_list:
-            self.compile_rules_from_sources(rules_list)
-        if not self.compiled_rules:
-            return []
+        compiled, broken = _compiled(tuple(rule['content'] for rule in rules))
+        unreadable = [rules[number].get('name') or 'Unnamed rule' for number in broken]
+        if not compiled:
+            return [], unreadable
 
         results = []
-        for match in self.compiled_rules.match(file_path, timeout=MATCH_TIMEOUT_SECONDS):
-            rule = self.rules_by_namespace.get(match.namespace, {})
+        for match in compiled.match(data=data, timeout=MATCH_TIMEOUT_SECONDS):
+            rule = rules[int(match.namespace)]
             places = (
                 {
                     'offset': instance.offset,
@@ -90,7 +53,7 @@ class YaraEngine:
                 'tags': list(match.tags),
                 'matched_strings': list(islice(places, MAX_PLACES_PER_RULE)),
             })
-        return results
+        return results, unreadable
 
     def validate_rule(self, content: str) -> Dict[str, Any]:
         """Whether a rule can be used, the rules it names, and what is wrong with it on which line."""
