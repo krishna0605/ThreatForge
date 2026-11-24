@@ -175,14 +175,8 @@ def test_ensure_worker_restarts_dead_thread(monkeypatch):
     assert scan_queue._worker_thread is started[0]
 
 
-def test_worker_reaps_stale_scans_on_start(monkeypatch, ran_jobs):
+def test_worker_reaps_stale_scans_on_start(monkeypatch, work, ran_jobs):
     reaped = []
     monkeypatch.setattr(scan_queue, '_reap', lambda app: reaped.append(app))
-    fake = _ScriptedRedis([_Stop()])
-    monkeypatch.setattr(scan_queue, 'get_blocking_redis_client', lambda _t: fake)
-    app = MagicMock()
-
-    with pytest.raises(_Stop):
-        scan_queue._worker_loop(app)
-
-    assert reaped == [app]
+    work(_Redis())
+    assert len(reaped) == 1
