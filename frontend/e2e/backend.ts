@@ -82,7 +82,8 @@ export class Backend {
     if (!scan) return missing;
     // A new scan runs for the first two questions, like a real one.
     if (id === 'scan-new' && (this.asked += 1) <= 2) {
-      return ok({ ...scan, status: 'running', score: null, verdict: null, findings: [], checks: [], completed_at: null });
+      const progress = (scan.checks as Row[]).map(({ id, name, state }, at) => ({ id, name, state: at < this.asked * 3 ? state : null }));
+      return ok({ ...scan, status: 'running', score: null, verdict: null, findings: [], checks: [], progress, completed_at: null });
     }
     return ok(scan);
   }
