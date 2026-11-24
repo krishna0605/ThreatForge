@@ -227,15 +227,14 @@ class ScanOrchestrator:
             raise CheckNotNeeded('No detection rules are switched on.')
         if not YARA_AVAILABLE:
             raise CheckFailed('The rule engine is not installed on the server.')
-        unreadable = self.yara_engine.compile_rules_from_sources(rules)
-        if len(unreadable) == len(rules):
-            raise CheckFailed('None of the detection rules can be read.', can_retry=False)
         try:
-            matches = self.yara_engine.match_file(file_path)
+            matches, unreadable = off_the_loop(lambda: self.yara_engine.match_rules(rules, data))
         except yara.TimeoutError as error:
             raise CheckFailed('The detection rules took too long on this file.', can_retry=False) from error
         except yara.Error as error:
             raise CheckFailed('The detection rules could not be run on this file.') from error
+        if len(unreadable) == len(rules):
+            raise CheckFailed('None of the detection rules can be read.', can_retry=False)
 
         used = len(rules) - len(unreadable)
         note = f"{len(matches)} of {used} rule{'' if used == 1 else 's'} matched."
@@ -251,8 +250,8 @@ class ScanOrchestrator:
             'remediation': 'Read what the rule looks for, and keep the file apart until you know what it is.',
         } for match in matches], note
 
-    def _check_malware(self, file_path, ml_service_url, kind, backed_up=False):
-        answer = self._service(ml_service_url).predict_file(file_path, f"sample{kind['extension']}")
+    def _check_malware(self, data, ml_service_url, kind):
+        answer = self._service(ml_service_url).predict_file(data, f"sample{kind['extension']}")
         answer.pop('filename', None)
         label, score = answer.get('label'), answer.get('score')
         if label not in ('safe', 'suspicious', 'malicious') or not isinstance(score, (int, float)):
@@ -260,20 +259,12 @@ class ScanOrchestrator:
         note = f'The model rates this program {score:.0f} of 100.'
         if label == 'safe':
             return answer, [], note
-        if label == 'malicious':
-            severity = 'high'
-            description = f'{note} The model can be wrong, so compare it with the other checks.'
-        elif backed_up:
-            severity = 'medium'
-            description = f'{note} Another check found something too.'
-        else:
-            severity = 'low'
-            description = f'{note} No other check found a reason for this, and the model also doubts ordinary programs.'
+        reasons = answer.get('reasons') or []
         return answer, [{
             'finding_type': 'malware',
-            'severity': severity,
-            'title': f'Malware model: {label}',
-            'description': description,
+            'severity': 'critical' if label == 'malicious' else 'high' if score >= ALMOST_MALICIOUS_FROM else 'medium',
+            'title': 'Looks like malware' if label == 'malicious' else 'Resembles malware in some ways',
+            'description': f"{note} {'. '.join(reasons)}{'.' if reasons else ''}".strip(),
             'confidence': min(max(score / 100, 0), 1),
             'details': {'ml_response': answer},
             'remediation': 'Do not run this program until you know where it comes from.',
