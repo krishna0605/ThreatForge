@@ -116,17 +116,29 @@ def _reap(app):
 
 def _worker_loop(app):
     redis_client = get_blocking_redis_client(BLOCK_TIMEOUT_SECONDS)
+    stopped = threading.Event()
+    if redis_client is not None:
+        threading.Thread(target=_keep_saying_alive, args=(redis_client, stopped), daemon=True).start()
+    try:
+        _work(app, redis_client)
+    finally:
+        stopped.set()
+
+
+def _work(app, redis_client):
     redis_retry_at = 0.0
     next_reap_at = 0.0
+    next_look_at = 0.0
 
     while True:
         if time.monotonic() >= next_reap_at:
             _reap(app)
             next_reap_at = time.monotonic() + REAP_INTERVAL_SECONDS
 
+        use_redis = redis_client is not None and time.monotonic() >= redis_retry_at
         # Jobs land in the local queue only when Redis is absent or rpush failed.
         try:
-            local_job = _local_queue.get_nowait()
+            local_job = _local_queue.get(timeout=0 if use_redis else BLOCK_TIMEOUT_SECONDS)
         except queue.Empty:
             local_job = None
         if local_job is not None:
