@@ -16,14 +16,18 @@ except ImportError:
 NOT_AN_ADDRESS = re.compile(r'2\.5\.(?:4|8|29)\.\d+|1\.3\.(?:6|14|36|101|132)\.\d+|\d+\.\d+\.0\.0')
 
 SHORTEST_TEXT = 6
-TEXT = re.compile(rb'[\x20-\x7e]{%d,}' % SHORTEST_TEXT)
-WIDE_TEXT = re.compile(rb'(?:[\x20-\x7e]\x00){%d,}' % SHORTEST_TEXT)
+PART_SIZE = 1 << 20
+LONGEST_PIECE = 8192
+# Windows stores text with a zero after every letter.
+TEXT = re.compile(rb'(?:[\x20-\x7e]\x00){%d,}|[\x20-\x7e]{%d,}' % (SHORTEST_TEXT, SHORTEST_TEXT))
+NO_TEXT = re.compile(rb'[^\x20-\x7e]{2}')  # never inside a piece of text, narrow or wide
 
 _PART = r'(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)'
-WEB_ADDRESS = re.compile(r'https?://[\w\-._~:/?#\[\]@!$&\'()*+,;=%]+', re.IGNORECASE)
+WEB_ADDRESS = re.compile(r'https?://[\w\-._~:/?#\[\]@!$&\'()*+,;=%]{1,2000}', re.IGNORECASE)
 # version="5.1.0.0" has the shape of an address, but is none
 IP_ADDRESS = re.compile(rf'(version\W{{0,4}})?(?<![\w.])((?:{_PART}\.){{3}}{_PART})(?![\w]|\.\d)', re.IGNORECASE)
-EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+')
+# The limits keep the time short on files that are made to slow a search down.
+EMAIL = re.compile(r'(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}\.[\w.]{1,190}')
 REGISTRY_PATH = re.compile(r'HKEY_[\w\\]+', re.IGNORECASE)
 PACKED_TEXT = re.compile(r'[A-Za-z0-9+/]{40,}')
 COMMANDS = ('cmd.exe', 'powershell', 'wscript', 'cscript', 'mshta', 'rundll32', 'regsvr32', 'certutil')
