@@ -37,7 +37,8 @@ SUSPICIOUS_FROM, ALMOST_MALICIOUS_FROM, MALICIOUS_FROM = 50, 65, 80
 MOST_PATTERNS = 10
 ATTACKS = {
     'port_scan': ('Port scan', 'Find out who runs this device. Close the ports that nobody outside needs.'),
-    'address_scan': ('Search for other computers', 'Check the device that searches. Harmful programs do this to spread.'),
+    'address_scan': ('Search for other computers',
+                     'Check the device that searches. Harmful programs do this to spread.'),
     'flood': ('Flood of traffic', 'Limit how much one address may send, or block it in the firewall.'),
     'password_guessing': ('Password guessing', 'Block the address, and check whether one of the sign-ins worked.'),
 }
@@ -74,9 +75,10 @@ class ScanOrchestrator:
         for_service, here = [], []
         for check_id, option, wanted, reason, work, where in (
             ('malware', 'enable_ml', is_program, 'Only for Windows programs.', self._check_malware, for_service),
-            ('hidden_data', 'enable_stego', kind['kind'] == file_kind.IMAGE, 'Only for images.', self._check_image, for_service),
-            ('network', 'enable_pcap', kind['kind'] == file_kind.CAPTURE, 'Only for network captures.', self._check_capture,
-             for_service),
+            ('hidden_data', 'enable_stego', kind['kind'] == file_kind.IMAGE, 'Only for images.',
+             self._check_image, for_service),
+            ('network', 'enable_pcap', kind['kind'] == file_kind.CAPTURE, 'Only for network captures.',
+             self._check_capture, for_service),
             ('file', None, True, '', lambda: self._check_file(data, filename, kind), here),
             ('entropy', 'enable_entropy', True, '', lambda: self._check_entropy(data, kind), here),
             ('program', 'enable_pe', is_program, 'Only for Windows programs.', lambda: self._check_program(data), here),
