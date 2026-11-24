@@ -57,6 +57,8 @@ export interface ScanDetail extends Omit<ScanRow, 'filename' | 'file_size' | 're
   kind_label: string | null;
   complete: boolean | null;
   checks: Check[];
+  /** The checks of a running scan. The state is null while a check has not finished. */
+  progress?: { id: string; name: string; state: CheckState | null }[];
   findings: Finding[];
   files: {
     id: string;
@@ -110,6 +112,9 @@ export interface ShareLink {
 export const isRunning = (scan?: { status: string }) => scan?.status === 'queued' || scan?.status === 'running';
 
 const CHECK_AGAIN_MS = 1500;
+// Most scans end within a second, so the first few questions follow each other quickly.
+const AT_FIRST_MS = 300;
+const FIRST_QUESTIONS = 10;
 
 function query(filter: ScanFilter) {
   const values = Object.entries(filter).filter(([, value]) => value !== undefined && value !== '' && value !== 'all');
@@ -138,7 +143,7 @@ export function useScan(id: string) {
   return useQuery({
     queryKey: ['scan', id],
     queryFn: () => getScan(id),
-    refetchInterval: ({ state }) => (isRunning(state.data) ? CHECK_AGAIN_MS : false),
+    refetchInterval: ({ state }) => (isRunning(state.data) ? (state.dataUpdateCount < FIRST_QUESTIONS ? AT_FIRST_MS : CHECK_AGAIN_MS) : false),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
   });
 }
