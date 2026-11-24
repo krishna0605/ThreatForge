@@ -2,14 +2,14 @@
 import math
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from typing import Any, Callable
 
-from . import file_kind
-from .file_analyzer import FileAnalyzer
+from . import file_analyzer, file_kind
 from .ml_client import MLClient
 from .scan_checks import CheckFailed, CheckList, CheckNotNeeded, NOT_NEEDED, OFF
-from .verdict import RANGES, SERIOUS, decide
+from .verdict import RANGES, decide
 from .yara_engine import YARA_AVAILABLE, YaraEngine
 
 if YARA_AVAILABLE:
@@ -29,7 +29,7 @@ DOWNLOAD_FUNCTIONS = {'URLDownloadToFile', 'InternetOpen', 'HttpSendRequest'}
 START_FUNCTIONS = {'WinExec', 'ShellExecute', 'ShellExecuteEx', 'CreateProcess'}
 
 # The scale of the analysis service.
-SUSPICIOUS_FROM, MALICIOUS_FROM = 50, 80
+SUSPICIOUS_FROM, ALMOST_MALICIOUS_FROM, MALICIOUS_FROM = 50, 65, 80
 MOST_PATTERNS = 10
 ATTACKS = {
     'port_scan': ('Port scan', 'Find out who runs this device. Close the ports that nobody outside needs.'),
@@ -42,19 +42,20 @@ SWITCHED_OFF = 'Switched off for this scan.'
 
 
 class ScanOrchestrator:
-    """Runs the checks one after another. A check that fails never stops the others."""
+    """Runs the checks. A check that fails never stops the others."""
 
     def __init__(self):
-        self.file_analyzer = FileAnalyzer()
         self.yara_engine = YaraEngine()
 
     def run_scan(self, file_path: str, options: dict[str, Any] | None = None,
                  load_rules: Callable[[], list[dict]] | None = None,
                  ml_service_url: str | None = None,
-                 filename: str | None = None) -> dict[str, Any]:
+                 filename: str | None = None,
+                 on_progress: Callable[[dict[str, str]], None] | None = None) -> dict[str, Any]:
         """Check a file.
 
         `load_rules` returns the detection rules to use, and may raise CheckFailed.
+        `on_progress` is told after every check how the checks so far ended.
         """
         started = time.monotonic()
         options = options or {}
