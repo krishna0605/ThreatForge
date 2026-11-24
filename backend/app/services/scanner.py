@@ -16,8 +16,12 @@ if YARA_AVAILABLE:
     import yara
 
 HIGH_ENTROPY = 7.5
-PACKED_SECTION_ENTROPY = 7.2
-PROGRAM_EXTENSIONS = {'.exe', '.dll', '.bin', ''}
+PACKED_SECTION_ENTROPY = 7.5  # code itself stays below 7, and packed code is close to 8
+# Drivers, screen savers, control panels and other files that are programs, whatever they are called
+PROGRAM_EXTENSIONS = {
+    '', '.exe', '.dll', '.bin', '.sys', '.scr', '.cpl', '.ocx', '.drv', '.com', '.efi', '.ax', '.acm', '.tsp', '.mui',
+    '.pyd', '.node',
+}
 
 # Functions used to put code into another program, or to fetch and start one. A trailing
 # A or W (the two text versions of a Windows function) is ignored.
