@@ -101,14 +101,24 @@ class ScanOrchestrator:
             elif not wanted:
                 checks.skip(check_id, NOT_NEEDED, reason)
             else:
-                checks.run(check_id, lambda work=work: work(file_path, ml_service_url, kind))
+                where.append((check_id, work))
 
-        checks.run('strings', lambda: self._check_strings(data))
+        with ThreadPoolExecutor(max_workers=1) as beside:
+            asked = [
+                beside.submit(checks.run, check_id, partial(work, data, ml_service_url, kind)) for check_id, work in for_service]
+            results = {check_id: checks.run(check_id, partial(off_the_loop, work)) for check_id, work in here}
+            if options.get('enable_yara', True):
+                checks.run('rules', lambda: self._check_rules(data, load_rules))
+            else:
+                checks.skip('rules', OFF, SWITCHED_OFF)
+            for answer in asked:
+                answer.result()
 
+        checks.sort()
         findings = tidy(checks.findings)
         return {
-            'metadata': details,
-            'entropy': entropy['entropy'] if entropy else None,
+            'metadata': results['file'] or {},
+            'entropy': (results.get('entropy') or {}).get('entropy'),
             'kind': kind['kind'],
             'kind_label': kind['label'],
             'findings': findings,
@@ -119,11 +129,8 @@ class ScanOrchestrator:
 
     # Each check below returns (result, findings, note).
 
-    def _check_file(self, file_path, filename, kind):
-        details = self.file_analyzer.get_file_metadata(file_path)
-        details['filename'] = filename
-        details['sha256'] = self.file_analyzer.calculate_file_hash(file_path)
-        details['kind'] = kind['label']
+    def _check_file(self, data, filename, kind):
+        details = {'filename': filename, 'kind': kind['label'], **file_analyzer.describe(data)}
         extension = os.path.splitext(filename)[1].lower()
         if kind['kind'] != file_kind.PROGRAM or extension in PROGRAM_EXTENSIONS:
             return details, [], f"{kind['label']}, recognized by its contents."
@@ -137,7 +144,7 @@ class ScanOrchestrator:
         }], 'The name does not match the contents.'
 
     def _check_entropy(self, data, kind):
-        entropy = self.file_analyzer.calculate_entropy(data)
+        entropy = file_analyzer.entropy_of(data)
         result = {'entropy': entropy, 'limit': HIGH_ENTROPY}
         if kind['kind'] in file_kind.LOOKS_RANDOM:
             return result, [], 'Files of this kind normally look random, so the value says little here.'
@@ -152,11 +159,12 @@ class ScanOrchestrator:
             'remediation': 'Find out whether the file was packed on purpose. This alone does not make it harmful.',
         }], 'The contents look packed or encrypted.'
 
-    def _check_program(self, file_path):
-        program = self.file_analyzer.parse_pe_headers(file_path)
-        if program.get('error'):
-            raise CheckFailed('The structure of this program could not be read.', can_retry=False)
-        if not program.get('is_pe'):
+    def _check_program(self, data):
+        try:
+            program = file_analyzer.read_program(data)
+        except Exception as error:
+            raise CheckFailed('The structure of this program could not be read.', can_retry=False) from error
+        if not program['is_pe']:
             return {'is_pe': False}, [], 'Starts like a Windows program, but has no valid program structure.'
 
         findings = []
@@ -173,9 +181,11 @@ class ScanOrchestrator:
                 })
 
         groups = self._notable_functions(program['imports'])
+        # Only worth a note: Windows itself, debuggers and accessibility tools do this too. Whether
+        # the program as a whole looks harmful is what the malware model decides.
         if len(groups['injection']) >= 2:
             findings.append(self._function_finding(
-                'medium', 'Can put code into other programs', groups['injection']))
+                'low', 'Can put code into other programs', groups['injection']))
         if groups['download'] and groups['start']:
             findings.append(self._function_finding(
                 'low', 'Can download files and start programs', groups['download'] + groups['start']))
@@ -211,7 +221,7 @@ class ScanOrchestrator:
             'remediation': 'Check that the program comes from a source you trust.',
         }
 
-    def _check_rules(self, file_path, load_rules):
+    def _check_rules(self, data, load_rules):
         rules = load_rules() if load_rules else []
         if not rules:
             raise CheckNotNeeded('No detection rules are switched on.')
