@@ -88,6 +88,21 @@ def _run_job(app, job: dict):
         logger.exception("Scan job failed: %s", job.get('scan_id') if isinstance(job, dict) else job)
 
 
+def _run_again(app, job: dict, starts: int):
+    """Go on with a scan that was interrupted."""
+    from .scan_runner import give_up, is_finished
+
+    with app.app_context():
+        if is_finished(job['scan_id']):
+            return
+        if starts > MOST_STARTS:
+            logger.error("Scan %s stopped the worker %d times and is given up", job['scan_id'], MOST_STARTS)
+            give_up(job)
+            return
+    # A part of its findings may be stored already. "retry" replaces them.
+    _run_job(app, {**job, 'retry': True})
+
+
 def _reap(app):
     from .scan_reaper import reap_stale_scans, remove_old_uploads
 
