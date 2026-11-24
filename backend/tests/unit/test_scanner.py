@@ -115,7 +115,7 @@ def test_a_program_with_another_name(scan):
 
 @pytest.mark.parametrize("data,name,severity", [
     (RANDOM, 'data.bin', 'low'),
-    (b'MZ' + RANDOM, 'tool.exe', 'medium'),
+    (b'MZ' + RANDOM, 'tool.exe', 'low'),
     (b'PK\x03\x04' + RANDOM, 'files.zip', None),
     (PCAP + RANDOM, 'traffic.pcap', None),
 ])
@@ -130,6 +130,18 @@ def test_packed_code_counts_but_packed_pictures_do_not(scan):
         {'name': '.rsrc', 'entropy': 7.9, 'executable': False},
     ]))
     assert result['titles'] == ['Packed code in section .text']
+
+
+def test_dense_code_and_dotnet_programs_are_not_packed(scan):
+    dense = pe(sections=[{'name': '.text', 'entropy': 7.3, 'executable': True}])
+    dotnet = {**pe(sections=[{'name': '.text', 'entropy': 7.99, 'executable': True}]), 'dotnet': True}
+    for program in (dense, dotnet):
+        assert scan(PROGRAM, 'tool.exe', program=program)['verdict'] == 'clean'
+
+
+@pytest.mark.parametrize('name', ['disk.sys', 'saver.scr', 'module.pyd', 'tool'])
+def test_drivers_and_modules_are_programs_too(scan, name):
+    assert scan(PROGRAM, name)['states']['file'] == 'clear'
 
 
 def test_notable_functions(scan):
