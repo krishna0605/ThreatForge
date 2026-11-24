@@ -63,7 +63,10 @@ def describe(data: bytes) -> dict[str, Any]:
     """Size, fingerprint and type."""
     about = {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
     try:
-        return {**about, 'mime_type': _magic(True).from_buffer(data), 'magic_description': _magic(False).from_buffer(data)}
+        return {
+            **about,
+            'mime_type': _magic(True).from_buffer(data), 'magic_description': _magic(False).from_buffer(data),
+        }
     except Exception:  # the library is missing, or stumbles over this file
         return {**about, 'mime_type': 'application/octet-stream', 'magic_description': None}
 
@@ -74,6 +77,7 @@ def read_program(data: bytes) -> dict[str, Any]:
     import pefile
 
     imports = pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_IMPORT']
+    dotnet = pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_COM_DESCRIPTOR']
     try:
         pe = pefile.PE(data=data, fast_load=True)
         pe.parse_data_directories([imports])
@@ -81,6 +85,7 @@ def read_program(data: bytes) -> dict[str, Any]:
         return {'is_pe': False, 'sections': [], 'imports': []}
     return {
         'is_pe': True,
+        'dotnet': any(entry.VirtualAddress for entry in pe.OPTIONAL_HEADER.DATA_DIRECTORY[dotnet:dotnet + 1]),
         'sections': [{
             'name': section.Name.decode('utf-8', errors='replace').strip('\x00'),
             'virtual_size': section.Misc_VirtualSize,
