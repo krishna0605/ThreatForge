@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CircleCheck, EllipsisVertical, FileDown, FileText, FileX, LoaderCircle, RotateCw, Share2, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckDetail } from '@/components/result/CheckDetail';
-import { CheckState, CheckTable } from '@/components/result/Checks';
+import { CheckProgress, CheckState, CheckTable } from '@/components/result/Checks';
 import { FileFacts } from '@/components/result/FileFacts';
 import { Findings } from '@/components/result/Findings';
 import { ScoreScale, VerdictTag } from '@/components/result/Verdict';
@@ -165,18 +165,25 @@ function Progress({ scan }: { scan: ScanDetail }) {
   }, []);
   const seconds = Math.max(0, Math.round((now - new Date(scan.created_at).getTime()) / 1000));
   return (
-    <section className="panel flex items-center gap-5 p-6 sm:p-8">
-      <LoaderCircle size={32} strokeWidth={1.5} className="shrink-0 animate-spin text-accent" />
-      <div>
-        <h2 role="status" className="heading">
-          {scan.status === 'queued' ? 'Waiting for its turn' : 'Checking the file'}
-        </h2>
-        <p className="mt-1">
-          The result appears here by itself. You can leave this page in the meantime.
-          {seconds > 2 && <span className="text-mute tabular-nums"> Started {duration(seconds)} ago.</span>}
-        </p>
-        {seconds > 90 && <p className="mt-1">This takes longer than usual. The analysis service may still be starting.</p>}
+    <section className="panel p-6 sm:p-8">
+      <div className="flex items-center gap-5">
+        <LoaderCircle size={32} strokeWidth={1.5} className="shrink-0 animate-spin text-accent" />
+        <div>
+          <h2 role="status" className="heading">
+            {scan.status === 'queued' ? 'Waiting for its turn' : 'Checking the file'}
+          </h2>
+          <p className="mt-1">
+            The result appears here by itself. You can leave this page in the meantime.
+            {seconds > 2 && <span className="text-mute tabular-nums"> Started {duration(seconds)} ago.</span>}
+          </p>
+          {seconds > 90 && <p className="mt-1">This takes longer than usual. The analysis service may still be starting.</p>}
+        </div>
       </div>
+      {scan.progress && (
+        <div className="mt-7 border-t border-line pt-6">
+          <CheckProgress checks={scan.progress} />
+        </div>
+      )}
     </section>
   );
 }
