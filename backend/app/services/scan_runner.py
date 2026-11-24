@@ -2,12 +2,15 @@
 import logging
 import os
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from functools import partial
 
 from flask import current_app
 
 from ..models.finding import FindingModel, RuleMatchModel
 from ..supabase_client import supabase
+from . import scan_progress
 from .notifications import notify_scan_finished
 from .scan_checks import CheckFailed, failed_checks
 from .scan_results import result_changes
