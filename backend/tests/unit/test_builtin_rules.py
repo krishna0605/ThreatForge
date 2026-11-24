@@ -38,6 +38,7 @@ def test_every_rule_can_be_read_and_explains_itself(file):
     (b'http://' + b'a2' * 28 + b'.onion/', 'network_suspicious_urls'),
     (CAPTURE + b'USER me\r\nPASS secret\r\nSTOR file.zip\r\n', 'network_ftp_upload'),
     (ARCHIVE + b'invoice.pdf.exe', 'suspicious_double_extension'),
+    (b'X5O!P%@AP' + b'[...]' + b'-STANDARD-ANTIVIRUS-TEST-' + b'[...]\r\n', 'antivirus_test_file'),
 ])
 def test_what_each_rule_finds(data, rule):
     assert matches(data) == {rule}
@@ -51,6 +52,7 @@ def test_what_each_rule_finds(data, rule):
     b'Content-Length: 512\r\n\r\n' + b'QUJD' * 100,
     b'The STOR command uploads a file. Our guide covers invoice.pdf.exe tricks.',
     ARCHIVE + b'report.pdf notes.txt setup.exe',
+    b'The test file begins with X5O!P%@AP and contains -STANDARD-ANTIVIRUS-TEST-.',
 ])
 def test_ordinary_files_match_nothing(data):
     assert matches(data) == set()
