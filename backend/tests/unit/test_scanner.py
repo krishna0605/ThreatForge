@@ -170,18 +170,41 @@ def test_rules_that_cannot_be_loaded(scan):
     assert (result['states']['rules'], result['verdict']) == ('failed', 'incomplete')
 
 
-def test_the_malware_model_counts_more_when_another_check_agrees(scan):
-    doubt = {'label': 'suspicious', 'score': 65}
-    packed = pe(sections=[{'name': '.text', 'entropy': 7.9, 'executable': True}])
+@pytest.mark.parametrize("label,score,severity,verdict", [
+    ('safe', 41, None, 'clean'), ('suspicious', 52, 'medium', 'suspicious'), ('suspicious', 71, 'high', 'suspicious'),
+    ('malicious', 95, 'critical', 'malicious'),
+])
+def test_the_malware_model_counts_by_itself(scan, label, score, severity, verdict):
+    result = scan(PROGRAM, 'a.exe', answer={'label': label, 'score': score, 'reasons': ['Few functions are listed']})
+    assert ([f['severity'] for f in result['findings']], result['verdict']) == ([severity] if severity else [], verdict)
+    if severity:
+        assert result['findings'][0]['description'].endswith('Few functions are listed.')
 
-    alone = scan(PROGRAM, 'a.exe', answer=doubt)
-    backed_up = scan(PROGRAM, 'a.exe', answer=doubt, program=packed)
 
-    assert (alone['findings'][-1]['severity'], alone['verdict']) == ('low', 'clean')
-    assert (backed_up['findings'][-1]['severity'], backed_up['verdict']) == ('medium', 'suspicious')
-    assert scan(PROGRAM, 'a.exe', answer={'label': 'malicious', 'score': 95})['verdict'] == 'suspicious'
-    assert scan(PROGRAM, 'a.exe', answer={'label': 'malicious', 'score': 95},
-                program=packed)['verdict'] == 'malicious'
+def test_powerful_functions_alone_do_not_make_a_program_suspicious(scan):
+    windows = {'dll': 'KERNEL32.dll', 'functions': ['WriteProcessMemory', 'CreateRemoteThread', 'VirtualAllocEx']}
+    result = scan(PROGRAM, 'a.dll', program=pe(imports=[windows]))
+    assert (result['titles'], result['verdict']) == (['Can put code into other programs'], 'clean')
+
+
+def test_checks_run_beside_each_other_but_keep_their_order(scan):
+    seen = []
+    rules_started = threading.Event()
+
+    class Slow(dict):
+        """An answer that only arrives once the last check here has begun."""
+        def __bool__(self):
+            assert rules_started.wait(5), 'the service was asked too late'
+            return True
+
+    def load_rules():
+        rules_started.set()
+        return [{'name': 'Marker', 'content': RULE, 'severity': 'high'}]
+
+    result = scan(PROGRAM + b'marker', 'a.exe', rules=load_rules, answer=Slow(label='malicious', score=90), on_progress=seen.append)
+    assert [item['id'] for item in result['checks']] == list(NAMES)
+    assert [finding['check'] for finding in result['findings']] == ['rules', 'malware']
+    assert len(seen) == 8 and seen[-1]['malware'] == 'found' and 'malware' not in seen[0]
 
 
 def hidden(kind=None, score=0):
