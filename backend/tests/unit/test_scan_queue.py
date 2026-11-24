@@ -108,21 +108,13 @@ def test_blocking_client_is_none_without_redis(monkeypatch):
     assert redis_client_module.get_blocking_redis_client(2) is None
 
 
-def test_worker_keeps_using_redis_after_transient_error(monkeypatch, ran_jobs):
-    fake = _ScriptedRedis([
-        redis.exceptions.TimeoutError('Timeout reading from socket'),
-        (scan_queue.QUEUE_NAME, json.dumps(_job('after-timeout'))),
-        _Stop(),
-    ])
-    monkeypatch.setattr(scan_queue, 'get_blocking_redis_client', lambda _t: fake)
-
-    with pytest.raises(_Stop):
-        scan_queue._worker_loop(MagicMock())
-
+def test_worker_keeps_using_redis_after_transient_error(work, ran_jobs):
+    fake = work(_Redis(_job('after-timeout'), steps=[redis.exceptions.TimeoutError('Timeout reading from socket')]))
     assert ran_jobs == ['after-timeout']
+    assert fake.left_behind == [] and scan_queue.STARTS + 'after-timeout' not in fake.values
 
 
-def test_failing_job_does_not_kill_worker(monkeypatch, ran_jobs):
+def test_failing_job_does_not_kill_worker(monkeypatch, work, ran_jobs):
     def perform(job):
         if job['scan_id'] == 'bad':
             raise KeyError('scan_file_id')
