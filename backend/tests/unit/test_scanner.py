@@ -33,7 +33,8 @@ def scan(tmp_path, monkeypatch):
                 assert base_url == 'http://ml'
 
             def reply(self, default):
-                def send(file_path, sent_name):
+                def send(contents, sent_name):
+                    assert contents == data
                     sent.append(sent_name)
                     if isinstance(answer, Exception):
                         raise answer
