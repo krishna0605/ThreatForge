@@ -1,6 +1,7 @@
 """Unit tests for the scan queue worker (Redis + local fallback)."""
 import json
 import queue
+import threading
 from unittest.mock import MagicMock
 
 import pytest
@@ -14,16 +15,54 @@ class _Stop(BaseException):
     """Escapes the worker's `except Exception` so tests can end the loop."""
 
 
-class _ScriptedRedis:
-    def __init__(self, script):
-        self.script = list(script)
+class _Redis:
+    """Keeps lists like Redis does. `steps` are what the waiting command does first: wait in vain,
+    or fail. An empty queue ends the test."""
 
-    def blpop(self, name, timeout):
-        assert name == scan_queue.QUEUE_NAME
-        step = self.script.pop(0)
-        if isinstance(step, BaseException):
-            raise step
-        return step
+    def __init__(self, *jobs, steps=()):
+        self.lists = {scan_queue.QUEUE_NAME: [job if isinstance(job, str) else json.dumps(job) for job in jobs]}
+        self.values, self.steps = {}, list(steps)
+
+    def blmove(self, source, target, timeout, *ends):
+        assert (source, ends) == (scan_queue.QUEUE_NAME, ('LEFT', 'RIGHT'))
+        if self.steps:
+            raise self.steps.pop(0)
+        if not self.lists[source]:
+            raise _Stop()
+        self.lists.setdefault(target, []).append(self.lists[source].pop(0))
+        return self.lists[target][-1]
+
+    def lmove(self, source, target, *ends):
+        assert ends == ('RIGHT', 'LEFT')
+        if self.lists.get(source):
+            self.lists[target].insert(0, self.lists[source].pop())
+            return self.lists[target][0]
+
+    def lrem(self, name, count, value):
+        self.lists[name].remove(value)
+
+    def scan_iter(self, pattern):
+        return [name for name, jobs in self.lists.items() if jobs and name.startswith(pattern.rstrip('*'))]
+
+    def set(self, name, value, ex):
+        self.values[name] = value
+
+    def exists(self, name):
+        return name in self.values
+
+    def incr(self, name):
+        self.values[name] = self.values.get(name, 0) + 1
+        return self.values[name]
+
+    def expire(self, name, seconds):
+        assert name in self.values
+
+    def delete(self, name):
+        self.values.pop(name, None)
+
+    @property
+    def left_behind(self):
+        return [job for jobs in self.lists.values() for job in jobs]
 
 
 @pytest.fixture
