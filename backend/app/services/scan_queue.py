@@ -64,17 +64,58 @@ def _ensure_worker(app):
         _worker_thread.start()
 
 
-def _pop_redis_job(redis_client):
-    """Block briefly for a Redis job. Returns the job dict or None."""
-    popped = redis_client.blpop(QUEUE_NAME, timeout=BLOCK_TIMEOUT_SECONDS)
-    if not popped:
-        return None
-    _, raw_job = popped
+def _say_alive(redis_client):
+    redis_client.set(ALIVE + WORKER_ID, '1', ex=ALIVE_SECONDS)
+
+
+def _keep_saying_alive(redis_client, stopped: threading.Event):
+    while not stopped.wait(RENEW_SECONDS):
+        try:
+            _say_alive(redis_client)
+        except Exception as error:
+            logger.warning("Redis did not take the sign of life of this worker: %s", error)
+
+
+def _bring_back_lost_jobs(redis_client) -> int:
+    """Put jobs of workers that stopped back to the front of the queue. Returns how many.
+
+    This worker is between two scans when it looks, so a job in its own list was left there by a
+    broken connection.
+    """
+    found = 0
+    for name in redis_client.scan_iter(f'{RUNNING}*'):
+        worker = name.removeprefix(RUNNING)
+        if worker != WORKER_ID and redis_client.exists(ALIVE + worker):
+            continue
+        # Moving is one step in Redis, so two workers can never bring back the same job.
+        while redis_client.lmove(name, QUEUE_NAME, 'RIGHT', 'LEFT'):
+            found += 1
+    if found:
+        logger.warning("Brought back %d scan(s) of a worker that stopped", found)
+    return found
+
+
+def _run_redis_job(app, redis_client) -> None:
+    """Wait briefly for a job in Redis, and run it."""
+    raw_job = redis_client.blmove(QUEUE_NAME, RUNNING + WORKER_ID, BLOCK_TIMEOUT_SECONDS, 'LEFT', 'RIGHT')
+    if not raw_job:
+        return
     try:
-        return json.loads(raw_job)
-    except (TypeError, ValueError):
+        job = json.loads(raw_job)
+        scan_id = job['scan_id']
+    except (TypeError, ValueError, KeyError):
         logger.error("Discarding malformed scan job from Redis: %r", raw_job)
-        return None
+        redis_client.lrem(RUNNING + WORKER_ID, 1, raw_job)
+        return
+
+    starts = redis_client.incr(STARTS + scan_id)
+    redis_client.expire(STARTS + scan_id, 86400)
+    if starts == 1:
+        _run_job(app, job)
+    else:
+        _run_again(app, job, starts)
+    redis_client.lrem(RUNNING + WORKER_ID, 1, raw_job)
+    redis_client.delete(STARTS + scan_id)
 
 
 def _run_job(app, job: dict):
