@@ -104,17 +104,43 @@ def read_program(data: bytes) -> dict[str, Any]:
     }
 
 
-def read_text(data: bytes) -> dict[str, Any]:
-    """The pieces of text in a file, and the ones that say something about what it does."""
-    # Without repeats and in the order they appear, so the same file always gives the same answer.
-    pieces = dict.fromkeys(TEXT.findall(data))
-    pieces.update(dict.fromkeys(piece[::2] for piece in WIDE_TEXT.findall(data)))
-    lowered = data.lower().replace(b'\x00', b'')
-    commands = [command for command in COMMANDS if command.encode() in lowered]
+def _parts(data: bytes):
+    """The file in parts that never cut a piece of text in two.
 
+    A search keeps every other task of the process waiting until it returns, so one search over
+    a large file would hold up the website.
+    """
+    start = 0
+    while start < len(data):
+        cut = NO_TEXT.search(data, start + PART_SIZE)
+        end = cut.start() + 1 if cut else len(data)
+        yield data[start:end]
+        start = end
+
+
+def _pieces(data: bytes):
+    """Every piece of text in the order of the file. Very long ones come in parts, cut at a space."""
+    for part in _parts(data):
+        # The same text often appears many times in a row.
+        for piece, times in Counter(TEXT.findall(part)).items():
+            text = (piece[::2] if piece[1] == 0 else piece).decode('ascii')
+            if len(text) <= LONGEST_PIECE:
+                yield text, times
+                continue
+            start = 0
+            while start < len(text):
+                end = text.find(' ', start + LONGEST_PIECE, start + LONGEST_PIECE + 2000)
+                end = end if end > 0 else start + LONGEST_PIECE
+                yield text[start:end], times if start == 0 else 0
+                start = end
+
+
+def read_text(data: bytes) -> dict[str, Any]:
+    """How many pieces of text are in a file, and the ones that say something about what it does."""
+    total = 0
     found: dict[str, dict[str, None]] = {name: {} for name in MOST}
-    for piece in pieces:
-        text = piece.decode('ascii')
+    for text, times in _pieces(data):
+        total += times
         low = text.lower()
         urls = WEB_ADDRESS.findall(text) if '://' in text else []
         addresses = [address for version, address in IP_ADDRESS.findall(text)
