@@ -63,40 +63,22 @@ class ScanOrchestrator:
         with open(file_path, 'rb') as f:
             data = f.read()
         kind = file_kind.detect_kind(data, filename)
-        checks = CheckList()
+        checks = CheckList(on_progress)
+        is_program = kind['kind'] == file_kind.PROGRAM and data.startswith(b'MZ')
 
-        details = checks.run('file', lambda: self._check_file(file_path, filename, kind)) or {}
-        entropy = checks.run('entropy', lambda: self._check_entropy(data, kind)) \
-            if options.get('enable_entropy', True) else checks.skip('entropy', OFF, SWITCHED_OFF)
-
-        is_program = kind['kind'] == file_kind.PROGRAM
-        is_windows_program = is_program and data.startswith(b'MZ')
-
-        if not options.get('enable_pe', True):
-            checks.skip('program', OFF, SWITCHED_OFF)
-        elif not is_windows_program:
-            checks.skip('program', NOT_NEEDED, 'Only for Windows programs.')
-        else:
-            checks.run('program', lambda: self._check_program(file_path))
-
-        if not options.get('enable_yara', True):
-            checks.skip('rules', OFF, SWITCHED_OFF)
-        else:
-            checks.run('rules', lambda: self._check_rules(file_path, load_rules))
-
-        # The malware model was trained on generated examples and also doubts ordinary programs,
-        # so its doubts only count for more when another check found something too.
-        backed_up = any(finding['severity'] in SERIOUS for finding in checks.findings)
-
-        for check_id, option, wanted, reason, work in (
-            ('malware', 'enable_ml', is_windows_program,
-             'Only for Windows programs.', partial(self._check_malware, backed_up=backed_up)),
-            ('hidden_data', 'enable_stego', kind['kind'] == file_kind.IMAGE,
-             'Only for images.', self._check_image),
-            ('network', 'enable_pcap', kind['kind'] == file_kind.CAPTURE,
-             'Only for network captures.', self._check_capture),
+        # The analysis service works on its own machine, so it is asked first and answers meanwhile.
+        for_service, here = [], []
+        for check_id, option, wanted, reason, work, where in (
+            ('malware', 'enable_ml', is_program, 'Only for Windows programs.', self._check_malware, for_service),
+            ('hidden_data', 'enable_stego', kind['kind'] == file_kind.IMAGE, 'Only for images.', self._check_image, for_service),
+            ('network', 'enable_pcap', kind['kind'] == file_kind.CAPTURE, 'Only for network captures.', self._check_capture,
+             for_service),
+            ('file', None, True, '', lambda: self._check_file(data, filename, kind), here),
+            ('entropy', 'enable_entropy', True, '', lambda: self._check_entropy(data, kind), here),
+            ('program', 'enable_pe', is_program, 'Only for Windows programs.', lambda: self._check_program(data), here),
+            ('strings', None, True, '', lambda: self._check_strings(data), here),
         ):
-            if not options.get(option, True):
+            if option and not options.get(option, True):
                 checks.skip(check_id, OFF, SWITCHED_OFF)
             elif not wanted:
                 checks.skip(check_id, NOT_NEEDED, reason)
