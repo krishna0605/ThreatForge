@@ -1,9 +1,15 @@
-"""Redis-backed scan queue with in-process fallback worker."""
+"""Redis-backed scan queue with in-process fallback worker.
+
+A worker moves a job from the queue to a list of its own and removes it when the scan is done.
+When a worker stops in the middle of a scan, another one finds the job in that list and puts it
+back, so a restart never loses a scan.
+"""
 import json
 import logging
 import queue
 import threading
 import time
+import uuid
 
 from ..utils.redis_client import get_blocking_redis_client, get_redis_client
 
@@ -13,6 +19,15 @@ QUEUE_NAME = 'threatforge:scan_jobs'
 BLOCK_TIMEOUT_SECONDS = 2
 REDIS_RETRY_DELAY_SECONDS = 5
 REAP_INTERVAL_SECONDS = 300
+
+RUNNING = 'threatforge:scan_running:'  # one list per worker
+ALIVE = 'threatforge:scan_worker:'     # one entry per worker, which it keeps renewing
+STARTS = 'threatforge:scan_starts:'    # how often a scan was started
+ALIVE_SECONDS = 45
+RENEW_SECONDS = 10
+LOOK_FOR_LOST_SECONDS = 15
+MOST_STARTS = 2  # a file that stops the worker twice is not tried again
+WORKER_ID = uuid.uuid4().hex
 
 _local_queue: queue.Queue[dict] = queue.Queue()
 _worker_lock = threading.Lock()
