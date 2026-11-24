@@ -183,7 +183,11 @@ describe('NewScan', () => {
 describe('ScanPage', () => {
   it('follows a running scan until the result is there', async () => {
     jest.useFakeTimers();
-    apiGet.mockResolvedValueOnce(aScan({ status: 'running', verdict: null, score: null, checks: [], findings: [] }));
+    const running = { status: 'running', verdict: null, score: null, checks: [], findings: [] };
+    const progress = (...states: (string | null)[]) =>
+      ['File details', 'Detection rules', 'Network traffic', 'Malware model'].map((name, at) => ({ id: name, name, state: states[at] ?? null }));
+    apiGet.mockResolvedValueOnce(aScan({ ...running, progress: progress() }));
+    apiGet.mockResolvedValueOnce(aScan({ ...running, progress: progress('clear', 'found', 'not_needed') }));
     apiGet.mockResolvedValue(aScan());
     show(<ScanPage id="scan-1" />);
     await act(() => jest.advanceTimersByTimeAsync(10));
