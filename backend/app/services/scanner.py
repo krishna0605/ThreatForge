@@ -91,7 +91,8 @@ class ScanOrchestrator:
 
         with ThreadPoolExecutor(max_workers=1) as beside:
             asked = [
-                beside.submit(checks.run, check_id, partial(work, data, ml_service_url, kind)) for check_id, work in for_service]
+                beside.submit(checks.run, check_id, partial(work, data, ml_service_url, kind))
+                for check_id, work in for_service]
             results = {check_id: checks.run(check_id, partial(off_the_loop, work)) for check_id, work in here}
             if options.get('enable_yara', True):
                 checks.run('rules', lambda: self._check_rules(data, load_rules))
@@ -138,7 +139,8 @@ class ScanOrchestrator:
             return result, [], 'The contents do not look compressed or encrypted.'
         return result, [{
             'finding_type': 'entropy',
-            'severity': 'medium' if kind['kind'] == file_kind.PROGRAM else 'low',
+            # Pictures inside a program look random too. Packed code is found by its section.
+            'severity': 'low',
             'title': f'Contents look packed or encrypted ({entropy:.2f} of 8)',
             'description': 'Nearly every byte value appears equally often, as in packed or encrypted data.',
             'details': result,
