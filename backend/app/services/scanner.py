@@ -270,8 +270,8 @@ class ScanOrchestrator:
             'remediation': 'Do not run this program until you know where it comes from.',
         }], note
 
-    def _check_image(self, file_path, ml_service_url, kind):
-        answer = self._service(ml_service_url).analyze_image(file_path, f"sample{kind['extension']}")
+    def _check_image(self, data, ml_service_url, kind):
+        answer = self._service(ml_service_url).analyze_image(data, f"sample{kind['extension']}")
         answer.pop('filename', None)
         bits, attached = answer.get('bits'), answer.get('attached')
         if not isinstance(answer.get('has_hidden_data'), bool) or not isinstance(bits, dict):
@@ -305,8 +305,8 @@ class ScanOrchestrator:
             return answer, [], 'No signs of hidden data.'
         return answer, [], f"Nothing is attached. The colors cannot be checked: {bits.get('reason') or 'unknown reason.'}"
 
-    def _check_capture(self, file_path, ml_service_url, kind):
-        answer = self._service(ml_service_url).analyze_capture(file_path, f"sample{kind['extension']}")
+    def _check_capture(self, data, ml_service_url, kind):
+        answer = self._service(ml_service_url).analyze_capture(data, f"sample{kind['extension']}")
         answer.pop('filename', None)
         patterns = answer.get('patterns')
         if not isinstance(answer.get('packet_count'), int) or not isinstance(patterns, list):
@@ -339,7 +339,7 @@ class ScanOrchestrator:
         return answer, findings, f"{answer['packet_count']:,} packets read."
 
     def _check_strings(self, data):
-        strings = self.file_analyzer.extract_strings(data)
+        strings = file_analyzer.read_text(data)
         note = f"{strings['total_strings']:,} pieces of text read."
         if not strings['suspicious_strings']:
             return strings, [], note
@@ -359,6 +359,19 @@ class ScanOrchestrator:
         if not url:
             raise CheckFailed('The analysis service is not set up.', can_retry=False)
         return MLClient(base_url=url)
+
+
+def off_the_loop(work: Callable[[], Any]) -> Any:
+    """Read a file without holding up the requests that the same process answers meanwhile.
+
+    The web server runs everything in one thread and switches whenever something waits. Reading
+    a file never waits, so it goes to a real thread of its own.
+    """
+    try:
+        from gevent import get_hub, monkey
+    except ImportError:
+        return work()
+    return get_hub().threadpool.apply(work) if monkey.is_module_patched('threading') else work()
 
 
 def _first(addresses: list[str]) -> str:
