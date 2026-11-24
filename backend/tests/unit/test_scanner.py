@@ -47,9 +47,13 @@ def scan(tmp_path, monkeypatch):
 
         monkeypatch.setattr(module, 'MLClient', Service)
         if data.startswith(b'MZ'):
-            monkeypatch.setattr(module.FileAnalyzer, 'parse_pe_headers', staticmethod(lambda _: program or pe()))
+            def read_program(_):
+                if isinstance(program, Exception):
+                    raise program
+                return program or pe()
+            monkeypatch.setattr(module.file_analyzer, 'read_program', read_program)
         result = module.ScanOrchestrator().run_scan(
-            str(path), options, rules if callable(rules) else (lambda: rules or []), url)
+            str(path), options, rules if callable(rules) else (lambda: rules or []), url, on_progress=on_progress)
         result['states'] = {check['id']: check['state'] for check in result['checks']}
         result['titles'] = [finding['title'] for finding in result['findings']]
         result['sent'] = sent
@@ -141,7 +145,7 @@ def test_notable_functions(scan):
 
 
 def test_an_unreadable_program_is_a_failed_check(scan):
-    result = scan(PROGRAM, 'a.exe', program={'is_pe': False, 'error': 'struct error at C:/tmp/x'})
+    result = scan(PROGRAM, 'a.exe', program=ValueError('struct error at C:/tmp/x'))
     assert result['states']['program'] == 'failed'
     assert 'C:/tmp' not in check(result, 'program')['reason']
 
