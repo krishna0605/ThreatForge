@@ -1,8 +1,10 @@
 """Which checks run on which file, and what each of them reports."""
+import threading
+
 import pytest
 
 from app.services import scanner as module
-from app.services.scan_checks import CheckFailed
+from app.services.scan_checks import NAMES, CheckFailed
 
 PNG, JPEG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 64, b'\xff\xd8\xff' + b'\x00' * 64
 PROGRAM, PCAP, PCAPNG = b'MZ' + b'\x00' * 64, b'\xd4\xc3\xb2\xa1' + b'\x00' * 64, b'\x0a\x0d\x0d\x0a' + b'\x00' * 64
@@ -21,7 +23,7 @@ def pe(sections=(), imports=()):
 @pytest.fixture
 def scan(tmp_path, monkeypatch):
     """Scan some bytes with a stand-in for the ML service, and return the result."""
-    def run(data, name, options=None, rules=None, url='http://ml', answer=None, program=None):
+    def run(data, name, options=None, rules=None, url='http://ml', answer=None, program=None, on_progress=None):
         path = tmp_path / name
         path.write_bytes(data)
         sent = []
