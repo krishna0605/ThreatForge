@@ -21,8 +21,11 @@ _in_memory: dict[str, dict[str, str]] = {}
 def store(scan_id: str, states: dict[str, str]):
     redis_client = get_redis_client()
     if redis_client:
-        redis_client.set(KEY + scan_id, json.dumps(states), ex=KEEP_SECONDS)
-        return
+        try:
+            redis_client.set(KEY + scan_id, json.dumps(states), ex=KEEP_SECONDS)
+            return
+        except Exception as error:
+            logger.warning('The progress of a scan stays in memory: %s', error)
     _in_memory[scan_id] = states
     while len(_in_memory) > MOST_IN_MEMORY:
         _in_memory.pop(next(iter(_in_memory)))
