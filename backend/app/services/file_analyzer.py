@@ -124,11 +124,12 @@ def read_text(data: bytes) -> dict[str, Any]:
             'ips': addresses,
             'emails': EMAIL.findall(text) if '@' in text else [],
             'registry_keys': REGISTRY_PATH.findall(text) if 'hkey_' in low else [],
-            'commands': [command for command in commands if command in low],
+            'commands': [command for command in COMMANDS if command in low],
         }
         for name, values in here.items():
-            if values:
+            if values and len(found[name]) < MOST[name]:
                 found[name].update(dict.fromkeys(values))
-        if any(here.values()) or (len(text) >= 40 and PACKED_TEXT.search(text)):
+        if len(found['suspicious_strings']) < MOST['suspicious_strings'] and (
+                any(here.values()) or (len(text) >= 40 and PACKED_TEXT.search(text))):
             found['suspicious_strings'][text[:200]] = None
-    return {'total_strings': len(pieces), **{name: list(values)[:MOST[name]] for name, values in found.items()}}
+    return {'total_strings': total, **{name: list(values)[:MOST[name]] for name, values in found.items()}}
