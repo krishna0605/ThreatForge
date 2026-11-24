@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from postgrest.exceptions import APIError
 
 from ..supabase_client import supabase
+from . import scan_progress
 from .scan_checks import failed_checks
 from .verdict import WORST_FIRST
 
@@ -155,6 +156,8 @@ def detail(scan: dict, files: list[dict] | None = None, findings: list[dict] | N
         'files': [{key: file.get(key) for key in FILE_FIELDS} for file in files or []],
         'findings': [present_finding(finding) for finding in findings or []],
     }
+    if scan.get('status') == 'running':
+        answer['progress'] = scan_progress.load(scan['id'])
     if shared:
         answer.pop('reviewed_at')
         return answer
