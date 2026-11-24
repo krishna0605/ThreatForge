@@ -78,6 +78,17 @@ class CheckList:
             'ms': round((time.monotonic() - started) * 1000) if started is not None else None,
             'result': result,
         })
+        if self._on_progress:
+            try:
+                self._on_progress({check['id']: check['state'] for check in self.checks})
+            except Exception:
+                logger.warning('The progress of a scan could not be stored', exc_info=True)
+
+    def sort(self):
+        """Checks may finish in any order, but are always shown in the same one."""
+        order = list(NAMES)
+        self.checks.sort(key=lambda check: order.index(check['id']))
+        self.findings.sort(key=lambda finding: order.index(finding['check']))
 
 
 def failed_checks(checks: list[dict] | None) -> list[dict]:
