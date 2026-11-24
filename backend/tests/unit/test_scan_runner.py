@@ -3,7 +3,7 @@ import uuid
 
 import pytest
 
-from app.services import scan_results, scan_runner, scanner
+from app.services import scan_progress, scan_results, scan_runner, scanner
 from app.services.scan_checks import CheckFailed
 from tests.fake_supabase import FakeSupabase
 
@@ -69,7 +69,7 @@ def test_a_failed_check_can_be_tried_again(setup, monkeypatch):
 
     class Awake(Asleep):
         def analyze_image(self, *_):
-            return {'has_hidden_data': False}
+            return {'has_hidden_data': False, 'score': 2, 'attached': None, 'bits': {'checked': True, 'score': 2}}
 
     picture = b'\x89PNG\r\n\x1a\n marker'
     monkeypatch.setattr(scanner, 'MLClient', Asleep)
