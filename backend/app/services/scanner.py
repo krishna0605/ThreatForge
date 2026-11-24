@@ -293,7 +293,8 @@ class ScanOrchestrator:
             return answer, findings, 'There are signs of hidden data.'
         if bits.get('checked'):
             return answer, [], 'No signs of hidden data.'
-        return answer, [], f"Nothing is attached. The colors cannot be checked: {bits.get('reason') or 'unknown reason.'}"
+        reason = bits.get('reason') or 'unknown reason.'
+        return answer, [], f'Nothing is attached. The colors cannot be checked: {reason}'
 
     def _check_capture(self, data, ml_service_url, kind):
         answer = self._service(ml_service_url).analyze_capture(data, f"sample{kind['extension']}")
@@ -304,7 +305,8 @@ class ScanOrchestrator:
 
         findings = []
         for pattern in patterns[:MOST_PATTERNS]:
-            title, advice = ATTACKS.get(pattern['kind'], ('Unusual traffic', 'Look at which device made the connections, and why.'))
+            title, advice = ATTACKS.get(
+                pattern['kind'], ('Unusual traffic', 'Look at which device made the connections, and why.'))
             similar = pattern.get('attack_like')
             sure = similar is None or similar >= 0.5
             findings.append({
@@ -321,7 +323,8 @@ class ScanOrchestrator:
             findings.append({
                 'finding_type': 'network',
                 'severity': 'medium' if len(names) >= 3 else 'low',
-                'title': f"{len(names)} website name{'' if len(names) == 1 else 's'} that look{'s' if len(names) == 1 else ''} made up",
+                'title': '1 website name that looks made up' if len(names) == 1
+                         else f'{len(names)} website names that look made up',
                 'description': 'Harmful programs often make up long random names to find their server.',
                 'details': {'suspicious_domains': names},
                 'remediation': 'Check whether you know these names, and which device asked for them.',
