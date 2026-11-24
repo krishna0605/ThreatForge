@@ -157,7 +157,8 @@ class ScanOrchestrator:
 
         findings = []
         for section in program['sections']:
-            if section['executable'] and section['entropy'] > PACKED_SECTION_ENTROPY:
+            # .NET programs keep their pictures next to their code, so the value says nothing there.
+            if section['executable'] and section['entropy'] > PACKED_SECTION_ENTROPY and not program.get('dotnet'):
                 findings.append({
                     'finding_type': 'pe_header',
                     'severity': 'high',
@@ -274,7 +275,8 @@ class ScanOrchestrator:
                 'description': f"{attached['size']:,} bytes follow after the end of the picture. Programs that show "
                                'pictures skip them, so nobody sees that they are there.',
                 'details': {'attached': attached},
-                'remediation': 'Ask where the picture comes from. The attached part can be cut off and scanned on its own.',
+                'remediation': 'Ask where the picture comes from. '
+                               'The attached part can be cut off and scanned on its own.',
             })
         if (bits.get('score') or 0) >= SUSPICIOUS_FROM:
             findings.append({
