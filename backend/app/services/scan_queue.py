@@ -147,26 +147,17 @@ def _work(app, redis_client):
             finally:
                 _local_queue.task_done()
             continue
-
-        if redis_client is None or time.monotonic() < redis_retry_at:
-            try:
-                local_job = _local_queue.get(timeout=BLOCK_TIMEOUT_SECONDS)
-            except queue.Empty:
-                continue
-            try:
-                _run_job(app, local_job)
-            finally:
-                _local_queue.task_done()
+        if not use_redis:
             continue
 
         try:
-            job = _pop_redis_job(redis_client)
+            if time.monotonic() >= next_look_at:
+                _say_alive(redis_client)
+                _bring_back_lost_jobs(redis_client)
+                next_look_at = time.monotonic() + LOOK_FOR_LOST_SECONDS
+            _run_redis_job(app, redis_client)
         except Exception as e:
             # Transient Redis failure: keep serving the local queue and retry later
             # instead of abandoning Redis (where other requests keep pushing jobs).
             logger.warning("Redis scan queue read failed, retrying in %ss: %s", REDIS_RETRY_DELAY_SECONDS, e)
             redis_retry_at = time.monotonic() + REDIS_RETRY_DELAY_SECONDS
-            continue
-
-        if job is not None:
-            _run_job(app, job)
