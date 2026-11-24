@@ -69,6 +69,17 @@ def perform_scan_job(job: dict):
             remove_upload(job['file_path'])
 
 
+def is_finished(scan_id: str) -> bool:
+    rows = supabase.table('scans').select('status').eq('id', scan_id).limit(1).execute().data
+    return not rows or rows[0]['status'] not in ('queued', 'running')
+
+
+def give_up(job: dict):
+    """Mark a scan as failed and delete its file."""
+    _mark_failed(job['scan_id'])
+    remove_upload(job.get('file_path'))
+
+
 def _load_rules(user_id: str, ruleset: str | None) -> list[dict]:
     try:
         query = supabase.table('yara_rules').select('id, name, rule_content, category, severity, is_builtin') \
