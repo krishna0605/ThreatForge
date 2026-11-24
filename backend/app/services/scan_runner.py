@@ -127,26 +127,32 @@ def _run_scan(job: dict) -> bool:
     scan_id = job['scan_id']
     options = job.get('options') or {}
     try:
-        supabase.table('scans').update({'status': 'running'}).eq('id', scan_id).execute()
+        # The database answers while the file is read, so no check waits for it.
+        with ThreadPoolExecutor(max_workers=2) as beside:
+            started = beside.submit(
+                supabase.table('scans').update({'status': 'running'}).eq('id', scan_id).execute)
+            rules = beside.submit(_load_rules, job['user_id'], options.get('yara_ruleset'))
+            result = ScanOrchestrator().run_scan(
+                file_path=job['file_path'],
+                options=options,
+                load_rules=rules.result,
+                ml_service_url=current_app.config.get('ML_SERVICE_URL'),
+                filename=job['filename'],
+                on_progress=partial(scan_progress.store, scan_id),
+            )
+            started.result()
+            findings = result['findings']
+            threats = sum(1 for finding in findings if finding['severity'] in SERIOUS)
 
-        result = ScanOrchestrator().run_scan(
-            file_path=job['file_path'],
-            options=options,
-            load_rules=lambda: _load_rules(job['user_id'], options.get('yara_ruleset')),
-            ml_service_url=current_app.config.get('ML_SERVICE_URL'),
-            filename=job['filename'],
-        )
-        findings = result['findings']
-        threats = sum(1 for finding in findings if finding['severity'] in SERIOUS)
-
-        supabase.table('scan_files').update({
-            'file_hash_sha256': result['metadata'].get('sha256'),
-            'mime_type': result['metadata'].get('mime_type'),
-            'entropy': result['entropy'],
-        }).eq('id', job['scan_file_id']).execute()
-        if job.get('retry'):
-            supabase.table('findings').delete().eq('scan_id', scan_id).execute()
-        _save_findings(scan_id, job['scan_file_id'], findings)
+            described = beside.submit(supabase.table('scan_files').update({
+                'file_hash_sha256': result['metadata'].get('sha256'),
+                'mime_type': result['metadata'].get('mime_type'),
+                'entropy': result['entropy'],
+            }).eq('id', job['scan_file_id']).execute)
+            if job.get('retry'):
+                supabase.table('findings').delete().eq('scan_id', scan_id).execute()
+            _save_findings(scan_id, job['scan_file_id'], findings)
+            described.result()
         supabase.table('scans').update({
             'status': 'completed',
             'threats_found': threats,
@@ -158,6 +164,8 @@ def _run_scan(job: dict) -> bool:
         logger.exception("Scan %s could not be finished", scan_id)
         _mark_failed(scan_id)
         return True
+    finally:
+        scan_progress.forget(scan_id)
 
     _tell_the_user(job, result, threats)
     return any(check['can_retry'] for check in failed_checks(result['checks']))
