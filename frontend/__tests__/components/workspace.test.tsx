@@ -192,7 +192,12 @@ describe('ScanPage', () => {
     show(<ScanPage id="scan-1" />);
     await act(() => jest.advanceTimersByTimeAsync(10));
     expect(screen.getByText('Checking the file')).toBeInTheDocument();
-    await act(() => jest.advanceTimersByTimeAsync(1600));
+    expect(screen.getAllByText('Running')).toHaveLength(4);
+    await act(() => jest.advanceTimersByTimeAsync(310));
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'File detailsDone', 'Detection rulesDone', 'Network trafficNot needed', 'Malware modelRunning',
+    ]);
+    await act(() => jest.advanceTimersByTimeAsync(310));
     expect(screen.getByText('Take a closer look before you use this file')).toBeInTheDocument();
     jest.useRealTimers();
   });
