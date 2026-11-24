@@ -1,6 +1,7 @@
 """What the scanner reads from a file."""
 import hashlib
 import random
+import time
 
 import pefile
 import pytest
@@ -42,6 +43,7 @@ def test_read_program():
     assert found['is_pe'] and found['number_of_sections'] == len(found['sections'])
     assert found['imports'] == [
         {'dll': 'KERNEL32.dll', 'functions': ['CreateFileW', 'WriteFile']}, {'dll': 'USER32.dll', 'functions': ['MessageBoxW']}]
+    assert found['dotnet'] is False
     code = found['sections'][0]
     assert (code['name'], code['executable']) == ('.text', True)
 
@@ -84,6 +86,26 @@ class TestReadText:
     def test_gives_the_same_order_every_time(self):
         data = b'\x00'.join(b'http://site-%d.test' % number for number in range(9))
         assert read_text(data)['urls'] == [f'http://site-{number}.test' for number in range(9)]
+
+    def test_text_is_never_cut_in_two(self, monkeypatch):
+        chance = random.Random(3)
+        data = b''.join(
+            chance.randbytes(chance.randint(0, 40)) + (b'narrow text %d' % at if at % 2 else f'wide text {at}'.encode('utf-16-le')) + b'\0\x01'
+            for at in range(400))
+        whole = read_text(data)
+        for size in (1, 7, 64, 1000):
+            monkeypatch.setattr(file_analyzer, 'PART_SIZE', size)
+            assert read_text(data) == whole
+        assert whole['total_strings'] > 400
+
+    @pytest.mark.parametrize('data', [
+        b'a' * 3_000_000 + b'@', b'a@' * 1_500_000, b'a.' * 1_500_000 + b'@b', b'1.' * 1_500_000, b'http://' * 400_000,
+        b'A\0' * 1_500_000, bytes(3_000_000), b'\xff' * 3_000_000, b'version ' * 300_000 + b'...', b'word @ ... :// ' * 200_000,
+    ], ids=lambda data: str(data[:12]))
+    def test_no_file_can_slow_it_down(self, data):
+        started = time.perf_counter()
+        read_text(data)
+        assert time.perf_counter() - started < 4
 
     def test_an_empty_file(self):
         found = read_text(b'')
