@@ -1,4 +1,4 @@
-import { Check as Tick, CircleAlert, CircleDashed, Info, Minus, type LucideIcon } from 'lucide-react';
+import { Check as Tick, CircleAlert, CircleDashed, Info, LoaderCircle, Minus, type LucideIcon } from 'lucide-react';
 import { describeState, toneText } from '@/lib/scanResult';
 import type { Check, ScanDetail } from '@/lib/scans';
 
@@ -17,6 +17,31 @@ export function CheckState({ check, scan, short = false }: { check: Check; scan:
       <Icon size={16} strokeWidth={2} className="shrink-0" />
       <span className={short ? 'sr-only' : 'font-medium'}>{label}</span>
     </span>
+  );
+}
+
+const ENDED: Record<string, [LucideIcon, string, string]> = {
+  clear: [Tick, 'Done', 'text-accent'],
+  // What it means is only known when all checks are done.
+  found: [Tick, 'Done', 'text-accent'],
+  failed: [CircleDashed, 'Could not run', 'text-ink'],
+};
+
+/** The checks of a running scan, each ticked off as soon as it ends. */
+export function CheckProgress({ checks }: { checks: NonNullable<ScanDetail['progress']> }) {
+  return (
+    <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+      {checks.map(({ id, name, state }) => {
+        const [Icon, label, color] = state ? (ENDED[state] ?? [Minus, 'Not needed', 'text-mute']) : [LoaderCircle, 'Running', 'text-mute'];
+        return (
+          <li key={id} className={`flex items-center gap-2.5 ${state ? 'text-ink' : 'text-mute'}`}>
+            <Icon size={18} strokeWidth={2} className={`shrink-0 ${color} ${state ? '' : 'animate-spin'}`} />
+            <span>{name}</span>
+            <span className="sr-only">{label}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
