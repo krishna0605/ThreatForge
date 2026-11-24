@@ -97,6 +97,35 @@ def test_rules_that_cannot_be_loaded(setup, monkeypatch):
     assert 'password' not in str(scan)
 
 
+def test_the_page_sees_each_finished_check(setup, monkeypatch):
+    shown = []
+    storing = scan_progress.store
+
+    def store(scan_id, states):
+        storing(scan_id, states)
+        page = scan_results.detail({**scan_results.load_scan(SCAN_ID), 'status': 'running'})
+        shown.append([check['id'] for check in page['progress'] if check['state']])
+    monkeypatch.setattr(scan_progress, 'store', store)
+    assert 'progress' not in setup()
+    assert [len(done) for done in shown] == list(range(1, 9))
+    assert all(check['state'] is None for check in scan_progress.load(SCAN_ID))
+
+
+def test_a_scan_ends_even_if_its_progress_cannot_be_stored(setup, monkeypatch):
+    def broken(*args):
+        raise ConnectionError('gone')
+    monkeypatch.setattr(scan_progress, 'store', broken)
+    assert setup()['verdict'] == 'clean'
+
+
+def test_giving_up(setup, tmp_path):
+    assert not scan_runner.is_finished(SCAN_ID)
+    (tmp_path / 'upload').write_bytes(b'x')
+    scan_runner.give_up({'scan_id': SCAN_ID, 'file_path': str(tmp_path / 'upload')})
+    assert scan_runner.is_finished(SCAN_ID) and scan_runner.is_finished(str(uuid.UUID(int=99)))
+    assert not (tmp_path / 'upload').exists()
+
+
 def test_a_crash_marks_the_scan_as_failed(setup, monkeypatch):
     def crash(*args, **kwargs):
         raise MemoryError('out of memory')
