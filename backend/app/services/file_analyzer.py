@@ -95,7 +95,8 @@ def read_program(data: bytes) -> dict[str, Any]:
         } for section in pe.sections],
         'imports': [{
             'dll': library.dll.decode('utf-8', errors='replace'),
-            'functions': [function.name.decode('utf-8', errors='replace') for function in library.imports if function.name],
+            'functions': [
+                function.name.decode('utf-8', errors='replace') for function in library.imports if function.name],
         } for library in getattr(pe, 'DIRECTORY_ENTRY_IMPORT', [])],
         'entry_point': hex(pe.OPTIONAL_HEADER.AddressOfEntryPoint),
         'image_base': hex(pe.OPTIONAL_HEADER.ImageBase),
