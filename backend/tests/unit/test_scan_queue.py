@@ -68,11 +68,23 @@ class _Redis:
 @pytest.fixture
 def ran_jobs(monkeypatch):
     ran = []
-    monkeypatch.setattr('app.services.scan_runner.perform_scan_job', lambda job: ran.append(job['scan_id']))
+    monkeypatch.setattr('app.services.scan_runner.perform_scan_job',
+                        lambda job: ran.append(job['scan_id'] + (' again' if job.get('retry') else '')))
     monkeypatch.setattr(scan_queue, '_local_queue', queue.Queue())
     monkeypatch.setattr(scan_queue, 'REDIS_RETRY_DELAY_SECONDS', 0)
     monkeypatch.setattr(scan_queue, '_reap', lambda app: None)
     return ran
+
+
+@pytest.fixture
+def work(monkeypatch):
+    """Let the worker run until the queue is empty."""
+    def run(fake):
+        monkeypatch.setattr(scan_queue, 'get_blocking_redis_client', lambda _: fake)
+        with pytest.raises(_Stop):
+            scan_queue._worker_loop(MagicMock())
+        return fake
+    return run
 
 
 def _job(scan_id):
