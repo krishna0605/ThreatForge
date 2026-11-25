@@ -55,3 +55,7 @@ def test_a_page_still_opens_without_progress(monkeypatch):
     fake.broken = True
     monkeypatch.setattr(scan_progress, 'get_redis_client', lambda: fake)
     assert states('a') == {}
+    scan_progress.store('a', {'file': 'clear'})
+    assert states('a') == {'file': 'clear'}
+    scan_progress.forget('a')
+    assert states('a') == {}
