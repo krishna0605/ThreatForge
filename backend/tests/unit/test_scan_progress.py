@@ -9,6 +9,8 @@ class Redis(dict):
     broken = False
 
     def set(self, name, value, ex):
+        if self.broken:
+            raise ConnectionError('gone')
         self[name] = value
         assert ex == scan_progress.KEEP_SECONDS
 
@@ -50,7 +52,7 @@ def test_memory_does_not_grow_forever(monkeypatch):
     assert len(scan_progress._in_memory) == scan_progress.MOST_IN_MEMORY and states('0') == {}
 
 
-def test_a_page_still_opens_without_progress(monkeypatch):
+def test_progress_stays_in_memory_while_redis_is_gone(monkeypatch):
     fake = Redis()
     fake.broken = True
     monkeypatch.setattr(scan_progress, 'get_redis_client', lambda: fake)
