@@ -49,5 +49,5 @@ def forget(scan_id: str):
     if redis_client:
         try:
             redis_client.delete(KEY + scan_id)
-        except Exception:
-            logger.warning('The progress of a scan could not be removed', exc_info=True)
+        except Exception as error:
+            logger.warning('The progress of a scan could not be removed: %s', error)
