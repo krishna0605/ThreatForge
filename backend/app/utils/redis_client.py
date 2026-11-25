@@ -9,12 +9,30 @@ REST_SECONDS = 15
 # Initialize Redis client (optional — graceful if redis package not installed)
 try:
     import redis
+
+    class PatientRedis(redis.Redis):
+        """Fails at once for a while after the connection broke.
+
+        Looking for a server that is gone takes seconds, and nearly every request asks Redis
+        something. Everything that uses it works without it, so nobody should wait for it.
+        """
+        resting_until = 0.0
+
+        def execute_command(self, *args, **options):
+            if time.monotonic() < PatientRedis.resting_until:
+                raise redis.exceptions.ConnectionError('Redis could not be reached a moment ago')
+            try:
+                return super().execute_command(*args, **options)
+            except (redis.exceptions.ConnectionError, redis.exceptions.TimeoutError):
+                PatientRedis.resting_until = time.monotonic() + REST_SECONDS
+                raise
+
     if os.getenv('FLASK_ENV') == 'testing':
         redis_client = None
     else:
         redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
         try:
-            redis_client = redis.from_url(
+            redis_client = PatientRedis.from_url(
                 redis_url,
                 decode_responses=True,
                 socket_connect_timeout=0.5,
