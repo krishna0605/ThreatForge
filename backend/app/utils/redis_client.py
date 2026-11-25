@@ -1,7 +1,10 @@
 import os
 import logging
+import time
 
 logger = logging.getLogger('threatforge.redis')
+
+REST_SECONDS = 15
 
 # Initialize Redis client (optional — graceful if redis package not installed)
 try:
