@@ -33,13 +33,14 @@ def store(scan_id: str, states: dict[str, str]):
 
 def load(scan_id: str) -> list[dict]:
     """All checks in their usual order. The state is None while a check has not finished."""
-    states = _in_memory.get(scan_id) or {}
+    states = _in_memory.get(scan_id)
     redis_client = get_redis_client()
-    if redis_client:
+    if redis_client and not states:
         try:
             states = json.loads(redis_client.get(KEY + scan_id) or '{}')
-        except Exception:
-            logger.warning('The progress of a scan could not be read', exc_info=True)
+        except Exception as error:
+            logger.warning('The progress of a scan could not be read: %s', error)
+    states = states or {}
     return [{'id': check_id, 'name': name, 'state': states.get(check_id)} for check_id, name in NAMES.items()]
 
 
