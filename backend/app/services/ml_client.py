@@ -42,7 +42,9 @@ class MLClient:
         for attempt in (1, 2):
             try:
                 response = _session.post(
-                    f'{self.base_url}{path}', files={'file': (name, data)}, headers=self._get_headers(), timeout=timeout)
+                    f'{self.base_url}{path}', files={'file': (name, data)}, headers=self._get_headers(),
+                    timeout=timeout,
+                )
                 if response.status_code not in WAKING_UP:
                     break
             except requests.Timeout as error:
