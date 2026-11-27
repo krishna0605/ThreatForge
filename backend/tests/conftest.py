@@ -17,6 +17,7 @@ os.environ.setdefault('FLASK_ENV', 'testing')
 
 # ── 2. Pre-mock supabase.create_client so no real connection is made ──
 from unittest.mock import MagicMock, patch
+import httpx
 import supabase as _supabase_pkg
 
 _mock_client = MagicMock()
@@ -34,6 +35,9 @@ _mock_client.table.return_value.select.return_value.eq.return_value \
     .limit.return_value.execute.return_value = _mock_execute_result
 _mock_client.table.return_value.select.return_value.eq.return_value \
     .execute.return_value = _mock_execute_result
+
+# The app replaces these connections with ones that stay open longer.
+_mock_client.postgrest.session = httpx.Client(base_url='http://database.test')
 
 _supabase_pkg.create_client = MagicMock(return_value=_mock_client)
 
