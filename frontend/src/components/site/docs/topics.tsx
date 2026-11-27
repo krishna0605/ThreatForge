@@ -140,20 +140,22 @@ export const TOPICS: Topic[] = [
         body: (
           <>
             <p>
-              Every finding adds points for its severity, multiplied by how confident the check is. The total stops at 100.
+              The worst finding sets the range, and how sure the check is sets the place in it. More findings add a
+              little, but many small ones never make a file malicious.
             </p>
-            <div className="mt-5 max-w-md">
+            <div className="mt-5 max-w-xl">
               <Facts
-                caption="Points per severity"
-                head={['Severity', 'Points']}
+                caption="Range of the score for the worst finding"
+                head={['Worst finding', 'Score', 'Result']}
                 rows={[
-                  ['Critical', 40],
-                  ['High', 25],
-                  ['Medium', 10],
-                  ['Low', 3],
+                  ['None, a note or low', '0 to 29', 'Clean'],
+                  ['Medium', '30 to 54', 'Suspicious'],
+                  ['High', '55 to 79', 'Suspicious'],
+                  ['Critical, or high from two checks', '80 to 100', 'Malicious'],
                 ]}
               />
             </div>
+            <p className="mt-5">If a check could not run, a file is called incomplete instead of clean.</p>
           </>
         ),
       },
