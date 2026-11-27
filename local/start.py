@@ -3,6 +3,10 @@
     python local/start.py            start everything except the website
     python local/start.py web        start the website against it, on http://localhost:3000
     python local/start.py samples D  scan every file in folder D as the demo account
+    python local/start.py check      send test files through it and compare the results,
+                                     then switch parts of it off (names of cases run only those)
+    python local/start.py installed 500
+                                     scan programs of this Windows computer and count the warnings
     python local/start.py stop       stop it and keep the data
     python local/start.py reset      stop it and delete the data
 
