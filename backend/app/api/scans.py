@@ -99,9 +99,7 @@ def create_scan():
             storage_path=file_path,
             uploaded_at=datetime.now(timezone.utc)
         )
-        supabase.table('scan_files').insert(scan_file_model.to_dict()).execute()
-
-        supabase.table('activity_logs').insert({
+        activity = supabase.table('activity_logs').insert({
             'user_id': user_id,
             'action': 'scan_queued',
             'resource_type': 'scan',
