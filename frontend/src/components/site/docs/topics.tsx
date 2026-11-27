@@ -74,8 +74,9 @@ export const TOPICS: Topic[] = [
         title: 'When a scan is slow',
         body: (
           <p>
-            A busy or sleeping model service can keep a scan waiting. Reports that are already finished stay available. If
-            the server restarts in the middle of a scan, that scan is marked as failed so it does not wait forever.
+            A sleeping model service can keep a scan waiting. The page shows each check as soon as it is done, and
+            finished reports stay available. If the server restarts in the middle of a scan, the scan starts again within
+            a minute.
           </p>
         ),
       },
