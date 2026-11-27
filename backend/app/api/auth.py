@@ -4,29 +4,29 @@ import os
 from flask import g, jsonify, request
 from flask_jwt_extended import (
     create_access_token, create_refresh_token,
-    jwt_required, get_jwt_identity, get_jwt
+    jwt_required, get_jwt_identity, get_jwt, verify_jwt_in_request,
 )
 import requests
 import uuid
 import logging
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-
-from supabase import AuthApiError
 
 from . import api_bp
 from ..extensions import limiter
 from ..supabase_client import supabase, user_auth
 from ..models.user import UserModel
 from .security import parse_user_agent
-from ..services import activity, allowlist, second_step
+from ..services import accounts, activity, second_step, sessions
 from ..services.auth_service import revoke_token, token_session
 from ..utils.responses import success_response, error_response
 from ..utils.auth import get_current_user_id
 from ..utils.crypto import CryptoError
+from ..utils.links import frontend_url
 from ..utils.validation import validate_json
 from ..schemas.auth import (
-    ForgotPasswordSchema, GoogleAuthSchema, LoginSchema, MFASchema, ProfileSchema, SignupSchema,
+    ForgotPasswordSchema, GoogleAuthSchema, LoginSchema, MFASchema, ProfileSchema, ResetPasswordSchema, SignupSchema,
 )
 
 logger = logging.getLogger('threatforge.auth')
@@ -36,6 +36,8 @@ MFA_UNAVAILABLE_MESSAGE = (
     'MFA verification is temporarily unavailable. Retry shortly or contact support.'
 )
 SIGN_IN_UNAVAILABLE_MESSAGE = 'Sign-in is temporarily unavailable. Please try again shortly.'
+# Six digits can be guessed when someone may try often enough, from many addresses.
+CODES_PER_ACCOUNT = '20/hour'
 
 
 def create_mfa_login_token(user_id: str) -> str:
@@ -204,12 +206,30 @@ def start_session(user, action):
     }
 
 
-def open_session(user, action):
-    """Answer a completed sign-in, unless the account only allows other networks."""
-    if allowlist.refuses(str(user.id), request.remote_addr):
-        activity.record(str(user.id), 'login_refused', details={'reason': 'allowlist'})
+def finish_sign_in(account: accounts.Account, action: str, ask_for_code: bool = False):
+    """Answer a sign-in: with a session, with the wish for a code, or with a refusal."""
+    user_id = str(account.user.id)
+    if not account.allows(request.remote_addr):
+        activity.record(user_id, 'login_refused', details={'reason': 'allowlist'})
         return error_response('This account does not allow sign-ins from your address.', 403)
-    return success_response(start_session(user, action))
+    if ask_for_code:
+        # Only good for sending the code, and only for a few minutes.
+        return success_response(
+            {'mfa_required': True, 'temp_token': create_mfa_login_token(user_id)}, message='MFA verification required')
+    return success_response(start_session(account.user, action))
+
+
+def confirmed(proof, **guess: str) -> accounts.Account | None:
+    """The account whose id `proof` returns.
+
+    Its data is asked for at the same time, by what the request says about itself. It only
+    counts when it belongs to the person who was confirmed.
+    """
+    with ThreadPoolExecutor(max_workers=1) as beside:
+        early = beside.submit(accounts.find, **guess)
+        user_id = proof()
+        account = early.result()
+    return account if account and str(account.user.id) == user_id else accounts.find(id=user_id)
 
 
 @api_bp.route('/auth/login', methods=['POST'])
