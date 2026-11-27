@@ -43,24 +43,6 @@ def parse_user_agent(text: str) -> dict:
     return {'browser': named(BROWSERS, 'Unknown browser'), 'os': named(SYSTEMS, 'unknown system')}
 
 
-def _end_sessions(sessions: list[dict]):
-    for session in sessions:
-        supabase.table('user_sessions').update({'is_revoked': True}).eq('id', session['id']).execute()
-        revoke_token(session['token_jti'])
-
-
-def _open_sessions(user_id: str) -> list[dict]:
-    return supabase.table('user_sessions').select('*').eq('user_id', user_id).eq('is_revoked', False) \
-        .order('last_active_at', desc=True).execute().data or []
-
-
-def _end_other_sessions(user_id: str) -> int:
-    current = token_session(get_jwt())
-    others = [session for session in _open_sessions(user_id) if session['token_jti'] != current]
-    _end_sessions(others)
-    return len(others)
-
-
 @security_bp.route('/auth/change-password', methods=['PUT'])
 @jwt_required()
 @limiter.limit('5/minute')
@@ -82,7 +64,7 @@ def change_password():
         return jsonify({'error': 'The current password is not correct.'}), 400
 
     supabase.auth.admin.update_user_by_id(user_id, {'password': wanted.new_password})
-    ended = _end_other_sessions(user_id)
+    ended = sessions.end_all(user_id, but=token_session(get_jwt()))
     activity.record(user_id, 'password_changed', details={'signed_out': ended})
     return jsonify({'message': 'Password changed', 'signed_out': ended}), 200
 
@@ -121,7 +103,7 @@ def get_sessions():
     return jsonify({'sessions': [{
         **{name: session.get(name) for name in ('id', 'browser', 'os', 'ip_address', 'last_active_at', 'created_at')},
         'is_current': session['token_jti'] == current,
-    } for session in _open_sessions(get_current_user_id())[:50]]}), 200
+    } for session in sessions.open_sessions(get_current_user_id())[:50]]}), 200
 
 
 @security_bp.route('/security/sessions', methods=['DELETE'])
@@ -129,7 +111,7 @@ def get_sessions():
 def end_other_sessions():
     """Sign out every device except this one."""
     user_id = get_current_user_id()
-    ended = _end_other_sessions(user_id)
+    ended = sessions.end_all(user_id, but=token_session(get_jwt()))
     if ended:
         activity.record(user_id, 'sessions_ended', 'session', details={'signed_out': ended})
     return jsonify({'message': 'Other devices signed out', 'signed_out': ended}), 200
@@ -140,12 +122,12 @@ def end_other_sessions():
 def end_session(session_id):
     """Sign out one device."""
     user_id = get_current_user_id()
-    session = next((item for item in _open_sessions(user_id) if item['id'] == str(session_id)), None)
+    session = next((item for item in sessions.open_sessions(user_id) if item['id'] == str(session_id)), None)
     if not session:
         return jsonify({'error': 'This device is already signed out.'}), 404
     if session['token_jti'] == token_session(get_jwt()):
         return jsonify({'error': 'This is the device you are using. Use Sign out instead.'}), 400
-    _end_sessions([session])
+    sessions.end([session])
     activity.record(user_id, 'session_ended', 'session', str(session_id),
                     {'browser': session.get('browser'), 'os': session.get('os')})
     return jsonify({'message': 'Device signed out'}), 200
