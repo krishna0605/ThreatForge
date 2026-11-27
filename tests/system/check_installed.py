@@ -9,7 +9,7 @@ import time
 from collections import Counter
 from itertools import islice
 
-from client import Client
+from client import Client, Refused
 
 MOST_FLAGGED = 0.02
 LIMIT = 45 * 1024 * 1024
@@ -35,6 +35,20 @@ def is_program(path: str) -> bool:
             return 1000 < os.path.getsize(path) < LIMIT and file.read(2) == b'MZ'
     except OSError:
         return False
+
+
+def upload(client: Client, path: str) -> str:
+    """Send one file, and wait when the backend asks for a break."""
+    with open(path, 'rb') as file:
+        data = file.read()
+    for pause in (15, 25, 25, 0):
+        try:
+            return client.upload(os.path.basename(path), data)
+        except Refused as answer:
+            if answer.status != 429 or not pause:
+                raise
+            time.sleep(pause)
+    raise AssertionError('not reached')
 
 
 def run(client: Client, count: int) -> bool:
