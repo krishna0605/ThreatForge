@@ -30,13 +30,33 @@ done
 echo "Checking who can see and change what"
 sql -f "$root/tests/access_rules.sql"
 
-echo "Rolling the last two migrations back and applying them again"
-for name in 0004_scan_results 0003_security_hardening; do
+echo "Rolling the last three migrations back and applying them again"
+for name in 0005_google_second_step 0004_scan_results 0003_security_hardening; do
     sql --single-transaction -f "$root/rollbacks/${name}_rollback.sql"
 done
-for name in 0003_security_hardening 0004_scan_results; do
+sql -c "INSERT INTO auth.users (id, email) VALUES
+    ('eeeeeeee-0000-4000-8000-000000000005', 'eve@example.test'), ('ffffffff-0000-4000-8000-000000000006', 'finn@example.test')"
+sql -c "UPDATE public.profiles SET mfa_enabled = TRUE WHERE id = 'eeeeeeee-0000-4000-8000-000000000005'"
+sql -c "INSERT INTO public.security_preferences (user_id) VALUES ('ffffffff-0000-4000-8000-000000000006')"
+for name in 0003_security_hardening 0004_scan_results 0005_google_second_step; do
     sql --single-transaction -f "$root/migrations/$name.sql"
 done
+echo "Checking that people with a second step are still asked for the code after Google"
+kept="SELECT string_agg(concat_ws(',', user_id, google_second_step, session_timeout_minutes), ' ' ORDER BY user_id)
+    FROM public.security_preferences WHERE user_id::text ~ '^(e|f)'"
+if [ "$(value "$kept")" != 'eeeeeeee-0000-4000-8000-000000000005,t,30 ffffffff-0000-4000-8000-000000000006,f,15' ]; then
+    echo "FAILED: the choice about Google is wrong: $(value "$kept")" >&2
+    exit 1
+fi
+sql -c "UPDATE public.security_preferences SET google_second_step = FALSE"
+sql --single-transaction -f "$root/migrations/0005_google_second_step.sql"
+if [ "$(value "SELECT count(*) FROM public.security_preferences WHERE google_second_step")" != 0 ]; then
+    echo "FAILED: running the migration again changed what people chose" >&2
+    exit 1
+fi
+sql -c "DELETE FROM auth.users WHERE id::text ~ '^(e|f)'"
+
+echo "Checking again who can see and change what"
 sql -f "$root/tests/access_rules.sql"
 
 echo "Checking that results kept in the options move to their columns"
