@@ -461,59 +461,41 @@ def mfa_verify_login():
 @limiter.limit("10/minute")
 @validate_json(GoogleAuthSchema)
 def google_auth():
-    """Exchange Supabase Auth token for Backend JWT."""
-    data = request.validated_data
+    """Sign in with the token Supabase made after Google confirmed the person."""
+    token, person = request.validated_data.access_token, {}
 
-    supabase_token = data.access_token
-
+    def ask_supabase() -> str:
+        person.update(accounts.owner_of(token))
+        return person['id']
     try:
-        # Verify token with Supabase
-        user_response = supabase.auth.get_user(supabase_token)
-        if not user_response.user:
-            return error_response('Invalid Supabase token', 401)
+        account = confirmed(ask_supabase, id=str(accounts.claims(token).get('sub')))
+        account = account or first_google_sign_in(person)
+    except accounts.Refused:
+        return error_response('Google sign-in was not accepted. Please try again.', 401)
+    except Exception as error:
+        logger.error("Google sign-in failed: %s", error)
+        return error_response(SIGN_IN_UNAVAILABLE_MESSAGE, 503)
+    return finish_sign_in(
+        account, 'login_google', ask_for_code=account.asks_for_code(with_google=accounts.is_from_google(token)))
 
-        auth_user = user_response.user
-        user_id = auth_user.id
-        email = auth_user.email
 
-        # Check/Create Profile
-        user = get_user_by_id(user_id)
-        if not user:
-            # First time login with Google -> Create Profile
-            display_name = auth_user.user_metadata.get('full_name') or email.split('@')[0]
-            avatar_url = auth_user.user_metadata.get('avatar_url') or auth_user.user_metadata.get('picture')
-
-            profile_data = {
-                'id': user_id,
-                'email': email,
-                'display_name': display_name,
-                'role': 'analyst',
-                'avatar_url': avatar_url,
-                'mfa_enabled': False  # Google controls MFA mostly, but we can enable ours too
-            }
-            try:
-                supabase.table('profiles').insert(profile_data).execute()
-                user = UserModel.from_dict(profile_data)
-            except Exception as e:
-                logger.error("Profile creation failed: %s", e)
-                # Try fetch again just in case race condition
-                user = get_user_by_id(user_id)
-                if not user:
-                    return error_response('Failed to create user profile', 500)
-
-        # Check MFA
-        if user.mfa_enabled:
-            temp_token = create_mfa_login_token(user.id)
-            return success_response({
-                'mfa_required': True,
-                'temp_token': temp_token
-            }, message='MFA verification required')
-
-        return open_session(user, 'login_google')
-
-    except Exception as e:
-        logger.error("Google Auth Error: %s", e)
-        return error_response('Authentication failed', 401)
+def first_google_sign_in(person: dict) -> accounts.Account:
+    """The database makes a profile for each new account. This helps out when it did not."""
+    about = person.get('user_metadata') or {}
+    try:
+        supabase.table('profiles').insert({
+            'id': person['id'],
+            'email': person['email'],
+            'display_name': about.get('full_name') or person['email'].split('@')[0],
+            'role': 'analyst',
+            'avatar_url': about.get('avatar_url') or about.get('picture'),
+        }).execute()
+    except Exception as error:
+        logger.error("Profile creation failed: %s", error)  # another request may have been faster
+    account = accounts.find(id=person['id'])
+    if not account:
+        raise LookupError('There is no profile for a new account')
+    return account
 
 
 def backend_readiness():
