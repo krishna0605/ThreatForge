@@ -236,49 +236,20 @@ def confirmed(proof, **guess: str) -> accounts.Account | None:
 @limiter.limit("10/minute")
 @validate_json(LoginSchema)
 def login():
-    """Authenticate user and return JWT."""
-    # HYBRID APPROACH: Try Supabase Auth first, fallback to checking hash in profiles
-    data = request.validated_data
-
-    email = data.email.lower()
-    password = data.password
-
+    """Sign in with email and password."""
+    email, password = request.validated_data.email.lower(), request.validated_data.password
     try:
-        # 1. Try Supabase Auth Sign In
-        auth_response = user_auth().sign_in_with_password({
-            "email": email,
-            "password": password
-        })
-
-        if auth_response.user:
-            user_id = auth_response.user.id
-            user = get_user_by_id(user_id)
-        else:
-            # Fallback (shouldn't happen if auth succeeds)
-            return error_response('Invalid email or password', 401)
-
-    except AuthApiError as e:
-        if e.status < 500:
-            return error_response('Invalid email or password', 401)
-        logger.error("Sign-in service error: %s", e)
+        account = confirmed(lambda: accounts.check_password(email, password), email=email)
+    except accounts.Refused as error:
+        if error.status == 429:
+            return error_response('Too many attempts. Please wait a minute.', 429)
+        return error_response('Invalid email or password', 401)
+    except Exception as error:
+        logger.error("Sign-in failed: %s", error)
         return error_response(SIGN_IN_UNAVAILABLE_MESSAGE, 503)
-    except Exception as e:
-        logger.error("Sign-in failed: %s", e)
-        return error_response(SIGN_IN_UNAVAILABLE_MESSAGE, 503)
-
-    if not user:
+    if not account:
         return error_response('User profile not found', 404)
-
-    # Check MFA — if enabled, issue a short-lived temp token instead of full tokens.
-    # The frontend will then call /auth/mfa/verify-login with the TOTP code.
-    if user.mfa_enabled:
-        temp_token = create_mfa_login_token(user.id)
-        return success_response({
-            'mfa_required': True,
-            'temp_token': temp_token,
-        }, message='MFA verification required')
-
-    return open_session(user, 'login')
+    return finish_sign_in(account, 'login', ask_for_code=account.asks_for_code())
 
 
 @api_bp.route('/auth/me', methods=['GET'])
