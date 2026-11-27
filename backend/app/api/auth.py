@@ -335,18 +335,42 @@ def refresh():
 @limiter.limit("3/minute")
 @validate_json(ForgotPasswordSchema)
 def forgot_password():
-    """Send password reset email."""
-    data = request.validated_data
-    email = data.email.lower()
-
-    if email:
-        try:
-            supabase.auth.reset_password_email(email)
-        except Exception as e:
-            logger.error("Reset password error: %s", e)
-            return error_response('Failed to send reset email. Please try again or contact support.', 500)
-
+    """Send an email with a link to choose a new password."""
+    try:
+        supabase.auth.reset_password_for_email(
+            request.validated_data.email.lower(), {'redirect_to': f'{frontend_url()}/reset-password'})
+    except Exception as error:
+        logger.error("Reset password error: %s", error)
+        if getattr(error, 'status', None) == 429:
+            return error_response('Too many emails were asked for. Please try again later.', 429)
+        return error_response('Failed to send reset email. Please try again or contact support.', 500)
     return success_response(message='If an account exists, a password reset email has been sent')
+
+
+@api_bp.route('/auth/reset-password', methods=['POST'])
+@limiter.limit("5/minute")
+@validate_json(ResetPasswordSchema)
+def reset_password():
+    """Save a new password with the token from the emailed link, and sign out every device."""
+    wanted = request.validated_data
+    try:
+        user_id = accounts.set_password(wanted.access_token, wanted.password)
+    except accounts.Refused as error:
+        if error.status in (401, 403):
+            return error_response('This link has expired. Ask for a new one.', 401)
+        return error_response(str(error) or 'This password cannot be used. Choose another one.', 400)
+    except Exception as error:
+        logger.error("A new password was not saved: %s", error)
+        return error_response('The password could not be saved. Please try again shortly.', 503)
+    try:
+        # Whoever knew the old password may still be signed in somewhere.
+        ended = sessions.end_all(user_id)
+        activity.record(user_id, 'password_reset', details={'signed_out': ended})
+    except Exception:
+        logger.exception("Could not end the sessions after a password reset")
+        return error_response(
+            'Your new password is saved, but other devices may still be signed in. Check them in the settings.', 500)
+    return success_response(message='Password saved')
 
 
 @api_bp.route('/auth/mfa/enroll', methods=['POST'])
