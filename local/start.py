@@ -129,6 +129,38 @@ def start(env: dict[str, str]):
     print(f'Ready. The demo account is in {ENV_FILE.relative_to(ROOT)}. Next: python local/start.py web')
 
 
+def check_files(env: dict[str, str]) -> bool:
+    compose('up', '-d', '--wait', '--no-recreate', '--no-deps', 'ml', stderr=subprocess.DEVNULL)
+    # The files are made inside a container, so nothing that alarms a virus scanner is stored here.
+    return subprocess.run([
+        'docker', 'run', '--rm', '--network', 'threatforge-local_default', '--user', '1000', '-e', 'PYTHONPATH=/service',
+        '-e', 'PYTHONDONTWRITEBYTECODE=1', '-e', 'API=http://backend:5000/api', '-e', 'DEMO_EMAIL', '-e', 'DEMO_PASSWORD',
+        '-v', f'{ROOT / "hf-ml-service/tests"}:/service/tests:ro', '-v', f'{ROOT / "tests/system"}:/system:ro',
+        'threatforge-local-ml', 'python', '/system/check_files.py',
+    ], env={**os.environ, **env}).returncode == 0
+
+
+def check(env: dict[str, str], cases: tuple[str, ...]):
+    right = True if cases else check_files(env)
+    sys.path.insert(0, str(ROOT / 'tests/system'))
+    import check_failures
+    from client import Client
+    print('\nWith parts of the system switched off:')
+    wrong = check_failures.run(
+        Client(API, env['DEMO_EMAIL'], env['DEMO_PASSWORD']), lambda *what: compose(*what, stderr=subprocess.DEVNULL),
+        cases)
+    if wrong or not right:
+        raise SystemExit('The system did not do what it should.')
+
+
+def installed(env: dict[str, str], count: int):
+    sys.path.insert(0, str(ROOT / 'tests/system'))
+    import check_installed
+    from client import Client
+    if not check_installed.run(Client(API, env['DEMO_EMAIL'], env['DEMO_PASSWORD']), count):
+        raise SystemExit('Too many ordinary programs raised a warning.')
+
+
 def website(env: dict[str, str]):
     npx = 'npx.cmd' if os.name == 'nt' else 'npx'
     subprocess.run([npx, 'next', 'dev', '-H', '127.0.0.1', '-p', '3000'], cwd=ROOT / 'frontend', check=True, env={
