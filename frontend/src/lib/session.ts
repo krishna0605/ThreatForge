@@ -58,8 +58,9 @@ function settle({ ok, code, late, message, data }: Reply, refused: string): Outc
     return { status: 'code-needed' };
   }
   if (ok) return { status: 'done', message };
+  if (late) return failed('This sign-in took too long. Go back and log in again.');
   if (code === 401) return failed(refused);
-  if (code === 429) return failed('Too many attempts. Wait a minute, then try again.');
+  if (code === 429) return failed(`Too many attempts. Wait ${/hour/.test(message) ? 'an hour' : 'a minute'}, then try again.`);
   if (code === 502 || code === 504 || (code === 503 && !message.startsWith('MFA'))) return failed(OFFLINE);
   return failed(message || 'Something went wrong. Try again.');
 }
@@ -86,7 +87,10 @@ export const confirmCode = (code: string) =>
   attempt(async () => {
     const token = sessionStorage.getItem('mfa_temp_token');
     if (!token) return failed('This sign-in took too long. Go back and log in again.');
-    return settle(await send('/auth/mfa/verify-login', { totp_code: code }, token), 'That code is not right, or it has expired.');
+    return settle(
+      await send('/auth/mfa/verify-login', { totp_code: code }, token),
+      'That code is not right. Each code works for 30 seconds, and each recovery code only once.',
+    );
   });
 
 export const requestReset = (email: string) =>
