@@ -1,6 +1,7 @@
 """Scan Endpoints — Supabase Implementation"""
 import os
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from flask import request, jsonify, current_app
 from flask_jwt_extended import jwt_required
@@ -9,6 +10,7 @@ from werkzeug.utils import secure_filename
 import logging
 
 from . import api_bp
+from ..extensions import limiter
 from ..supabase_client import supabase
 from ..models.scan import ScanModel, ScanFileModel
 from ..utils.responses import success_response
@@ -28,6 +30,9 @@ from ..utils.validation import validate_json
 logger = logging.getLogger('threatforge.scans')
 
 CHECK_OPTIONS = ('enable_ml', 'enable_yara', 'enable_stego', 'enable_pcap', 'enable_entropy', 'enable_pe')
+
+# A page that waits for a scan asks every moment, and people keep several of them open.
+READING = '300/minute'
 
 ALLOWED_EXTENSIONS = {
     'exe', 'dll', 'bin', 'pdf', 'doc', 'docx', 'xls', 'xlsx',
