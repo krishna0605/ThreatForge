@@ -162,8 +162,8 @@ export const TOPICS: Topic[] = [
         title: 'Reading a result',
         body: (
           <p>
-            Look at the individual findings before the score. High entropy alone is common in installers and compressed
-            files. A rule match together with a model warning is stronger evidence than either one alone.
+            Look at the individual findings before the score. Packed code is common in installers. A rule match together
+            with a warning from the malware model is stronger evidence than either one alone.
           </p>
         ),
       },
