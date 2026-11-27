@@ -117,17 +117,21 @@ export async function continueWithGoogle() {
     provider: 'google',
     options: {
       redirectTo: `${window.location.origin}/auth/callback`,
-      queryParams: { access_type: 'offline', prompt: 'consent' },
+      // Lets people with several Google accounts choose one, without asking for consent every time.
+      queryParams: { prompt: 'select_account' },
     },
   });
   if (error) throw error;
 }
 
+const UNFINISHED = 'Google sign-in did not finish. Try again, or use your email.';
+
 /** Finishes a Google sign-in after Google has sent the person back here. */
 export const finishGoogle = (search: string) =>
   attempt(async () => {
     const query = new URLSearchParams(search);
-    if (query.get('error')) return failed('Google sign-in was cancelled.');
+    if (query.get('error') === 'access_denied') return failed('You cancelled the sign-in with Google. Nothing has changed.');
+    if (query.get('error')) return failed(UNFINISHED);
     const { supabase } = await import('./supabase');
     // The library reads the code from the address by itself. Asking for the session waits for that.
     let { session } = (await supabase.auth.getSession()).data;
