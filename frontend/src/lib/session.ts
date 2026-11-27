@@ -103,24 +103,15 @@ export function readResetToken() {
 }
 
 export const saveNewPassword = (token: string, password: string) =>
-  attempt(async () => {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/user`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ password }),
-    });
-    if (response.ok) return { status: 'done', message: '' };
-    if (response.status === 401 || response.status === 403) return failed('This link has expired. Ask for a new one.');
-    const json = await response.json().catch(() => ({}));
-    return failed(json.msg || json.message || 'The password was not saved. Try again.');
-  });
+  attempt(async () => settle(await send('/auth/reset-password', { access_token: token, password }), 'This link has expired. Ask for a new one.'));
+
+const WANTED = 'wanted_page';
+/** The part of the login address that names the page to open, kept while the person is at Google. */
+export const wantedPage = () => sessionStorage.getItem(WANTED) ?? '';
 
 /** Google sign-in needs the Supabase library, so it loads on the first click. */
 export async function continueWithGoogle() {
+  sessionStorage.setItem(WANTED, window.location.search);
   const { supabase } = await import('./supabase');
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
