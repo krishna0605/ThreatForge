@@ -148,7 +148,7 @@ jobs:
         run: flake8 app/ --max-line-length=120
         working-directory: ./backend
       - name: Everything else, mistakes that would crash
-        run: flake8 backend hf-ml-service ml-service research scripts .github/scripts --select=E9,F63,F7,F82
+        run: flake8 backend hf-ml-service ml-service research scripts tests .github/scripts --select=E9,F63,F7,F82
 
   test-backend:
     name: Test Backend
@@ -255,6 +255,25 @@ jobs:
       - name: Start it and wait for a healthy answer
         run: sh .github/scripts/start_image.sh service "${{ matrix.port }}" "${{ matrix.health }}"
 
+  # ------------------------------------------------------------- Whole system
+  test-whole-system:
+    name: Test Whole System
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [lint-backend]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Start everything except the website
+        run: python local/start.py
+      - name: Scan test files, then switch parts off
+        run: python local/start.py check
+      - name: Show what the services said
+        if: failure()
+        run: docker compose -p threatforge-local logs --tail 200 backend ml
+
   # -------------------------------------------------------------- Final result
   ci-passed:
     name: CI passed
@@ -275,6 +294,7 @@ jobs:
       - test-ml-service
       - test-hf-ml-service
       - start-images
+      - test-whole-system
     steps:
       - name: Every check above has to succeed
         run: |
