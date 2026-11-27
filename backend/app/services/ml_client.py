@@ -8,6 +8,7 @@ import requests
 from .scan_checks import CheckFailed
 
 RETRY_PAUSE_SECONDS = 3
+CONNECT_SECONDS = 10
 WAKING_UP = (502, 503, 504)
 
 # Keeps the connection open between scans, which saves several trips to the service.
@@ -43,7 +44,7 @@ class MLClient:
             try:
                 response = _session.post(
                     f'{self.base_url}{path}', files={'file': (name, data)}, headers=self._get_headers(),
-                    timeout=timeout,
+                    timeout=(CONNECT_SECONDS, timeout),
                 )
                 if response.status_code not in WAKING_UP:
                     break
