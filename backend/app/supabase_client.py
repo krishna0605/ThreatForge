@@ -1,15 +1,17 @@
 import os
 
-from httpx import Timeout
+from httpx import Client as Connections, Limits, Timeout
 from supabase import Client, ClientOptions, create_client
 
 url: str = os.environ.get("SUPABASE_URL", "")
 key: str = os.environ.get("SUPABASE_SERVICE_KEY", "")
 
-# Initialize the Supabase client
-# Uses SERVICE_KEY to bypass RLS for admin tasks (if needed) but primarily
-# we should rely on RLS and potentially pass user tokens if we were using
-# Supabase Auth on frontend fully. For now, backend acts as trusted admin.
+# Opening a connection takes several trips to the database and back. The library closes unused
+# ones after 5 seconds, which is about as long as a person looks at a page.
+KEEP_OPEN = Limits(max_connections=100, max_keepalive_connections=20, keepalive_expiry=120)
+
+# The backend uses the service key and checks itself who may see what. Signed-in browsers can
+# only read their own rows.
 #
 # The library would wait two minutes for an answer. Nobody watches a page that long, and every
 # waiting request keeps a connection of the website busy.
