@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from postgrest.exceptions import APIError
 
 CHILD_KEYS = {'scan_files': 'scan_id', 'findings': 'scan_id', 'rule_matches': 'finding_id'}
+PERSON_KEYS = {'security_preferences': 'user_id', 'ip_whitelist': 'user_id'}
 PARENT_KEYS = {'findings': 'scan_id', 'scan_files': 'scan_id'}
 RESULT_COLUMNS = ('analysis', 'score', 'verdict', 'reviewed_at', 'review_note')
 MOST_ROWS = 1000  # what the real service returns at most
@@ -172,10 +173,10 @@ class Query:
         for name, path in re.findall(r'(\w+):([\w>-]+)', self.columns):
             row[name] = dig(row, path)
         for child in re.findall(r'(\w+)(?:!inner)?\(', self.columns):
-            if child not in CHILD_KEYS:
+            column = {**CHILD_KEYS, **PERSON_KEYS}.get(child)
+            if not column:
                 continue
-            row[child] = [
-                copy.deepcopy(item) for item in self.database.rows(child)
-                if item.get(CHILD_KEYS[child]) == row['id']
-            ]
+            found = [copy.deepcopy(item) for item in self.database.rows(child) if item.get(column) == row['id']]
+            # A person has one row of preferences, so the real service does not send a list.
+            row[child] = found if child != 'security_preferences' else found[0] if found else None
         return row
