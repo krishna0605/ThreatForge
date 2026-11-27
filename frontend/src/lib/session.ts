@@ -20,6 +20,8 @@ const OFFLINE = 'The server did not answer. Wait a moment, then try again.';
 interface Reply {
   ok: boolean;
   code: number;
+  /** The short-lived token of this sign-in has run out. */
+  late: boolean;
   message: string;
   data: Record<string, unknown>;
 }
@@ -35,20 +37,20 @@ async function send(path: string, body: unknown, token?: string): Promise<Reply>
   return {
     ok: response.ok,
     code: response.status,
+    late: response.status === 401 && !!json.msg,
     message: details || json.message || json.error || '',
     data: json.data ?? {},
   };
 }
 
 /** Turns a reply into something the form can show. */
-function settle({ ok, code, message, data }: Reply, refused: string): Outcome {
+function settle({ ok, code, late, message, data }: Reply, refused: string): Outcome {
   if (ok && data.access_token && data.user) {
     localStorage.setItem('access_token', String(data.access_token));
     localStorage.setItem('refresh_token', String(data.refresh_token ?? ''));
     localStorage.setItem('user', JSON.stringify(data.user));
     noteUse();
     sessionStorage.removeItem('mfa_temp_token');
-    sessionStorage.removeItem('mfa_source');
     return { status: 'signed-in' };
   }
   if (ok && data.mfa_required && data.temp_token) {
