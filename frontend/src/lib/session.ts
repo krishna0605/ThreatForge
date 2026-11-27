@@ -137,9 +137,35 @@ export const finishGoogle = (search: string) =>
     let { session } = (await supabase.auth.getSession()).data;
     const code = query.get('code');
     if (!session && code) ({ session } = (await supabase.auth.exchangeCodeForSession(code)).data);
-    if (!session) return failed('Google sign-in did not finish.');
-    return settle(await send('/auth/google', { access_token: session.access_token }), 'Google sign-in was refused.');
+    if (!session) return failed(UNFINISHED);
+    return settle(await send('/auth/google', { access_token: session.access_token }), UNFINISHED);
   });
+
+const NOTE = 'login_note';
+/** Something the login page should say, from a page that sends people there. */
+export const leaveLoginNote = (message: string) => sessionStorage.setItem(NOTE, message);
+export function takeLoginNote() {
+  const note = sessionStorage.getItem(NOTE) ?? '';
+  sessionStorage.removeItem(NOTE);
+  return note;
+}
+
+/**
+ * Fetches the code of a page that is about to open.
+ *
+ * The signed-in pages load as a new document, so the router cannot do this. The files never
+ * change under the same name, and the browser keeps them.
+ */
+export async function prepare(page: string) {
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  try {
+    const html = await (await fetch(page)).text();
+    const files = new Set(html.match(/\/_next\/static\/[^"'\\\s]+?\.(?:js|css|woff2)/g));
+    files.forEach((file) => fetch(file, { priority: 'low' }).catch(() => {}));
+  } catch {
+    // The page still loads when it opens, only later.
+  }
+}
 
 /** The free server sleeps when idle. Waking it early hides most of the wait. */
 export function wakeServer() {
