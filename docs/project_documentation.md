@@ -246,14 +246,15 @@ sequenceDiagram
     Flask API->>Redis: RPUSH scan job {scan_id, file_path}
     Flask API-->>Next.js: 202 Accepted {scan_id}
     
-    Worker->>Redis: BLPOP scan job (Blocking Pop)
+    Worker->>Redis: BLMOVE scan job to its own list
     Redis-->>Worker: {scan_id, file_path}
-    Worker->>Worker: FileAnalyzer.extract_metadata()
-    Worker->>Worker: YaraEngine.scan(file_path, rules)
     Worker->>ML Service: POST /predict (file)
+    Worker->>Worker: Read type, structure and text meanwhile
+    Worker->>Worker: YaraEngine.match_rules(rules, data)
     ML Service-->>Worker: Score and label
     Worker->>PostgreSQL: INSERT INTO findings (...)
     Worker->>PostgreSQL: UPDATE scans SET status='completed'
+    Worker->>Redis: LREM scan job from its own list
     
     Next.js->>Flask API: GET /api/scans/{id} (Polling)
     Flask API->>PostgreSQL: SELECT * FROM scans WHERE id=...
@@ -784,7 +785,7 @@ sequenceDiagram
 
 ### 7.1 The ScanOrchestrator — Command Pattern
 
-The `ScanOrchestrator` class implements the **Command Pattern** (GoF), orchestrating a 9-step analysis pipeline. Each step is gated by user-configurable option flags, following the **Strategy Pattern**.
+The `ScanOrchestrator` class implements the **Command Pattern** (GoF), running eight checks. The analysis service is asked first, and the other checks run while it answers. Each check is gated by user-configurable option flags, following the **Strategy Pattern**.
 
 **Scan Pipeline Steps:**
 1. **Extract File Metadata** (always runs) — MIME type, size, creation date
@@ -795,7 +796,7 @@ The `ScanOrchestrator` class implements the **Command Pattern** (GoF), orchestra
 6. **Steganography Detection** (if file is image) — Hidden data detection
 7. **Network Traffic Analysis** (if file is PCAP) — Anomaly detection in packet captures
 8. **Suspicious Import Check** (if PE file) — Dangerous API detection
-9. **Calculate Threat Score** — Weighted aggregation of all findings (0-100)
+9. **Score** — The worst finding sets the range from 0 to 100 (`verdict.py`)
 
 ### 7.2 Shannon Entropy — Information Theory
 
@@ -1468,7 +1469,7 @@ S(∞) = 1 / 0.15 = 6.67× (theoretical maximum)
 
 | Principle | Application in ThreatForge |
 | :--- | :--- |
-| **S — Single Responsibility** | Each service class has one job: `FileAnalyzer`, `YaraEngine`, `MLClient`, `ScanOrchestrator` |
+| **S — Single Responsibility** | Each part has one job: `file_analyzer`, `YaraEngine`, `MLClient`, `ScanOrchestrator` |
 | **O — Open/Closed** | New finding types can be added without modifying `ScanOrchestrator` (strategy plugins) |
 | **L — Liskov Substitution** | All ML models implement the same prediction interface (`predict(features) → confidence`) |
 | **I — Interface Segregation** | API blueprints separate auth, scans, rules, dashboard, security endpoints |
@@ -1483,7 +1484,7 @@ S(∞) = 1 / 0.15 = 6.67× (theoretical maximum)
 | **Factory** | `create_app()` in Flask `__init__.py` | Application instance creation with config |
 | **Singleton** | Supabase client, Redis connection | Shared resource management |
 | **Builder** | HTML email templates | Step-by-step email construction |
-| **Mediator** | `ScanOrchestrator` | Coordinates between FileAnalyzer, YaraEngine, MLClient |
+| **Mediator** | `ScanOrchestrator` | Coordinates between file_analyzer, YaraEngine, MLClient |
 | **Repository** | API route handlers → Supabase queries | Data access abstraction |
 | **Middleware** | Flask `@before_request`, CORS, Talisman | Cross-cutting concerns (auth, security headers) |
 
@@ -1512,7 +1513,7 @@ graph TD
     end
     
     subgraph Domain_Layer["Domain Layer"]
-        FileAnalyzer["FileAnalyzer"]
+        FileAnalyzer["file_analyzer"]
         YaraEngine["YaraEngine"]
         MLClient["MLClient"]
     end
