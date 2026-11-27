@@ -17,6 +17,7 @@ class UpdatePreferencesSchema(BaseModel):
     session_timeout_enabled: Optional[bool] = None
     session_timeout_minutes: Optional[Literal[15, 30, 60, 240]] = None
     ip_whitelist_enabled: Optional[bool] = None
+    google_second_step: Optional[bool] = None
 
 
 class AddNetworkSchema(BaseModel):
