@@ -10,6 +10,8 @@ test('scans a file, shows the result and marks it as reviewed', async ({ page })
 
   await expect(page).toHaveURL(/\/scans\/scan-new/);
   await expect(page.getByText('The result appears here by itself.')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'File details' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Running' }).first()).toBeVisible();
   await expect(page.getByRole('region', { name: 'Result' })).toContainText('Suspicious', { timeout: 10_000 });
 
   await page.getByRole('tab', { name: 'Malware model' }).click();
