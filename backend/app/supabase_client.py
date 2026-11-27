@@ -16,6 +16,17 @@ key: str = os.environ.get("SUPABASE_SERVICE_KEY", "")
 supabase: Client = create_client(url, key, options=ClientOptions(postgrest_client_timeout=Timeout(15, connect=5)))
 
 
+def keep_connections_open(client: Client) -> None:
+    short = client.postgrest.session
+    client.postgrest.session = Connections(
+        base_url=short.base_url, headers=short.headers, timeout=short.timeout, follow_redirects=True, http2=True,
+        limits=KEEP_OPEN)
+    short.close()
+
+
+keep_connections_open(supabase)
+
+
 def user_auth():
     """Auth calls that sign a person in, on a client of their own.
 
