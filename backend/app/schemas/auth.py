@@ -27,6 +27,11 @@ class ForgotPasswordSchema(BaseModel):
     email: EmailStr
 
 
+class ResetPasswordSchema(BaseModel):
+    access_token: str = Field(..., min_length=10)
+    password: str = Field(..., min_length=8, max_length=72)
+
+
 class MFASchema(BaseModel):
     totp_code: str = Field(..., min_length=6, max_length=14)  # Covers recovery codes too
 
