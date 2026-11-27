@@ -80,9 +80,9 @@ export class Backend {
   private read(id: string) {
     const scan = this.scans.find((one) => one.id === id);
     if (!scan) return missing;
-    // A new scan runs for the first two questions, like a real one.
-    if (id === 'scan-new' && (this.asked += 1) <= 2) {
-      const progress = (scan.checks as Row[]).map(({ id, name, state }, at) => ({ id, name, state: at < this.asked * 3 ? state : null }));
+    // A new scan runs for the first questions, like a real one.
+    if (id === 'scan-new' && (this.asked += 1) <= 4) {
+      const progress = (scan.checks as Row[]).map(({ id, name, state }, at) => ({ id, name, state: at < this.asked * 2 ? state : null }));
       return ok({ ...scan, status: 'running', score: null, verdict: null, findings: [], checks: [], progress, completed_at: null });
     }
     return ok(scan);
