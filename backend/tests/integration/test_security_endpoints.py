@@ -160,7 +160,8 @@ class TestPreferences:
         client.put('/api/security/preferences', json={'session_timeout_minutes': 60}, headers=signed_in)
         answer = client.put('/api/security/preferences', json={'session_timeout_enabled': True}, headers=signed_in)
         assert answer.get_json() == {
-            'session_timeout_enabled': True, 'session_timeout_minutes': 60, 'ip_whitelist_enabled': False}
+            'session_timeout_enabled': True, 'session_timeout_minutes': 60, 'ip_whitelist_enabled': False,
+            'google_second_step': False}
         assert len(database.rows('security_preferences')) == 1
 
     def test_unknown_lengths_are_refused(self, client, database, signed_in):
