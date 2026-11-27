@@ -148,6 +148,10 @@ def main(command: str = 'start', *arguments: str):
         website(env)
     elif command == 'samples' and arguments:
         scan_samples(Path(arguments[0]), env)
+    elif command == 'check':
+        check(env, arguments)
+    elif command == 'installed':
+        installed(env, int(arguments[0]) if arguments else 500)
     elif command == 'stop':
         compose('down')
     elif command == 'reset':
