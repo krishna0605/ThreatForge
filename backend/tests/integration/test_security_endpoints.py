@@ -198,9 +198,7 @@ class TestAllowlist:
     def test_it_decides_where_a_sign_in_may_come_from(self, client, database, monkeypatch, address, status):
         database.rows('ip_whitelist').append({'id': 'a', 'user_id': TEST_USER_ID, 'cidr_range': '192.0.2.0/24'})
         database.rows('security_preferences').append({'user_id': TEST_USER_ID, 'ip_whitelist_enabled': True})
-        user = MagicMock(user=MagicMock(id=TEST_USER_ID))
-        monkeypatch.setattr(auth, 'user_auth', lambda: MagicMock(
-            sign_in_with_password=MagicMock(return_value=user)))
+        monkeypatch.setattr(accounts, 'check_password', lambda *_: TEST_USER_ID)
         monkeypatch.setattr(auth, 'record_sign_in', MagicMock())
         answer = client.post('/api/auth/login', json={'email': TEST_USER['email'], 'password': 'right'},
                              environ_base={'REMOTE_ADDR': address})
