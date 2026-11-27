@@ -417,8 +417,18 @@ def mfa_verify():
     return success_response(message='Second step turned on')
 
 
+def account_of_code() -> str:
+    """Counts the codes tried for one account, wherever they come from."""
+    try:
+        verify_jwt_in_request()
+        return f'code:{get_jwt_identity()}'
+    except Exception:
+        return f'code:{request.remote_addr}'  # refused anyway
+
+
 @api_bp.route('/auth/mfa/verify-login', methods=['POST'])
 @limiter.limit("10/minute")
+@limiter.limit(CODES_PER_ACCOUNT, key_func=account_of_code)
 @jwt_required()
 @validate_json(MFASchema)
 def mfa_verify_login():
@@ -426,9 +436,14 @@ def mfa_verify_login():
     if get_jwt().get('purpose') != MFA_LOGIN_PURPOSE:
         return error_response('Invalid token type for this endpoint', 403)
 
-    user = get_user_by_id(str(get_jwt_identity()))
-    if not user:
+    try:
+        account = accounts.find(id=str(get_jwt_identity()))
+    except Exception as error:
+        logger.error("Could not read an account: %s", error)
+        return error_response(SIGN_IN_UNAVAILABLE_MESSAGE, 503)
+    if not account:
         return error_response('User not found', 404)
+    user = account.user
     try:
         correct, codes_left = second_step.accepts(
             request.validated_data.totp_code, user.mfa_secret, user.recovery_codes)
@@ -439,7 +454,7 @@ def mfa_verify_login():
         return error_response('Invalid code', 401)
     if codes_left is not None:
         supabase.table('profiles').update({'recovery_codes': codes_left}).eq('id', str(user.id)).execute()
-    return open_session(user, 'login_mfa')
+    return finish_sign_in(account, 'login_mfa')
 
 
 @api_bp.route('/auth/google', methods=['POST'])
