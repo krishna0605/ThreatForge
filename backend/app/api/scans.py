@@ -106,7 +106,11 @@ def create_scan():
             'resource_id': scan_id,
             'metadata': {'filename': safe_name},
             'ip_address': request.remote_addr
-        }).execute()
+        })
+        with ThreadPoolExecutor(max_workers=1) as beside:
+            noted = beside.submit(activity.execute)
+            supabase.table('scan_files').insert(scan_file_model.to_dict()).execute()
+            noted.result()
 
         enqueue_scan_job({
             'scan_id': scan_id,
@@ -137,6 +141,7 @@ def create_scan():
 
 
 @api_bp.route('/scans', methods=['GET'])
+@limiter.limit(READING)
 @person_or_key
 def list_scans():
     """List the person's scans.
@@ -160,6 +165,7 @@ def list_scans():
 
 
 @api_bp.route('/scans/<scan_id>', methods=['GET'])
+@limiter.limit(READING)
 @person_or_key
 def get_scan(scan_id):
     """Get full scan details with findings."""
