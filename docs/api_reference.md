@@ -8,7 +8,7 @@ All endpoints below need the `Authorization: Bearer <access token>` header unles
 | --- | --- | --- |
 | `POST` | `/api/scans` | Upload one file and start its scan. Answers `202` with `scan_id` |
 | `GET` | `/api/scans` | List scans, one page at a time |
-| `GET` | `/api/scans/<scan_id>` | Status, score, checks and findings |
+| `GET` | `/api/scans/<scan_id>` | Status, score, checks and findings. During a scan `progress` names the state of each check |
 | `POST` | `/api/scans/<scan_id>/retry` | Run the checks again that could not run |
 | `PUT` | `/api/scans/<scan_id>/review` | Mark as reviewed, with an optional private `note` |
 | `DELETE` | `/api/scans/<scan_id>` | Delete a scan and its findings |
