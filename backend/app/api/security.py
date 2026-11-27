@@ -9,8 +9,8 @@ from ..extensions import limiter
 from ..schemas.security import (
     AddNetworkSchema, ChangePasswordSchema, SecondStepSchema, UpdatePreferencesSchema,
 )
-from ..services import activity, allowlist
-from ..services.auth_service import revoke_token, token_session
+from ..services import activity, allowlist, sessions
+from ..services.auth_service import token_session
 from ..services.second_step import accepts
 from ..supabase_client import supabase, user_auth
 from ..utils.auth import get_current_user_id
