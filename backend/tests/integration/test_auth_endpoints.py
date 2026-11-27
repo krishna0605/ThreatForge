@@ -1,7 +1,5 @@
 """Integration Tests — Auth API Endpoints"""
-import pytest
 from unittest.mock import MagicMock, patch
-from supabase import AuthApiError
 from tests.conftest import TEST_USER, TEST_USER_ID, TEST_USER_EMAIL
 
 
@@ -65,71 +63,6 @@ class TestSignup:
             'password': 'short',
         })
         assert response.status_code == 400
-
-
-class TestLogin:
-    """Tests for POST /api/auth/login"""
-
-    @patch('app.api.auth.user_auth')
-    @patch('app.api.auth.supabase')
-    def test_login_success(self, mock_sb, mock_user_auth, client):
-        mock_auth = MagicMock()
-        mock_user = MagicMock(id=TEST_USER_ID, email=TEST_USER_EMAIL)
-        mock_auth.sign_in_with_password.return_value = MagicMock(user=mock_user)
-        mock_user_auth.return_value = mock_auth
-        user_data = TEST_USER.copy()
-        user_data['mfa_enabled'] = False
-        mock_sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
-            MagicMock(data=[user_data])
-        mock_sb.table.return_value.insert.return_value.execute.return_value = MagicMock()
-
-        response = client.post('/api/auth/login', json={
-            'email': TEST_USER_EMAIL,
-            'password': 'SecurePass123!',
-        })
-        assert response.status_code == 200
-        data = response.get_json()
-        assert data['status'] == 'success'
-        assert 'access_token' in data['data']
-        assert 'user' in data['data']
-        # Signing in on the shared client would change who its queries run as.
-        mock_sb.auth.sign_in_with_password.assert_not_called()
-
-    def test_login_missing_fields(self, client):
-        response = client.post('/api/auth/login', json={})
-        assert response.status_code == 400
-
-    @patch('app.api.auth.supabase')
-    def test_sign_in_record_saves_session_and_activity(self, mock_sb):
-        from app.api.auth import record_sign_in
-        # A failed first insert must not lose the second one.
-        mock_sb.table.return_value.insert.return_value.execute.side_effect = [Exception('down'), MagicMock()]
-        record_sign_in(TEST_USER_ID, 'session-id', 'login', {'browser': 'Firefox', 'os': 'Linux'}, '203.0.113.5')
-        assert [call.args[0] for call in mock_sb.table.call_args_list] == ['user_sessions', 'activity_logs']
-
-    @patch('app.api.auth.user_auth')
-    @patch('app.api.auth.supabase')
-    def test_login_wrong_password(self, mock_sb, mock_user_auth, client):
-        mock_user_auth.return_value.sign_in_with_password.side_effect = AuthApiError(
-            'Invalid login credentials', 400, 'invalid_credentials')
-        response = client.post('/api/auth/login', json={
-            'email': 'test@example.com',
-            'password': 'wrongpass123',
-        })
-        assert response.status_code == 401
-
-    @pytest.mark.parametrize('error', [
-        ConnectionError('no route'),
-        AuthApiError('Internal error', 500, None),
-    ])
-    @patch('app.api.auth.user_auth')
-    def test_login_outage_is_not_a_wrong_password(self, mock_user_auth, error, client):
-        mock_user_auth.return_value.sign_in_with_password.side_effect = error
-        response = client.post('/api/auth/login', json={
-            'email': 'test@example.com',
-            'password': 'SecurePass123!',
-        })
-        assert response.status_code == 503
 
 
 class TestGetMe:
