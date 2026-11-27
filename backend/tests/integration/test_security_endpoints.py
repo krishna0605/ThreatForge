@@ -10,7 +10,7 @@ from cryptography.fernet import Fernet
 from flask_jwt_extended import create_access_token, create_refresh_token
 
 from app.api import auth, scans, security
-from app.services import activity, allowlist, api_keys, scan_results, scan_search
+from app.services import accounts, activity, allowlist, api_keys, scan_results, scan_search, sessions
 from tests.conftest import TEST_USER, TEST_USER_ID
 from tests.fake_supabase import FakeSupabase
 
@@ -34,10 +34,10 @@ def database(monkeypatch):
             session(str(uuid.UUID(int=3)), 'someone', '2026-12-03T10:00:00+00:00', user_id='someone else'),
         ])
     fake.auth = MagicMock()
-    for module in (activity, allowlist, api_keys, auth, scan_results, scan_search, scans, security):
+    for module in (accounts, activity, allowlist, api_keys, auth, scan_results, scan_search, scans, security, sessions):
         monkeypatch.setattr(module, 'supabase', fake)
     monkeypatch.setattr(security, 'user_auth', MagicMock())
-    monkeypatch.setattr(security, 'revoke_token', MagicMock())
+    monkeypatch.setattr(sessions, 'revoke_token', MagicMock())
     return fake
 
 
@@ -70,7 +70,7 @@ class TestPassword:
         assert answer.get_json()['signed_out'] == 1
         database.auth.admin.update_user_by_id.assert_called_once_with(TEST_USER_ID, {'password': 'a longer new one'})
         assert [row['is_revoked'] for row in database.rows('user_sessions')] == [False, True, False]
-        security.revoke_token.assert_called_once_with('phone')
+        sessions.revoke_token.assert_called_once_with('phone')
         assert recorded(database) == ['password_changed']
 
     def test_a_wrong_current_password_does_not_end_the_session(self, client, database, signed_in):
@@ -125,7 +125,7 @@ class TestSessions:
 
     def test_one_device_can_be_signed_out(self, client, database, signed_in):
         assert client.delete(f'/api/security/sessions/{PHONE}', headers=signed_in).status_code == 200
-        security.revoke_token.assert_called_once_with('phone')
+        sessions.revoke_token.assert_called_once_with('phone')
         assert client.delete(f'/api/security/sessions/{PHONE}', headers=signed_in).status_code == 404
 
     def test_this_device_and_those_of_others_stay(self, client, database, signed_in):
