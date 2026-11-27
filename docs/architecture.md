@@ -19,12 +19,13 @@ flowchart LR
 - The **website** holds no data. Signed-in pages load everything from the backend. In development the requests go through `/api/proxy`, in production straight to the address in `NEXT_PUBLIC_API_URL`.
 - The **backend** is the only part that writes to the database. Row-level security is on for all tables, and people can only read their own rows.
 - The **scan worker** is a thread inside the backend. It takes jobs from Redis. Without Redis it uses a queue in memory.
+  While it works, a job stays in a list of its own in Redis. If the backend stops in the middle of a scan, another worker finds the job there within a minute and starts it again. A file that stops the backend twice is marked as failed.
 - The **analysis service** keeps nothing. It receives a file, keeps it in memory while it is rated, and returns numbers.
 
 ## One scan
 
 1. `POST /api/scans` checks size and kind, stores the file for a short time and answers with the number of the scan.
-2. The worker runs the checks one after another (`backend/app/services/scanner.py`). A check that does not fit the file is marked "Not needed". A check that fails is marked too and never stops the others.
+2. The worker asks the analysis service first and runs its own checks meanwhile (`backend/app/services/scanner.py`). A check that does not fit the file is marked "Not needed". A check that fails is marked too and never stops the others. The page shows each check as soon as it is done (`scan_progress.py`).
 3. Findings become one score and one verdict (`verdict.py`):
 
    | Worst finding | Score | Verdict |
@@ -72,4 +73,4 @@ What the models learned from, how good they are and where they go wrong is descr
 
 ## Checks before a release
 
-GitHub Actions runs style checks, all tests, browser tests in three engines, a check for known security problems in packages and a build of every image. `release.yml` publishes the analysis service only from a commit that passed.
+GitHub Actions runs style checks, all tests, browser tests in three engines, a check for known security problems in packages and a build of every image. It also starts the whole system, sends about 70 test files through it and switches parts of it off during scans (`tests/system`). `release.yml` publishes the analysis service only from a commit that passed.
