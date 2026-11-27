@@ -1,4 +1,6 @@
 import os
+
+from httpx import Timeout
 from supabase import Client, ClientOptions, create_client
 
 url: str = os.environ.get("SUPABASE_URL", "")
@@ -8,7 +10,10 @@ key: str = os.environ.get("SUPABASE_SERVICE_KEY", "")
 # Uses SERVICE_KEY to bypass RLS for admin tasks (if needed) but primarily
 # we should rely on RLS and potentially pass user tokens if we were using
 # Supabase Auth on frontend fully. For now, backend acts as trusted admin.
-supabase: Client = create_client(url, key)
+#
+# The library would wait two minutes for an answer. Nobody watches a page that long, and every
+# waiting request keeps a connection of the website busy.
+supabase: Client = create_client(url, key, options=ClientOptions(postgrest_client_timeout=Timeout(15, connect=5)))
 
 
 def user_auth():
