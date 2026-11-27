@@ -122,13 +122,14 @@ export const TOPICS: Topic[] = [
             caption="Checks that run during a scan"
             head={['Check', 'What it looks at', 'Flags the file when']}
             rows={[
-              ['Entropy', 'How random the contents are, from 0 to 8', 'The value is above 7.5, which suggests packing or encryption'],
-              ['Program headers', 'Sections and imported functions of a Windows program', 'A section looks packed, or risky functions are imported'],
-              ['YARA rules', 'Known patterns in the file', 'Any active rule matches'],
-              ['Malware model', 'Features of the file', 'The model rates it suspicious or malicious'],
-              ['Hidden data', 'Pixel statistics of an image', 'The pattern does not look natural'],
-              ['Network traffic', 'Volume, ports, timing and domain lookups', 'Traffic is unusual, or a known bad address appears'],
-              ['Text inside the file', 'Web addresses, IP addresses and registry keys', 'Something suspicious is found'],
+              ['File details', 'Type, size and fingerprint', 'A program has the name of a document or a picture'],
+              ['Randomness', 'Entropy: how random the contents are, from 0 to 8', 'The value is above 7.5. This alone is only a note'],
+              ['Program structure', 'Sections and borrowed functions of a Windows program', 'Its code is packed. Powerful functions are only a note'],
+              ['Detection rules', 'Known patterns in the file', 'A rule that is switched on matches'],
+              ['Malware model', '1,237 values of a Windows program', 'The model rates it suspicious or malicious'],
+              ['Hidden data', 'Lowest bits of the colors, and what follows the picture', 'Data is hidden in the colors or attached at the end'],
+              ['Network traffic', 'Who contacted whom, how often and how fast', 'It shows a scan, a flood or password guessing'],
+              ['Text inside the file', 'Web addresses, IP addresses and registry keys', 'It names a command line. This is only a note'],
             ]}
           />
         ),
