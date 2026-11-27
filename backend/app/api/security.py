@@ -22,7 +22,10 @@ logger = logging.getLogger('threatforge.security')
 security_bp = Blueprint('security', __name__)
 
 MOST_NETWORKS = 20
-DEFAULTS = {'session_timeout_enabled': False, 'session_timeout_minutes': 30, 'ip_whitelist_enabled': False}
+DEFAULTS = {
+    'session_timeout_enabled': False, 'session_timeout_minutes': 30, 'ip_whitelist_enabled': False,
+    'google_second_step': False,
+}
 
 # The first match wins, because browsers also name the ones they are related to.
 BROWSERS = (('edg', 'Edge'), ('opr/', 'Opera'), ('firefox/', 'Firefox'), ('fxios/', 'Firefox'),
