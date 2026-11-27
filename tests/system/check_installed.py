@@ -44,8 +44,7 @@ def run(client: Client, count: int) -> bool:
         started, scans = time.monotonic(), {}
         try:
             for path in paths[start:start + AT_ONCE]:
-                with open(path, 'rb') as file:
-                    scans[client.upload(os.path.basename(path), file.read())] = path
+                scans[upload(client, path)] = path
             client.wait(list(scans), seconds=120)
             for scan_id, path in scans.items():
                 scan = client.scan(scan_id)
