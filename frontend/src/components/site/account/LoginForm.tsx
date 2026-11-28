@@ -20,7 +20,8 @@ export default function LoginForm() {
     wakeServer();
     const query = new URLSearchParams(window.location.search);
     const timer = setTimeout(() => {
-      if (query.get('error')) setError('Google sign-in did not finish. Try again, or use your email.');
+      setError(takeLoginNote());
+      prepare(pageAfterLogin(window.location.search));
       if (query.get('idle')) setIdle(true);
       if (query.get('mfa') && hasPendingCode()) setStep('code');
     });
@@ -88,6 +89,7 @@ export default function LoginForm() {
           You were signed out because nobody used the app for a while.
         </p>
       )}
+      <GoogleButton onError={setError} />
       <Field label="Email" name="email" type="email" autoComplete="email" required invalid={!!error} />
       <Field
         label="Password"
@@ -104,7 +106,6 @@ export default function LoginForm() {
       />
       <ErrorNote message={error} />
       <SubmitButton busy={busy}>Log in</SubmitButton>
-      <GoogleButton onError={setError} />
     </form>
   );
 }
