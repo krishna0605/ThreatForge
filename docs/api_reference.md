@@ -75,16 +75,21 @@ Built-in rules can be read and copied, but not changed. A rule with a mistake is
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET`, `PUT` | `/api/auth/me` | Your profile |
+| `POST` | `/api/auth/login`, `/api/auth/google` | Sign in with a password, or with the token Supabase gave out after Google. Answers with tokens, or with `mfa_required` and a `temp_token` |
+| `POST` | `/api/auth/mfa/verify-login` | Finish a sign-in with a code. Send the `temp_token` as the bearer token |
+| `POST` | `/api/auth/forgot-password`, `/api/auth/reset-password` | Send a link by email, then save a new password with the token from that link. This signs out every device |
 | `PUT` | `/api/auth/change-password` | Change the password and sign out all other devices |
 | `POST` | `/api/auth/mfa/enroll`, `/verify`, `/disable` | Set up, turn on and turn off the second step |
 | `GET`, `DELETE` | `/api/security/sessions` | Signed-in devices, or sign out all others |
 | `DELETE` | `/api/security/sessions/<session_id>` | Sign out one device |
-| `GET`, `PUT` | `/api/security/preferences` | Sign-out after a time without use, and whether the allowlist is on |
+| `GET`, `PUT` | `/api/security/preferences` | Sign-out after a time without use, whether the allowlist is on, and `google_second_step` for a code after Google |
 | `GET`, `POST` | `/api/security/allowlist` | Addresses that new sign-ins and API keys may come from |
 | `DELETE` | `/api/security/allowlist/<entry_id>` | Remove an address |
 | `GET` | `/api/security/activity` | What happened in your account, newest first. `before` loads older entries |
 | `GET`, `POST` | `/api/api-keys` | List keys, or create one with `label` and `expires_in_days`. The key itself is shown once |
 | `DELETE` | `/api/api-keys/<key_id>` | Delete a key. It stops working at once |
+
+Codes can be tried 10 times a minute and 20 times an hour for one account.
 
 The allowlist can only be turned on when it contains the address in use, so nobody locks themselves out.
 
