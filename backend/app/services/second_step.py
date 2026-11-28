@@ -1,6 +1,9 @@
 """The second step of signing in: codes from an authenticator app, and recovery codes."""
+import hashlib
 import hmac
+import logging
 import secrets
+import time
 
 import pyotp
 
