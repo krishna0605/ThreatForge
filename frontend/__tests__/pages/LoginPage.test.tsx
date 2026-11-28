@@ -60,7 +60,8 @@ describe('LoginForm', () => {
   });
 
   it('explains when the server cannot be reached', async () => {
-    fetchMock.mockResolvedValueOnce(reply(200, {})).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    answer();
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     render(<LoginForm />);
     await fillPassword();
     expect(await screen.findByText(/server did not answer/)).toBeInTheDocument();
