@@ -1709,7 +1709,8 @@ During development, several critical data flow issues were identified and resolv
 The MFA system went through three iteration cycles:
 1. **Initial:** Separate flows for email/password and Google OAuth — caused UX inconsistency
 2. **Unified Temp Token:** Both auth methods now generate a `temp_token` when MFA is pending, creating a consistent verification flow
-3. **Recovery Codes:** Added Argon2id-hashed backup codes stored as JSONB for account recovery
+3. **Recovery Codes:** Added encrypted backup codes stored as JSONB for account recovery
+4. **Google counts:** Google already protects its accounts, so a second code from ThreatForge became a choice
 
 ### 23.3 ML Model Training Evolution
 
