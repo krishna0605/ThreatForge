@@ -15,6 +15,9 @@ logger = logging.getLogger('threatforge.second_step')
 RECOVERY_CODES = 10
 CODE_LENGTH = 6
 NEARBY_CODES = 1  # accept the code before and after, for phones whose clock is a little off
+REMEMBER_SECONDS = 120  # longer than any code is accepted
+
+_used: dict[str, float] = {}  # only for the time in which Redis does not answer
 
 
 def create(email: str) -> dict:
