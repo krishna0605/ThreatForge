@@ -146,6 +146,9 @@
   .btn-main:hover { background: var(--brand-press); }
   .btn-quiet { @apply bg-surface text-ink border border-line; }
   .btn-quiet:hover { border-color: color-mix(in srgb, var(--ink) 34%, var(--line)); }
+  /* Dark on the light theme and light on the dark one, as Google wants its button. */
+  .btn-google { background: var(--ink); color: var(--canvas); }
+  .btn-google:hover { background: color-mix(in srgb, var(--ink) 88%, var(--canvas)); }
   .btn-small { min-height: 40px; padding-inline: 16px; font-size: 0.9375rem; }
 
   .link { @apply inline-flex items-center gap-1.5 font-medium text-accent; }
