@@ -98,6 +98,22 @@ export const TOPICS: Topic[] = [
     lead: 'Every request is checked twice: who is asking, and whether the record belongs to them.',
     sections: [
       {
+        id: 'signing-in',
+        title: 'Signing in',
+        body: (
+          <Facts
+            caption="Ways to sign in"
+            head={['Way', 'What protects it']}
+            rows={[
+              ['Google', 'Google checks that it is you. A code from us is added only if you choose that in the settings'],
+              ['Email and password', 'A code from an app on your phone, once you turn that on. Each code works once'],
+              ['Recovery code', 'One of 10 codes for the day your phone is gone. Each works once'],
+              ['New password by email', 'The link stops working after one use, and every device is signed out'],
+            ]}
+          />
+        ),
+      },
+      {
         id: 'shared-reports',
         title: 'Shared reports',
         body: (
