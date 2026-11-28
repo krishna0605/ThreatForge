@@ -10,12 +10,13 @@ const tokens = { user, access_token: 'access', refresh_token: 'refresh' };
 const reply = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body });
 const fetchMock = jest.fn();
 
-/** The first call wakes the server; replies here are for the ones after it. */
+/** The first calls wake the server and fetch the next page; replies here are for the ones after them. */
+const AT_START = 2;
 const answer = (...replies: ReturnType<typeof reply>[]) => {
-  fetchMock.mockResolvedValueOnce(reply(200, {}));
+  for (let call = 0; call < AT_START; call++) fetchMock.mockResolvedValueOnce(reply(200, {}));
   replies.forEach((value) => fetchMock.mockResolvedValueOnce(value));
 };
-const bodyOf = (call: number) => JSON.parse(fetchMock.mock.calls[call][1].body);
+const bodyOf = (call: number) => JSON.parse(fetchMock.mock.calls[AT_START + call][1].body);
 
 const fillPassword = async (password = 'secret123') => {
   await userEvent.type(screen.getByLabelText('Email'), 'a@example.com');
