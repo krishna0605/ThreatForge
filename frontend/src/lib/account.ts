@@ -23,6 +23,7 @@ export interface SecurityChoices {
   session_timeout_enabled: boolean;
   session_timeout_minutes: number;
   ip_whitelist_enabled: boolean;
+  google_second_step: boolean;
 }
 
 export interface Allowlist {
