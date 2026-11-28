@@ -68,6 +68,9 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
         </svg>
         Continue with Google
       </button>
+      <div className="flex items-center gap-4 text-sm text-mute before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        or with your email
+      </div>
     </>
   );
 }
