@@ -33,7 +33,7 @@ export class Backend {
   secondStep = false;
   /** Every request answers with this status when it is set. */
   broken: number | null = null;
-  security = { session_timeout_enabled: false, session_timeout_minutes: 30, ip_whitelist_enabled: false };
+  security = { session_timeout_enabled: false, session_timeout_minutes: 30, ip_whitelist_enabled: false, google_second_step: false };
   messages = {
     email_threat_alerts: true,
     email_scan_completions: false,
@@ -119,7 +119,9 @@ export class Backend {
     ['POST /auth/logout', () => ok({ message: 'Signed out' })],
     ['POST /auth/signup', () => ok({ data: SIGNED_IN }, 201)],
     ['POST /auth/forgot-password', () => ok({ message: 'If this address has an account, an email is on its way.' })],
-    ['GET /auth/me', () => ok({ data: { ...PERSON, mfa_enabled: false, recovery_codes_left: 0, created_at: NOW } })],
+    ['POST /auth/google', () => ok({ data: this.secondStep && this.security.google_second_step ? { mfa_required: true, temp_token: 'half-way' } : SIGNED_IN })],
+    ['POST /auth/reset-password', ({ body }) => (body.access_token === 'fresh' ? ok({ message: 'Password saved' }) : ok({ message: 'This link has expired.' }, 401))],
+    ['GET /auth/me', () => ok({ data: { ...PERSON, mfa_enabled: this.secondStep, recovery_codes_left: this.secondStep ? 10 : 0, created_at: NOW } })],
     ['PUT /auth/me', ({ body }) => ok({ data: { ...PERSON, ...body, mfa_enabled: false, recovery_codes_left: 0, created_at: NOW } })],
     ['PUT /auth/change-password', ({ body }) => (body.current_password === PASSWORD ? ok({ signed_out: 1 }) : ok({ error: 'The current password is not right.' }, 400))],
 
