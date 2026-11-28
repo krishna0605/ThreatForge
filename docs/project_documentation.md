@@ -1123,8 +1123,8 @@ sequenceDiagram
 
 **Phase 3: Multi-Factor Authentication (+15 points → 95/100)**
 - TOTP support via Google Authenticator (PyOTP)
-- Backup recovery codes (stored as JSONB array, Argon2id hashed)
-- Unified MFA flow for both email/password and Google OAuth logins
+- Backup recovery codes (stored encrypted as a JSONB array)
+- A code after the password. After Google only if the person chose that
 - Temporary token mechanism prevents full auth before 2FA verification
 
 ### 12.2 The Trigger Pattern — Auto Profile Creation
@@ -1388,7 +1388,7 @@ ThreatForge follows the **Twelve-Factor App** methodology (Heroku, 2011) for env
 | `ML_API_KEY` | Both | 🟡 MEDIUM | Inter-service authentication |
 | `ML_SERVICE_URL` | Backend | 🟢 LOW | ML service endpoint |
 | `CORS_ORIGINS` | Backend | 🟢 LOW | Allowed CORS origins |
-| `FRONTEND_URL` | Backend | 🟢 LOW | Optional address used in shared links (default: first CORS origin) |
+| `FRONTEND_URL` | Backend | 🟢 LOW | Optional address used in shared links and reset emails (default: first CORS origin) |
 | `FLASK_CONFIG` | Backend | 🟢 LOW | Environment selector (dev/prod) |
 
 ### 17.3 Configuration Hierarchy
