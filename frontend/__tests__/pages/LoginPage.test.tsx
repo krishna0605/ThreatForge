@@ -77,8 +77,8 @@ describe('LoginForm', () => {
     await userEvent.type(await screen.findByLabelText('Two-factor code'), 'a1b2c3d4e5f6');
     await userEvent.click(screen.getByRole('button', { name: 'Confirm code' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
-    expect(bodyOf(2)).toEqual({ totp_code: 'a1b2c3d4e5f6' });
-    expect(fetchMock.mock.calls[2][1].headers.Authorization).toBe('Bearer temp');
+    expect(bodyOf(1)).toEqual({ totp_code: 'a1b2c3d4e5f6' });
+    expect(fetchMock.mock.calls[AT_START + 1][1].headers.Authorization).toBe('Bearer temp');
     expect(sessionStorage.getItem('mfa_temp_token')).toBeNull();
   });
 
