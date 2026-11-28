@@ -34,10 +34,12 @@ beforeEach(() => {
 });
 
 describe('LoginForm', () => {
-  it('wakes the server as soon as the page opens', () => {
+  it('wakes the server and fetches the next page as soon as it opens', async () => {
     answer();
     render(<LoginForm />);
-    expect(fetchMock.mock.calls[0][0]).toContain('/health/live');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(AT_START));
+    const asked = fetchMock.mock.calls.map(([url]) => url);
+    expect(asked).toEqual(expect.arrayContaining(['/dashboard', expect.stringContaining('/health/live')]));
   });
 
   it('opens the dashboard without waiting for its data', async () => {
@@ -47,7 +49,7 @@ describe('LoginForm', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard'));
     expect(localStorage.getItem('access_token')).toBe('access');
     expect(JSON.parse(localStorage.getItem('user')!)).toEqual(user);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(AT_START + 1);
   });
 
   it('stays on the page and explains a wrong password', async () => {
