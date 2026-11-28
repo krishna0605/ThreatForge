@@ -53,9 +53,11 @@ What the models learned from, how good they are and where they go wrong is descr
 
 ## Sign-in
 
-- Email and password, or Google through Supabase
+- Google through Supabase, or email and password. The backend asks Supabase who the person is and reads the account at the same time
 - The backend gives out its own tokens: one hour for access, 30 days for renewal
-- Two-step sign-in with codes from an app, plus recovery codes
+- After a password, a code from an app if the person turned that on. Each code works once, and there are ten recovery codes
+- After Google no code, unless the person wants one. The backend looks inside the token from Supabase, so a password can never pass as Google
+- A new password by email ends every session
 - Every session can be ended from the settings, and an allow list can limit sign-ins and API keys to known networks
 - API keys let a program scan files for a person. Only a checksum of the key is stored
 
@@ -70,6 +72,8 @@ What the models learned from, how good they are and where they go wrong is descr
 | `components/result` | A scan result, used on the scan page, in reports and in shared reports |
 | `lib` | Requests, sign-in and wording of results |
 | `styles/design.css` | Colors, type and basic elements for both themes |
+
+The login page fetches the code of the page that opens next, and a small script at the top of every signed-in page (`lib/early.ts`) asks for its data while the code is loading.
 
 ## Checks before a release
 
