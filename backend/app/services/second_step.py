@@ -8,6 +8,9 @@ import time
 import pyotp
 
 from ..utils.crypto import CryptoDecryptionError, decrypt_data, encrypt_data
+from ..utils.redis_client import get_redis_client
+
+logger = logging.getLogger('threatforge.second_step')
 
 RECOVERY_CODES = 10
 CODE_LENGTH = 6
