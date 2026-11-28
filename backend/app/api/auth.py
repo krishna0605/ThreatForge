@@ -450,7 +450,7 @@ def mfa_verify_login():
     except CryptoError as error:
         record_mfa_unavailable(user.id, type(error).__name__)
         return error_response(MFA_UNAVAILABLE_MESSAGE, 503)
-    if not correct:
+    if not correct or not second_step.first_use(str(user.id), request.validated_data.totp_code):
         return error_response('Invalid code', 401)
     if codes_left is not None:
         supabase.table('profiles').update({'recovery_codes': codes_left}).eq('id', str(user.id)).execute()
