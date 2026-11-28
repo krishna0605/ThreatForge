@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { MailCheck } from 'lucide-react';
-import { signUp, wakeServer } from '@/lib/session';
+import { prepare, signUp, wakeServer } from '@/lib/session';
 import Field from './Field';
 import { ErrorNote, GoogleButton, SubmitButton } from './FormParts';
 
@@ -12,7 +12,10 @@ export default function SignupForm() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
-  useEffect(wakeServer, []);
+  useEffect(() => {
+    wakeServer();
+    prepare('/dashboard');
+  }, []);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,6 +48,7 @@ export default function SignupForm() {
 
   return (
     <form onSubmit={submit} className="space-y-5">
+      <GoogleButton onError={setError} />
       <Field label="Name" name="name" autoComplete="name" required minLength={2} maxLength={50} />
       <Field label="Email" name="email" type="email" autoComplete="email" required />
       <Field
@@ -58,7 +62,6 @@ export default function SignupForm() {
       />
       <ErrorNote message={error} />
       <SubmitButton busy={busy}>Create account</SubmitButton>
-      <GoogleButton onError={setError} />
       <p className="text-center text-sm text-mute">Only upload files you have permission to inspect.</p>
     </form>
   );
