@@ -1,5 +1,7 @@
 /** Sends requests to the backend as the person who is signed in. */
 
+import { takeEarly } from './early';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/proxy';
 
 // The proxy adds /api itself. A direct backend address needs it here.
@@ -46,7 +48,7 @@ function renewOnce() {
 }
 
 async function request<T>(path: string, options: { method: string; body?: BodyInit }): Promise<T> {
-  let response = await send(path, options, localStorage.getItem('access_token'));
+  let response = await ((options.method === 'GET' && takeEarly(path)) || send(path, options, localStorage.getItem('access_token')));
   if (response.status === 401) {
     const token = await renewOnce();
     if (token) response = await send(path, options, token);
