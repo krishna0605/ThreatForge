@@ -65,6 +65,7 @@ def database(monkeypatch, service):
         monkeypatch.setattr(module, 'supabase', fake)
     monkeypatch.setattr(auth, 'record_sign_in', lambda *_: None)
     monkeypatch.setattr(sessions, 'revoke_token', lambda _: None)
+    monkeypatch.setattr(second_step, '_used', {})
     return fake
 
 
@@ -148,6 +149,11 @@ class TestCode:
 
     def test_a_code_from_the_app_opens_the_account(self, client, database, second):
         assert outcome(send_code(client, pyotp.TOTP(second['secret']).now(), self.ask(client))) == 'in'
+
+    def test_a_code_that_someone_saw_cannot_be_used_again(self, client, database, second):
+        code = pyotp.TOTP(second['secret']).now()
+        assert outcome(send_code(client, code, self.ask(client))) == 'in'
+        assert outcome(send_code(client, f'{code[:3]} {code[3:]}', self.ask(client))) == 401
 
     def test_a_wrong_or_old_code_does_not(self, client, database, second):
         temp_token = self.ask(client)
