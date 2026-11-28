@@ -85,7 +85,7 @@ function SecondStep() {
   const [open, setOpen] = useState(false);
   const left = me?.recovery_codes_left ?? 0;
   return (
-    <Part title="Second step at sign-in" note="After your password, you also enter a code from an app on your phone.">
+    <Part title="Second step at sign-in" note="After your password, you also enter a code from an app on your phone. Google checks its own sign-ins, so we ask for no code there.">
       {!me ? (
         <Waiting what="the second step" />
       ) : (
@@ -104,8 +104,25 @@ function SecondStep() {
           </button>
         </div>
       )}
+      {me?.mfa_enabled && <CodeAfterGoogle />}
       {open && me && (me.mfa_enabled ? <SecondStepOff onClose={() => setOpen(false)} /> : <SecondStepOn onClose={() => setOpen(false)} />)}
     </Part>
+  );
+}
+
+function CodeAfterGoogle() {
+  const { data: choices } = useSecurityChoices();
+  const { mutate } = useSave(saveSecurityChoices, { refresh: [['security-choices']], failure: 'The setting was not saved. Try again in a moment.', done: 'Setting saved' });
+  if (!choices) return null;
+  return (
+    <div className="mt-4 border-t border-line pt-4">
+      <SwitchRow
+        label="Also ask after signing in with Google"
+        note="For accounts where Google alone is not enough."
+        on={choices.google_second_step}
+        onChange={(google_second_step) => mutate({ google_second_step })}
+      />
+    </div>
   );
 }
 
