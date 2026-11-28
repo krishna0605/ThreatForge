@@ -1,4 +1,4 @@
-import { finishGoogle, pageAfterLogin, readPerson, signOut } from '@/lib/session';
+import { confirmCode, finishGoogle, leaveLoginNote, logIn, pageAfterLogin, prepare, readPerson, saveNewPassword, signOut, takeLoginNote } from '@/lib/session';
 
 const getSession = jest.fn();
 const exchangeCodeForSession = jest.fn();
@@ -57,10 +57,53 @@ describe('finishGoogle', () => {
   });
 
   it('stops when the person said no, or nothing came back', async () => {
-    expect((await finishGoogle('?error=access_denied')).status).toBe('error');
+    expect(await finishGoogle('?error=access_denied')).toEqual({ status: 'error', message: expect.stringContaining('You cancelled') });
+    expect(await finishGoogle('?error=server_error')).toEqual({ status: 'error', message: expect.stringContaining('did not finish') });
     getSession.mockResolvedValue({ data: { session: null } });
     expect((await finishGoogle('')).status).toBe('error');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('messages', () => {
+  const refuse = (status: number, body: unknown) => fetchMock.mockResolvedValueOnce({ ok: false, status, json: async () => body });
+
+  it.each([
+    [429, { error: 'Too many requests', message: '5 per 1 minute' }, /Wait a minute/],
+    [429, { error: 'Too many requests', message: '20 per 1 hour' }, /Wait an hour/],
+    [401, { message: 'Invalid email or password' }, /do not match/],
+    [403, { message: 'This network is not allowed.' }, /not allowed/],
+    [503, { message: 'Sign-in is not available' }, /did not answer/],
+  ])('explains a %s at the password', async (status, body, message) => {
+    refuse(status, body);
+    expect(await logIn('a@example.com', 'x')).toEqual({ status: 'error', message: expect.stringMatching(message) });
+  });
+
+  it('tells a wrong code from a sign-in that took too long', async () => {
+    sessionStorage.setItem('mfa_temp_token', 'short');
+    refuse(401, { message: 'Invalid code' });
+    expect(await confirmCode('1')).toEqual({ status: 'error', message: expect.stringContaining('not right') });
+    refuse(401, { msg: 'Token has expired' });
+    expect(await confirmCode('1')).toEqual({ status: 'error', message: expect.stringContaining('too long') });
+  });
+
+  it('sends a new password to our own server', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ message: 'Password saved' }) });
+    expect(await saveNewPassword('link', 'a longer one')).toEqual({ status: 'done', message: 'Password saved' });
+    expect(fetchMock.mock.calls[0][0]).toContain('/auth/reset-password');
+  });
+
+  it('shows a note for the login page once', () => {
+    leaveLoginNote('Hello');
+    expect([takeLoginNote(), takeLoginNote()]).toEqual(['Hello', '']);
+  });
+});
+
+describe('prepare', () => {
+  it('fetches the files a page names, each once', async () => {
+    fetchMock.mockResolvedValue({ text: async () => '<script src="/_next/static/a.js"></script><link href="/_next/static/b.css"/>"/_next/static/a.js"' });
+    await prepare('/scans');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/scans', '/_next/static/a.js', '/_next/static/b.css']);
   });
 });
 
