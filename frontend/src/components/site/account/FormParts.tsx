@@ -56,10 +56,7 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
   };
   return (
     <>
-      <div className="flex items-center gap-4 text-sm text-mute before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-        or
-      </div>
-      <button type="button" onClick={start} aria-disabled={busy} className="btn btn-quiet w-full">
+      <button type="button" onClick={start} aria-disabled={busy} className="btn btn-google w-full">
         <svg viewBox="0 0 24 24" aria-hidden className="size-[18px]">
           <path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.09 3.57-5.16 3.57-8.81Z" />
           <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.87-3c-1.07.72-2.45 1.14-4.06 1.14-3.13 0-5.78-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z" />
