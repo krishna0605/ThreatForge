@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { LoaderCircle } from 'lucide-react';
-import { finishGoogle } from '@/lib/session';
+import { finishGoogle, leaveLoginNote, pageAfterLogin, prepare, wantedPage } from '@/lib/session';
 
 export default function GoogleReturn() {
   const router = useRouter();
@@ -13,9 +13,15 @@ export default function GoogleReturn() {
     // A code from Google works only once, so this must not run twice.
     if (startedRef.current) return;
     startedRef.current = true;
-    finishGoogle(window.location.search).then(({ status }) => {
-      const page = { 'signed-in': '/dashboard', 'code-needed': '/login?mfa=google' }[status as string];
-      router.replace(page ?? '/login?error=auth_failed');
+    const wanted = wantedPage();
+    prepare(pageAfterLogin(wanted));
+    finishGoogle(window.location.search).then((result) => {
+      if (result.status === 'signed-in') return router.replace(pageAfterLogin(wanted));
+      if (result.status === 'error') leaveLoginNote(result.message);
+      const query = new URLSearchParams(wanted);
+      query.delete('mfa');
+      if (result.status === 'code-needed') query.set('mfa', 'google');
+      router.replace(`/login?${query}`);
     });
   }, [router]);
 
