@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { confirmCode, hasPendingCode, logIn, pageAfterLogin, wakeServer, type Outcome } from '@/lib/session';
+import { confirmCode, hasPendingCode, logIn, pageAfterLogin, prepare, takeLoginNote, wakeServer, type Outcome } from '@/lib/session';
 import Field from './Field';
 import { ErrorNote, GoogleButton, SubmitButton } from './FormParts';
 
@@ -15,7 +15,7 @@ export default function LoginForm() {
   const [idle, setIdle] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Google sign-in returns here, either with an error or for a second factor.
+  // Google sign-in returns here, either with a message or for a second factor.
   useEffect(() => {
     wakeServer();
     const query = new URLSearchParams(window.location.search);
