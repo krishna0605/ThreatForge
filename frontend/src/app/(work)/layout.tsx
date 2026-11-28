@@ -5,6 +5,7 @@ import ThemeProvider from '@/components/ThemeProvider';
 import Notice from '@/components/work/Notice';
 import Session from '@/components/work/Session';
 import WorkHeader from '@/components/work/WorkHeader';
+import { EARLY_SCRIPT } from '@/lib/early';
 import './work.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -27,6 +28,7 @@ export default function WorkLayout({ children }: { children: React.ReactNode }) 
   return (
     <html data-scroll-behavior="smooth" lang="en" suppressHydrationWarning className={`${inter.variable} ${instrument.variable} ${jetbrains.variable}`}>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: EARLY_SCRIPT }} />
         <ThemeProvider>
           <QueryProvider>
             <a href="#content" className="btn btn-main fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">
