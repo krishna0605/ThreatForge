@@ -51,3 +51,21 @@ def accepts(code: str, stored_secret: str | None,
         return False, None
     left = [stored for stored in stored_codes or [] if not hmac.compare_digest(_read(stored), code)]
     return (True, left) if len(left) < len(stored_codes or []) else (False, None)
+
+
+def first_use(user_id: str, code: str) -> bool:
+    """Whether nobody has signed in with this code before. Someone who saw it cannot use it again."""
+    seen = hashlib.sha256(f"{user_id}:{code.replace(' ', '').lower()}".encode()).hexdigest()
+    redis = get_redis_client()
+    if redis:
+        try:
+            return bool(redis.set(f'used_code:{seen}', '1', nx=True, ex=REMEMBER_SECONDS))
+        except Exception as error:
+            logger.warning('Used codes are only remembered by this process: %s', error)
+    now = time.monotonic()
+    for old in [key for key, until in _used.items() if until < now]:
+        del _used[old]
+    if seen in _used:
+        return False
+    _used[seen] = now + REMEMBER_SECONDS
+    return True
