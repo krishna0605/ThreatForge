@@ -737,8 +737,8 @@ Where:
 - Result is a 6-digit code
 
 **Security Properties:**
-- **Time-based:** Codes expire every 30 seconds, limiting window for interception
-- **One-time:** Each code can only be used once (enforced by server-side replay detection)
+- **Time-based:** Codes change every 30 seconds. The one before and after is accepted too, for phones whose clock is a little off
+- **One-time:** Each code can only be used once. The backend remembers used codes in Redis for two minutes
 - **Knowledge + Possession:** Requires both password (knowledge) and authenticator device (possession)
 
 ### 6.6 Diagram: Secure Authentication Flow with MFA
