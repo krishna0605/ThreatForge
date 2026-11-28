@@ -89,7 +89,7 @@ export const confirmCode = (code: string) =>
     if (!token) return failed('This sign-in took too long. Go back and log in again.');
     return settle(
       await send('/auth/mfa/verify-login', { totp_code: code }, token),
-      'That code is not right. Each code works for 30 seconds, and each recovery code only once.',
+      'That code is not right, or it was used before. Wait for the next one, then try again.',
     );
   });
 
