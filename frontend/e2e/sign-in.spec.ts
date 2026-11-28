@@ -34,6 +34,40 @@ test('asks for the second step', async ({ page, backend }) => {
   await expect(page).toHaveURL('/dashboard');
 });
 
+test('offers Google first and says when that was cancelled', async ({ page }) => {
+  await page.goto('/login');
+  const form = page.getByRole('main').locator('form');
+  await expect(form.getByRole('button').first()).toHaveText('Continue with Google');
+  await page.goto('/auth/callback?error=access_denied&error_description=The+user+denied+access');
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByText('You cancelled the sign-in with Google.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('You cancelled the sign-in with Google.')).toBeHidden();
+});
+
+test('sets a new password with a link that still works', async ({ page }) => {
+  for (const [token, message] of [['old', 'This link has expired'], ['fresh', 'Your new password is saved.']]) {
+    await page.goto('/login');
+    await page.goto(`/reset-password#access_token=${token}&type=recovery`);
+    await page.getByLabel('New password', { exact: true }).fill('a better password');
+    await page.getByRole('main').getByRole('button', { name: 'Save password' }).click();
+    await expect(page.getByText(message).first()).toBeVisible();
+  }
+});
+
+test('asks for the data of a page once, before its code has loaded', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => request.url().includes('/api/proxy/') && asked.push(request.url().split('/api/proxy')[1]));
+  await page.goto('/login');
+  await logIn(page);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.getByRole('region', { name: 'Recent scans' }).getByRole('link').first()).toBeVisible();
+  for (const start of ['/dashboard/overview', '/scans?per_page=5', '/security/preferences']) {
+    expect(asked.filter((url) => url.startsWith(start))).toHaveLength(1);
+  }
+});
+
 test('says when the server does not answer', async ({ page, backend }) => {
   backend.broken = 502;
   await page.goto('/login');
