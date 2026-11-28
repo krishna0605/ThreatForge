@@ -21,6 +21,19 @@ test('changes the password', async ({ page }) => {
   await expect(page.getByText('Password changed. 1 other device signed out.')).toBeVisible();
 });
 
+test('can also ask for the code after Google', async ({ page, backend }) => {
+  await page.goto('/settings/security');
+  await expect(page.getByRole('button', { name: 'Set up' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: /Google/ })).toBeHidden();
+  backend.secondStep = true;
+  await page.reload();
+  const choice = page.getByRole('switch', { name: 'Also ask after signing in with Google' });
+  await expect(choice).not.toBeChecked();
+  await choice.click();
+  await expect(page.getByText('Setting saved')).toBeVisible();
+  expect(backend.security.google_second_step).toBe(true);
+});
+
 test('signs out after a time without use', async ({ page, backend }) => {
   backend.security.session_timeout_enabled = true;
   await page.goto('/scans');
