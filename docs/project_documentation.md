@@ -1030,11 +1030,12 @@ The API follows Roy Fielding's REST architectural style (2000 dissertation) with
 | `/me` | GET | ✅ JWT | Get current user profile |
 | `/logout` | POST | ✅ JWT | Revoke session |
 | `/refresh` | POST | ✅ Refresh | Rotate access token |
-| `/forgot-password` | POST | ❌ | Send reset email via Resend |
+| `/forgot-password` | POST | ❌ | Send a reset link by email |
+| `/reset-password` | POST | ❌ (link token) | Save a new password and end every session |
 | `/mfa/enroll` | POST | ✅ JWT | Generate TOTP secret + QR |
 | `/mfa/verify` | POST | ✅ JWT | Confirm MFA enrollment |
 | `/mfa/verify-login` | POST | ❌ (temp_token) | 2FA login verification |
-| `/google` | POST | ❌ | OAuth token exchange |
+| `/google` | POST | ❌ (Supabase token) | Sign in after Google. Checks inside the token that Google was really used |
 
 **Scanning (`/api/scans/`):**
 | Endpoint | Method | Auth | Description |
