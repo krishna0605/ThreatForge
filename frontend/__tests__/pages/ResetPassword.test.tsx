@@ -25,8 +25,8 @@ it('saves a new password with the token from the email link', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Save password' }));
   expect(await screen.findByText('Your new password is saved.')).toBeInTheDocument();
   const [address, options] = fetchMock.mock.calls[0];
-  expect(address).toContain('/auth/v1/user');
-  expect(options.headers.Authorization).toBe('Bearer abc');
+  expect(address).toContain('/auth/reset-password');
+  expect(JSON.parse(options.body)).toEqual({ access_token: 'abc', password: 'four quiet words' });
 });
 
 it('offers a new link when the old one is incomplete', async () => {
