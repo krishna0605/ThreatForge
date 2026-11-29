@@ -747,35 +747,30 @@ Where:
 sequenceDiagram
     participant Client
     participant API as Flask API
+    participant Auth as Supabase Auth
     participant DB as PostgreSQL
-    participant TOTP as PyOTP Engine
 
-    Client->>API: POST /login {email, password}
-    API->>DB: SELECT * FROM profiles WHERE email=?
-    API->>API: Argon2id.verify(stored_hash, password)
-    
-    alt Password Invalid
-        API-->>Client: 401 Unauthorized
-    else Password Valid + MFA Disabled
-        API->>API: Sign JWT (HS256, exp=15min)
-        API->>DB: INSERT INTO user_sessions {jti, browser, ip}
+    Client->>API: POST /auth/login {email, password}
+    par
+        API->>Auth: Is this password right?
+    and
+        API->>DB: Read the profile, preferences and allowed networks
+    end
+
+    alt Password wrong
+        API-->>Client: 401
+    else Address not on the allowlist
+        API-->>Client: 403
+    else No second step
+        API->>DB: Save the session
+        API-->>Client: {access_token (1 hour), refresh_token (30 days)}
+    else Second step is on
+        API-->>Client: {mfa_required: true, temp_token (5 minutes)}
+        Client->>API: POST /auth/mfa/verify-login {totp_code} with the temp_token
+        API->>DB: Read the encrypted secret
+        API->>API: Compare the code, and refuse one that was used before
+        API->>DB: Save the session
         API-->>Client: {access_token, refresh_token}
-    else Password Valid + MFA Enabled
-        API->>API: Generate temp_token (5min TTL)
-        API-->>Client: {mfa_required: true, temp_token}
-        Client->>Client: User enters 6-digit TOTP code
-        Client->>API: POST /auth/mfa/verify-login {temp_token, totp_code}
-        API->>API: Decode temp_token, extract user_id
-        API->>DB: SELECT mfa_secret FROM profiles WHERE id=?
-        API->>TOTP: pyotp.TOTP(secret).verify(code, valid_window=1)
-        
-        alt TOTP Valid
-            API->>API: Sign JWT (HS256, exp=15min)
-            API->>DB: INSERT INTO user_sessions
-            API-->>Client: {access_token, refresh_token}
-        else TOTP Invalid
-            API-->>Client: 401 Invalid TOTP Code
-        end
     end
 ```
 
