@@ -104,8 +104,8 @@ export function RowsLoading({ rows = 5, what = 'scans' }: { rows?: number; what?
   return (
     <div role="status" aria-label={`Loading ${what}`} className="divide-y divide-line">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex h-16 items-center gap-3 px-5">
-          <span className="waiting size-10 rounded-[10px]" />
+        <div key={i} className="flex h-[74px] items-center gap-3.5 px-5">
+          <span className="waiting size-[42px] rounded-xl" />
           <span className="waiting h-3.5 rounded" style={{ width: `${34 - ((i * 7) % 16)}%` }} />
         </div>
       ))}
