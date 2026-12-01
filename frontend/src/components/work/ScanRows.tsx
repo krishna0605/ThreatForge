@@ -17,11 +17,11 @@ const ICONS: Record<FileKind, LucideIcon> = {
   other: File,
 };
 
-export function FileIcon({ kind, large = false }: { kind: string; large?: boolean }) {
+export function FileIcon({ kind, large = false, small = false }: { kind: string; large?: boolean; small?: boolean }) {
   const Icon = ICONS[kind as FileKind] ?? File;
   return (
-    <span data-kind={kind} className={`stamp ${large ? 'size-14 rounded-2xl' : ''}`}>
-      <Icon size={large ? 26 : 20} strokeWidth={1.75} />
+    <span data-kind={kind} className={`stamp ${large ? 'size-14 rounded-2xl' : small ? 'size-9' : ''}`}>
+      <Icon size={large ? 26 : small ? 18 : 20} strokeWidth={1.75} />
     </span>
   );
 }
