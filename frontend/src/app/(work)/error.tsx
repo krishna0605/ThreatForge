@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { RotateCw } from 'lucide-react';
+import { CircleAlert, RotateCw } from 'lucide-react';
+import { Blank } from '@/components/work/States';
 
 export default function WorkError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
