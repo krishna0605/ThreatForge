@@ -12,6 +12,12 @@ const subscribe = (notify: () => void) => {
 /** The person who is signed in, null when nobody is, and undefined until the browser has looked. */
 export const usePerson = () => useSyncExternalStore(subscribe, readPerson, () => undefined);
 
+/** Signs out. A full page load also drops everything that was kept in memory. */
+export async function leaveWorkspace() {
+  await signOut();
+  window.location.replace('/login');
+}
+
 /** Shows its pages to people who are signed in and sends everyone else to the login page. */
 export default function Session({ children }: { children: React.ReactNode }) {
   const person = usePerson();
