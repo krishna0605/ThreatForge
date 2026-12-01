@@ -15,7 +15,7 @@ it('writes sizes in the largest fitting unit', () => {
 });
 
 it('writes durations and amounts', () => {
-  expect([null, 0.4, 12.4, 75].map(duration)).toEqual(['', 'under 1 s', '12 s', '1 min 15 s']);
+  expect([null, 0.004, 0.4, 3, 12.4, 75].map(duration)).toEqual(['', '0.01 s', '0.40 s', '3 s', '12 s', '1 min 15 s']);
   expect([plural(1, 'scan'), plural(0, 'scan'), plural(2, 'entry', 'entries')]).toEqual(['1 scan', '0 scans', '2 entries']);
 });
 
