@@ -22,6 +22,8 @@ const hiddenFocus = (page: Page) =>
   });
 
 async function walk(page: Page, address: string, steps = 45) {
+  // Without this the page glides to a far element, and is still on its way when we look.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(address);
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await expect(page.locator('.waiting')).toHaveCount(0);
@@ -60,10 +62,10 @@ test.describe('workspace @once', () => {
 
   test('opens and closes a menu', async ({ page }) => {
     await page.goto('/dashboard');
-    const button = page.getByRole('button', { name: 'Explore' });
+    const button = page.getByRole('button', { name: /account of/ });
     await button.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('link', { name: /^Threat map/ }).first()).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Threat map' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(button).toBeFocused();
     await expect(button).toHaveAttribute('aria-expanded', 'false');
