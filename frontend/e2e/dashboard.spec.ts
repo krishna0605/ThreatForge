@@ -51,3 +51,14 @@ test('changes between light and dark from the bar', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
 });
+
+test('finds a file and shows its result before it is opened', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page.getByRole('region', { name: 'Recent scans' }).getByRole('link').first()).toBeVisible();
+  await page.getByRole('banner').getByRole('button', { name: /search/i }).click();
+  await page.getByRole('combobox').fill('packed');
+  const file = page.getByRole('option').filter({ hasText: 'packed_program.exe' });
+  await expect(file).toContainText(/Suspicious|Malicious/);
+  await file.click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('packed_program.exe');
+});
