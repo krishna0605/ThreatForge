@@ -96,13 +96,24 @@ function Recent() {
           <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
       </div>
-      <div className={`pb-2 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
+      <div role="group" aria-label="Show" className="mt-4 mb-4 flex gap-1">
+        {VIEWS.map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={show === key} onClick={() => setShow(key)} className="choice text-sm">
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className={`border-t border-line transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
         {isError && !data ? (
           <LoadFailed what="Your scans" retry={refetch} />
         ) : !data ? (
           <RowsLoading />
         ) : data.scans.length ? (
-          <ScanRows scans={data.scans} />
+          <ul className="divide-y divide-line">
+            {data.scans.map((scan) => (
+              <RecentRow key={scan.id} scan={scan} />
+            ))}
+          </ul>
         ) : show === 'all' ? (
           <Blank icon={ScanLine} title="No scans yet" text="Programs, documents, images and network captures all work.">
             <Link href="/scans/new" className="btn btn-main btn-small">
