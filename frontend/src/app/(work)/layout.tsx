@@ -4,6 +4,7 @@ import QueryProvider from '@/components/QueryProvider';
 import ThemeProvider from '@/components/ThemeProvider';
 import Notice from '@/components/work/Notice';
 import Session from '@/components/work/Session';
+import WorkFooter from '@/components/work/WorkFooter';
 import WorkHeader from '@/components/work/WorkHeader';
 import { EARLY_SCRIPT } from '@/lib/early';
 import './work.css';
@@ -35,9 +36,10 @@ export default function WorkLayout({ children }: { children: React.ReactNode }) 
               Skip to content
             </a>
             <WorkHeader />
-            <main id="content" tabIndex={-1} className="wrap pt-8 pb-20 print:p-0">
+            <main id="content" tabIndex={-1} className="wrap min-h-[72svh] pt-8 max-md:pt-6 print:p-0">
               <Session>{children}</Session>
             </main>
+            <WorkFooter />
             <Notice />
           </QueryProvider>
         </ThemeProvider>
