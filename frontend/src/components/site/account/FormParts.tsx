@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CircleAlert, LoaderCircle } from 'lucide-react';
 import { continueWithGoogle } from '@/lib/session';
 
@@ -17,11 +17,19 @@ export function ErrorNote({ message }: { message: string }) {
   );
 }
 
-/** The button for a form, with a note when the server needs time to start. */
+const never = () => () => {};
+
+/**
+ * The button for a form, with a note when the server needs time to start.
+ *
+ * It waits for the code of the page. Without that code the browser would send the form by
+ * itself, and the password would end up in the address.
+ */
 export function SubmitButton({ busy, children }: { busy: boolean; children: React.ReactNode }) {
+  const ready = useSyncExternalStore(never, () => true, () => false);
   return (
     <>
-      <button type="submit" aria-disabled={busy} className="btn btn-main w-full">
+      <button type="submit" disabled={!ready} aria-disabled={busy} className="btn btn-main w-full">
         {busy && <LoaderCircle size={18} strokeWidth={2} className="animate-spin" />}
         {children}
       </button>
