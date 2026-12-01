@@ -28,10 +28,11 @@ export function FileIcon({ kind, large = false }: { kind: string; large?: boolea
 
 const needsReview = (scan: ScanRow) => scan.status === 'completed' && !!scan.verdict && scan.verdict !== 'clean' && !scan.reviewed_at;
 
-function stateOf(scan: ScanRow) {
+export function stateOf(scan: ScanRow) {
   if (isRunning(scan)) return scan.status === 'queued' ? 'Waiting' : 'Running';
   if (needsReview(scan)) return 'Needs review';
-  return scan.reviewed_at ? 'Reviewed' : '';
+  if (scan.reviewed_at) return 'Reviewed';
+  return scan.status === 'completed' ? 'Completed' : '';
 }
 
 interface Props {
