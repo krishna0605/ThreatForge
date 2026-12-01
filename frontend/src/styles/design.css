@@ -15,6 +15,7 @@
   --brand-press: #1741de;
   --accent: #204fff;
   --good: #0f7354;
+  --good-soft: #e4f6ef;
   --caution: #8a4a06;
   --caution-soft: #fdf1dd;
   --danger: #b3263d;
@@ -38,6 +39,7 @@
   --brand-press: #4a70ff;
   --accent: #8fadff;
   --good: #6fdcb4;
+  --good-soft: #163029;
   --caution: #ffc27a;
   --caution-soft: #33281a;
   --danger: #ff9bab;
@@ -61,6 +63,7 @@
   --color-brand: var(--brand);
   --color-accent: var(--accent);
   --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
   --color-caution: var(--caution);
   --color-caution-soft: var(--caution-soft);
   --color-danger: var(--danger);
