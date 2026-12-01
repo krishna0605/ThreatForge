@@ -2,33 +2,29 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, ChevronDown, House, LogOut, Moon, Plus, Settings, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import { BookOpen, House, LogOut, type LucideIcon } from 'lucide-react';
 import { Mark, Wordmark } from '@/components/site/Logo';
-import { signOut } from '@/lib/session';
+import ThemeSwitch from '@/components/site/ThemeSwitch';
 import Bell from './Bell';
 import Finder from './Finder';
 import Menu from './Menu';
-import { usePerson } from './Session';
+import { leaveWorkspace, usePerson } from './Session';
 import { MAIN_PAGES, MORE_PAGES } from './places';
 
-// Five entries have to fit next to each other on a phone.
-const ON_PHONES = 'max-sm:px-1.5 max-sm:text-sm max-[350px]:px-1 max-[350px]:text-[0.8125rem]';
-
+/** Who is signed in, and the way to every page. The five entries have to fit next to each other on a phone. */
 export default function WorkHeader() {
   const pathname = usePathname();
   const inside = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const exploring = MORE_PAGES.some(({ href }) => inside(href));
 
   return (
-    <header className="print:hidden sticky top-3 z-30 mx-auto w-[min(100%-24px,1320px)] max-md:top-2 max-md:w-[calc(100%-16px)]">
-      <div className="glass grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-[18px] px-3 md:h-16 md:grid-cols-[1fr_auto_1fr] md:pl-5">
+    <header className="print:hidden sticky top-3.5 z-30 mx-auto mt-3.5 w-[min(94%,1300px)] max-md:top-2 max-md:mt-2 max-md:w-[calc(100%-16px)]">
+      <div className="glass grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-[20px] px-3 md:h-[68px] md:grid-cols-[1fr_auto_1fr] md:px-4 lg:px-6">
         <Link href="/dashboard" aria-label="ThreatForge dashboard" className="justify-self-start rounded-md max-md:my-3 max-md:ml-1">
-          <span className="hidden lg:flex">
-            <Wordmark />
-          </span>
           <span className="text-accent lg:hidden">
             <Mark />
+          </span>
+          <span className="hidden lg:flex">
+            <Wordmark />
           </span>
         </Link>
 
