@@ -59,9 +59,17 @@ function Welcome() {
             <Plus size={18} strokeWidth={1.75} />
             New scan
           </Link>
-          <Link href={waiting ? '/scans?show=to_review' : '/reports'} className="btn btn-quiet btn-small">
-            {waiting ? 'Review now' : 'View reports'}
-          </Link>
+          {waiting ? (
+            <Link href="/scans?show=to_review" className="btn btn-quiet btn-small">
+              <Eye size={17} strokeWidth={1.75} />
+              Review now
+            </Link>
+          ) : (
+            <Link href="/reports" className="btn btn-quiet btn-small">
+              <FileText size={17} strokeWidth={1.75} />
+              View reports
+            </Link>
+          )}
         </div>
       </div>
     </section>
@@ -78,19 +86,12 @@ function Recent() {
   const [show, setShow] = useState('all');
   const { data, isError, isPlaceholderData, refetch } = useScans({ show, per_page: 5 });
   return (
-    <section aria-labelledby="recent" className="panel pt-5">
-      <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 px-5">
+    <section aria-labelledby="recent" className="panel px-[clamp(14px,2.35vw,32px)] pt-[clamp(18px,2.2vw,28px)] pb-2.5">
+      <div className="flex items-center justify-between gap-4">
         <h2 id="recent" className="heading">
           Recent scans
         </h2>
-        <div role="group" aria-label="Show" className="order-1 flex gap-1 max-sm:-mx-2 max-sm:w-full sm:order-none">
-          {VIEWS.map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={show === key} onClick={() => setShow(key)} className="choice">
-              {label}
-            </button>
-          ))}
-        </div>
-        <Link href={show === 'all' ? '/scans' : `/scans?show=${show}`} className="link ml-auto">
+        <Link href={show === 'all' ? '/scans' : `/scans?show=${show}`} className="link">
           View all
           <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
