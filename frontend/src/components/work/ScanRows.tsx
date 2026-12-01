@@ -20,8 +20,8 @@ const ICONS: Record<FileKind, LucideIcon> = {
 export function FileIcon({ kind, large = false }: { kind: string; large?: boolean }) {
   const Icon = ICONS[kind as FileKind] ?? File;
   return (
-    <span className={`grid shrink-0 place-items-center rounded-[10px] bg-soft text-mute ${large ? 'size-12' : 'size-10'}`}>
-      <Icon size={large ? 24 : 20} strokeWidth={1.5} />
+    <span data-kind={kind} className={`stamp ${large ? 'size-14 rounded-2xl' : ''}`}>
+      <Icon size={large ? 26 : 20} strokeWidth={1.75} />
     </span>
   );
 }
