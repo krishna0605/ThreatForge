@@ -72,6 +72,9 @@ What the models learned from, how good they are and where they go wrong is descr
 | `components/result` | A scan result, used on the scan page, in reports and in shared reports |
 | `lib` | Requests, sign-in and wording of results |
 | `styles/design.css` | Colors, type and basic elements for both themes |
+| `app/(work)/work.css` | What only signed-in pages have: the blue light behind them, glass panels and the colors of files |
+
+Text has to reach a contrast of 4.5 to 1 on every background. `__tests__/lib/colors.test.ts` calculates it from the style files, because browser tools cannot measure it on see-through panels.
 
 The login page fetches the code of the page that opens next, and a small script at the top of every signed-in page (`lib/early.ts`) asks for its data while the code is loading.
 
