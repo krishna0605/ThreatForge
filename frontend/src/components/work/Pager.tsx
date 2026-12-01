@@ -1,4 +1,3 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { plural } from '@/lib/format';
 
 interface Props {
@@ -11,11 +10,13 @@ interface Props {
   onTurn: (page: number) => void;
 }
 
+const TURN = 'btn btn-quiet btn-small h-10 min-h-10 px-4 text-sm disabled:cursor-default disabled:opacity-50';
+
 /** How many there are, and the way to the next page. */
 export default function Pager({ page, perPage, total, what, many, onTurn }: Props) {
   const pages = Math.ceil(total / perPage);
   return (
-    <nav aria-label="Pages" className="flex min-h-16 items-center justify-between gap-4 border-t border-line px-5 py-3">
+    <nav aria-label="Pages" className="flex min-h-16 items-center justify-between gap-4 border-t border-line px-1.5 pt-3.5 pb-3">
       <p className="tabular-nums">
         {pages > 1 && `${(page - 1) * perPage + 1} to ${Math.min(page * perPage, total)} of `}
         {plural(total, what, many)}
