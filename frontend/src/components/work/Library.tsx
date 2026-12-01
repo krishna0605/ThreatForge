@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { FileDown, FileText, ScanLine, Search, Trash2 } from 'lucide-react';
+import { FileDown, FileText, Plus, ScanLine, Search, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { plural } from '@/lib/format';
 import { deleteScans, getScan, useScans, type ScanRow } from '@/lib/scans';
@@ -130,7 +130,12 @@ export default function Library({ reports = false }: { reports?: boolean }) {
       <PageTitle
         title={reports ? 'Reports' : 'Scans'}
         note={reports ? 'Finished scans, ready to read, share or download' : 'Every file you have checked'}
-      />
+      >
+        <Link href="/scans/new" className="btn btn-main btn-small">
+          <Plus size={18} strokeWidth={1.75} />
+          New scan
+        </Link>
+      </PageTitle>
 
       <section className="panel" aria-label={reports ? 'Reports' : 'Scans'}>
         <div className="flex flex-wrap gap-2 p-4 md:p-5">
