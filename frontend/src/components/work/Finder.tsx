@@ -2,11 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
-import { CornerDownLeft, File, Search } from 'lucide-react';
+import { CornerDownLeft, Search } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { VerdictTag } from '@/components/result/Verdict';
+import { kindByName } from '@/lib/fileKind';
 import { shortDate } from '@/lib/format';
-import { listScans } from '@/lib/scans';
-import { describeResult } from '@/lib/scanResult';
+import { listScans, type ScanRow } from '@/lib/scans';
+import { FileIcon } from './ScanRows';
 import { ALL_PAGES } from './places';
 
 interface Hit {
