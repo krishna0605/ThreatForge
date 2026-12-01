@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, CircleDashed, CircleX, LoaderCircle, OctagonAlert, type LucideIcon } from 'lucide-react';
-import { describeResult, SCORE_RANGES, shownScore, toneText, type RatedScan } from '@/lib/scanResult';
+import { describeResult, SCORE_RANGES, shownScore, toneFill, toneText, type RatedScan } from '@/lib/scanResult';
 
 const ICONS: Record<string, LucideIcon> = {
   Clean: CircleCheck,
@@ -15,8 +15,8 @@ export function VerdictTag({ scan, className = '' }: { scan: RatedScan; classNam
   const { label, tone } = describeResult(scan);
   const Icon = ICONS[label] ?? CircleDashed;
   return (
-    <span className={`inline-flex items-center gap-2 font-medium whitespace-nowrap ${toneText[tone]} ${className}`}>
-      <Icon size={18} strokeWidth={1.75} className={`shrink-0 ${label === 'Scanning' ? 'animate-spin' : ''}`} />
+    <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[0.8125rem] leading-5 font-medium whitespace-nowrap ${toneFill[tone]} ${toneText[tone]} ${className}`}>
+      <Icon size={15} strokeWidth={1.9} className={`shrink-0 ${label === 'Scanning' ? 'animate-spin' : ''}`} />
       {label}
     </span>
   );
