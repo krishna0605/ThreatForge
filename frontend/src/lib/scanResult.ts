@@ -132,3 +132,9 @@ export const toneText: Record<Tone, string> = {
   bad: 'text-danger',
   neutral: 'text-mute',
 };
+export const toneFill: Record<Tone, string> = {
+  good: 'bg-good-soft',
+  warning: 'bg-caution-soft',
+  bad: 'bg-danger-soft',
+  neutral: 'bg-soft',
+};
