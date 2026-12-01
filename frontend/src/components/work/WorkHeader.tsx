@@ -109,23 +109,20 @@ function Account() {
             <p className="truncate font-medium text-ink">{name}</p>
             <p className="truncate text-sm text-mute">{person.email}</p>
           </div>
-          <Link href="/settings" className="menu-item">
-            <Settings size={18} strokeWidth={1.75} className="text-mute" />
-            Settings
-          </Link>
-          <button type="button" onClick={() => { setTheme(dark ? 'light' : 'dark'); close(); }} className="menu-item">
-            {dark ? <Sun size={18} strokeWidth={1.75} className="text-mute" /> : <Moon size={18} strokeWidth={1.75} className="text-mute" />}
-            {dark ? 'Light theme' : 'Dark theme'}
-          </button>
-          <Link href="/documentation" className="menu-item">
-            <BookOpen size={18} strokeWidth={1.75} className="text-mute" />
+          {MORE_PAGES.map(({ href, title, icon }) => (
+            <Row key={href} href={href} icon={icon} current={pathname.startsWith(href)}>
+              {title}
+            </Row>
+          ))}
+          <div className="my-2 border-t border-line" />
+          <Row href="/documentation" icon={BookOpen}>
             Documentation
-          </Link>
-          <Link href="/" className="menu-item">
-            <House size={18} strokeWidth={1.75} className="text-mute" />
+          </Row>
+          <Row href="/" icon={House}>
             Home page
-          </Link>
-          <button type="button" onClick={leave} className="menu-item mt-2 border-t border-line">
+          </Row>
+          <div className="my-2 border-t border-line" />
+          <button type="button" onClick={leaveWorkspace} className="menu-item">
             <LogOut size={18} strokeWidth={1.75} className="text-mute" />
             Log out
           </button>
