@@ -42,7 +42,7 @@ export default function Notice() {
   return (
     <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-50 flex justify-center">
       {message && (
-        <p className="panel appear flex max-w-md items-start gap-2.5 px-4 py-3 text-ink">
+        <p className="panel over appear flex max-w-md items-start gap-2.5 px-4 py-3 text-ink">
           <Icon size={18} strokeWidth={1.75} className={`mt-[3px] shrink-0 ${message.bad ? 'text-danger' : 'text-good'}`} />
           {message.text}
         </p>
