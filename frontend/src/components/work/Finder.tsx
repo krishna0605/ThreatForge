@@ -15,7 +15,9 @@ interface Hit {
   href: string;
   title: string;
   note: string;
-  icon: typeof File;
+  icon?: typeof Search;
+  /** Only for files. */
+  scan?: ScanRow;
 }
 
 export function useLater<T>(value: T, ms = 250) {
@@ -55,7 +57,7 @@ export default function Finder() {
         aria-label="Search"
         onClose={() => setOpen(false)}
         onClick={(event) => event.target === event.currentTarget && dialogRef.current?.close()}
-        className="panel mt-[12vh] w-[min(600px,calc(100vw-32px))] overflow-hidden"
+        className="panel over mt-[12vh] w-[min(600px,calc(100vw-32px))] overflow-hidden"
       >
         {open && <Results close={() => dialogRef.current?.close()} />}
       </dialog>
