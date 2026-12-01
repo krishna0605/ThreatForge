@@ -138,10 +138,17 @@ function Results({ close }: { close: () => void }) {
             aria-selected={i === active}
             onPointerMove={() => setActive(i)}
             onClick={() => go(href)}
-            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2 text-ink aria-selected:bg-tint aria-selected:text-accent"
+            className="flex min-h-13 cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-ink aria-selected:bg-tint aria-selected:text-accent"
           >
-            <Icon size={18} strokeWidth={1.75} className="shrink-0 text-mute" />
+            {Icon ? (
+              <span className="stamp size-9">
+                <Icon size={18} strokeWidth={1.75} />
+              </span>
+            ) : (
+              <FileIcon kind={kindByName(title)} small />
+            )}
             <span className="min-w-0 flex-1 truncate">{title}</span>
+            {scan && <VerdictTag scan={scan} className="max-sm:hidden" />}
             <span className="shrink-0 text-sm text-mute">{note}</span>
             {i === active && <CornerDownLeft size={16} strokeWidth={1.75} className="shrink-0 max-sm:hidden" />}
           </li>
