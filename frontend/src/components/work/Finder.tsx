@@ -85,8 +85,8 @@ function Results({ close }: { close: () => void }) {
   const files: Hit[] = found.map((scan) => ({
     href: `/scans/${scan.id}`,
     title: scan.filename ?? 'Unnamed file',
-    note: `${describeResult(scan).label} · ${shortDate(scan.created_at)}`,
-    icon: File,
+    note: shortDate(scan.created_at),
+    scan,
   }));
   // Pages are known at once, so they come first and nothing moves when the files arrive.
   const hits = [...pages, ...files];
@@ -130,7 +130,7 @@ function Results({ close }: { close: () => void }) {
         <kbd className="rounded-md border border-line px-1.5 text-xs text-mute">Esc</kbd>
       </label>
       <ul id={listId} role="listbox" aria-label="Results" aria-busy={isFetching} className="max-h-[50vh] overflow-y-auto p-2">
-        {hits.map(({ href, title, note, icon: Icon }, i) => (
+        {hits.map(({ href, title, note, icon: Icon, scan }, i) => (
           <li
             key={href}
             id={`${listId}-${i}`}
