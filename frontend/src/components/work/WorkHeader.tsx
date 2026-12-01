@@ -30,36 +30,18 @@ export default function WorkHeader() {
 
         <nav
           aria-label="Workspace"
-          className="flex items-center justify-between gap-0.5 max-md:order-3 max-md:col-span-2 max-md:border-t max-md:border-line max-md:py-1.5 md:gap-1"
+          className="flex items-center justify-between gap-0.5 max-md:order-3 max-md:col-span-2 max-md:border-t max-md:border-line max-md:py-1.5 md:gap-1.5"
         >
           {MAIN_PAGES.map(({ href, title }) => (
-            <Link key={href} href={href} aria-current={inside(href) ? 'page' : undefined} className={`choice text-ink ${ON_PHONES}`}>
+            <Link
+              key={href}
+              href={href}
+              aria-current={inside(href) ? 'page' : undefined}
+              className="choice h-10 lg:px-4 max-sm:px-2 max-sm:text-sm max-[350px]:px-1.5 max-[350px]:text-[0.8125rem]"
+            >
               {title}
             </Link>
           ))}
-          <Menu
-            side="right"
-            className="w-72 md:right-auto md:left-0"
-            buttonClass={`choice ${ON_PHONES} ${exploring ? 'bg-tint text-accent' : 'text-ink'}`}
-            button={
-              <>
-                Explore
-                <ChevronDown size={15} strokeWidth={1.75} className="-mr-1 -ml-1 max-sm:hidden" />
-              </>
-            }
-          >
-            {() =>
-              MORE_PAGES.map(({ href, title, about, icon: Icon }) => (
-                <Link key={href} href={href} aria-current={inside(href) ? 'page' : undefined} className="menu-item">
-                  <Icon size={18} strokeWidth={1.75} className="text-mute" />
-                  <span>
-                    <span className="block font-medium">{title}</span>
-                    <span className="block text-sm text-mute">{about}</span>
-                  </span>
-                </Link>
-              ))
-            }
-          </Menu>
         </nav>
 
         <div className="flex items-center gap-1 justify-self-end">
