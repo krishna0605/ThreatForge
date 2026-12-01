@@ -64,21 +64,25 @@ export default function WorkHeader() {
 
         <div className="flex items-center gap-1 justify-self-end">
           <Finder />
+          <ThemeSwitch />
           <Bell />
           <Account />
-          <Link href="/scans/new" className="btn btn-main btn-small ml-1.5 max-lg:px-3.5" aria-label="New scan">
-            <Plus size={18} strokeWidth={1.75} />
-            <span className="max-lg:hidden">New scan</span>
-          </Link>
         </div>
       </div>
     </header>
   );
 }
 
+const Row = ({ href, icon: Icon, children, current }: { href: string; icon: LucideIcon; children: React.ReactNode; current?: boolean }) => (
+  <Link href={href} aria-current={current ? 'page' : undefined} className="menu-item">
+    <Icon size={18} strokeWidth={1.75} className="text-mute" />
+    {children}
+  </Link>
+);
+
 function Account() {
   const person = usePerson();
-  const { resolvedTheme, setTheme } = useTheme();
+  const pathname = usePathname();
   if (!person) return <span className="tool" />;
   const name = person.display_name || person.email;
   const initials = name
