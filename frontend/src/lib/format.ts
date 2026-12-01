@@ -14,7 +14,8 @@ export function fileSize(bytes?: number | null) {
 
 export function duration(seconds?: number | null) {
   if (seconds === null || seconds === undefined) return '';
-  if (seconds < 1) return 'under 1 s';
+  // Most scans end within a second.
+  if (seconds < 10 && !Number.isInteger(seconds)) return `${Math.max(seconds, 0.01).toFixed(2)} s`;
   return seconds < 60 ? `${Math.round(seconds)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
 }
 
