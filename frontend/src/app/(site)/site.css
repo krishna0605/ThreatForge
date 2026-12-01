@@ -2,6 +2,7 @@
 @import "../../styles/design.css";
 @source "../../components/site";
 @source "../../components/result";
+@source "../../lib/scanResult.ts";
 @source "./";
 
 /* ── The end of every public page ──────────────────────────────── */
