@@ -65,7 +65,7 @@ export default function Menu({ button, label, buttonClass = 'tool', side = 'righ
         {button}
       </button>
       {open && (
-        <div id={id} className={`panel menu top-[calc(100%+12px)] ${side === 'right' ? 'right-0' : 'left-0'} ${className}`}>
+        <div id={id} className={`panel over menu top-[calc(100%+12px)] ${side === 'right' ? 'right-0' : 'left-0'} ${className}`}>
           {children(close)}
         </div>
       )}
