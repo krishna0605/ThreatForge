@@ -91,12 +91,6 @@ function Account() {
     .map((part) => part[0])
     .join('')
     .toUpperCase();
-  const leave = async () => {
-    await signOut();
-    // A full page load also drops everything that was kept in memory.
-    window.location.replace('/login');
-  };
-  const dark = resolvedTheme === 'dark';
 
   return (
     <Menu
@@ -104,12 +98,12 @@ function Account() {
       className="w-64"
       buttonClass="tool"
       button={
-        <span className="grid size-8 place-items-center rounded-full border border-line bg-tint text-[0.8125rem] font-medium text-accent">
+        <span className="grid size-[38px] place-items-center rounded-full border border-line bg-tint text-sm font-semibold text-accent">
           {initials}
         </span>
       }
     >
-      {(close) => (
+      {() => (
         <>
           <div className="mb-2 border-b border-line px-3 pt-1 pb-3">
             <p className="truncate font-medium text-ink">{name}</p>
