@@ -1,45 +1,38 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronDown, Plus, ScanLine } from 'lucide-react';
+import { Activity, ArrowRight, ArrowUpRight, ChevronDown, Eye, FileText, Plus, ScanLine } from 'lucide-react';
+import { VerdictTag } from '@/components/result/Verdict';
 import { useArtwork } from '@/components/site/artwork/useArtwork';
 import { createWave } from '@/components/site/artwork/wave';
-import { plural } from '@/lib/format';
-import { useOverview, useScans, type Overview } from '@/lib/scans';
-import ScanRows, { RowsLoading } from './ScanRows';
+import { KIND_LABELS, kindByName } from '@/lib/fileKind';
+import { fileSize, fullDate, shortDate } from '@/lib/format';
+import { useOverview, useScans, type ScanRow } from '@/lib/scans';
+import { FileIcon, RowsLoading, stateOf } from './ScanRows';
+import { usePerson } from './Session';
 import { Blank, LoadFailed } from './States';
 import { MORE_PAGES } from './places';
 
+const Numbers = dynamic(() => import('./Numbers'), { loading: () => <div className="waiting mt-5 h-72 rounded-2xl" /> });
+
 export default function Dashboard() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Welcome />
       <Recent />
-      <ul className="grid gap-5 md:grid-cols-3">
-        {MORE_PAGES.map(({ href, title, about, icon: Icon }) => (
-          <li key={href} className="panel relative flex items-center gap-4 p-5 hover:border-accent">
-            <Icon size={22} strokeWidth={1.5} className="shrink-0 text-accent" />
-            <div className="min-w-0 flex-1">
-              <h2 className="font-medium">
-                <Link href={href} className="after:absolute after:inset-0">
-                  {title}
-                </Link>
-              </h2>
-              <p className="text-sm">{about}</p>
-            </div>
-            <ArrowUpRight size={18} strokeWidth={1.75} className="shrink-0 text-mute" />
-          </li>
-        ))}
-      </ul>
-      <Workspace />
+      <Shortcuts />
+      <Overview />
     </div>
   );
 }
 
 function Welcome() {
+  const person = usePerson();
   const { data } = useOverview();
   const { canvasRef, ready } = useArtwork(createWave);
+  const name = (person?.display_name || person?.email.split('@')[0] || '').trim().split(/\s+/)[0];
   const waiting = data?.counts.to_review ?? 0;
   const note = !data
     ? ''
