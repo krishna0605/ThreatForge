@@ -15,6 +15,16 @@ test('signs in and opens the page the person wanted', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Rules', level: 1 })).toBeVisible();
 });
 
+test('never sends the form before the code of the page has loaded', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const address of ['/login', '/signup', '/forgot-password']) {
+    await page.goto(address);
+    await expect(page.locator('main form button[type=submit]')).toBeDisabled();
+  }
+  await context.close();
+});
+
 test('explains a wrong password and keeps the email', async ({ page }) => {
   await page.goto('/login');
   await logIn(page, 'something else');
@@ -81,7 +91,7 @@ test.describe('signed in', () => {
   test('signs out', async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByRole('button', { name: `AR, account of ${PERSON.display_name}` }).click();
-    await page.getByRole('button', { name: 'Log out' }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Log out' }).click();
     await expect(page).toHaveURL(/\/(login)?$/);
     await page.goto('/scans');
     await expect(page).toHaveURL(/\/login\?next=%2Fscans/);
