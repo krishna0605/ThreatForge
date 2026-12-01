@@ -14,7 +14,7 @@ export default function Dialog({ title, onClose, children }: { title: string; on
       aria-labelledby={id}
       onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && ref.current?.close()}
-      className="panel appear w-[min(520px,calc(100vw-32px))]"
+      className="panel over appear w-[min(520px,calc(100vw-32px))]"
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
