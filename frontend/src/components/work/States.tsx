@@ -26,8 +26,10 @@ export function Blank({ icon: Icon, title, text, alone, children }: BlankProps) 
   const Heading = alone ? 'h1' : 'h2';
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      <Icon size={28} strokeWidth={1.5} className="text-mute" />
-      <Heading className="mt-4 font-medium">{title}</Heading>
+      <span className="stamp size-14 rounded-2xl">
+        <Icon size={26} strokeWidth={1.6} />
+      </span>
+      <Heading className="mt-5 text-lg font-semibold tracking-[-0.02em]">{title}</Heading>
       <p className="mt-1 max-w-[46ch]">{text}</p>
       {children && <div className="mt-5 flex flex-wrap justify-center gap-3">{children}</div>}
     </div>
