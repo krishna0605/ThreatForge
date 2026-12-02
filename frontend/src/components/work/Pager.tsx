@@ -22,12 +22,12 @@ export default function Pager({ page, perPage, total, what, many, onTurn }: Prop
         {plural(total, what, many)}
       </p>
       {pages > 1 && (
-        <div className="flex gap-1">
-          <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onTurn(page - 1)} className="tool disabled:cursor-default disabled:bg-transparent disabled:text-line">
-            <ArrowLeft size={18} strokeWidth={1.75} />
+        <div className="flex gap-2">
+          <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onTurn(page - 1)} className={TURN}>
+            Previous
           </button>
-          <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onTurn(page + 1)} className="tool disabled:cursor-default disabled:bg-transparent disabled:text-line">
-            <ArrowRight size={18} strokeWidth={1.75} />
+          <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onTurn(page + 1)} className={TURN}>
+            Next
           </button>
         </div>
       )}
