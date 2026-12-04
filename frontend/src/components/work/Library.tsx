@@ -183,7 +183,13 @@ export default function Library({ reports = false }: { reports?: boolean }) {
           ) : !data ? (
             <RowsLoading rows={8} />
           ) : scans.length ? (
-            <ScanRows scans={scans} base={reports ? '/reports' : '/scans'} chosen={picked} onChoose={choose} />
+            <ScanRows
+              scans={scans}
+              reports={reports}
+              chosen={picked}
+              onChoose={choose}
+              actions={(scan) => <Actions scan={scan} onShare={() => setSharing(scan.id)} onDelete={() => setLeaving([scan])} />}
+            />
           ) : filtered ? (
             <Blank icon={Search} title="Nothing matches" text="Try another name, or widen the filters.">
               <button type="button" onClick={clear} className="btn btn-quiet btn-small">
@@ -208,13 +214,14 @@ export default function Library({ reports = false }: { reports?: boolean }) {
         )}
       </section>
 
-      {asking && (
+      {sharing && <ShareDialog scanId={sharing} onClose={() => setSharing('')} />}
+      {leaving.length > 0 && (
         <DeleteDialog
-          count={chosen.length}
-          name={chosen.length === 1 ? chosen[0].filename ?? undefined : undefined}
+          count={leaving.length}
+          name={leaving.length === 1 ? leaving[0].filename ?? undefined : undefined}
           busy={busy}
           onDelete={remove}
-          onClose={() => setAsking(false)}
+          onClose={() => setLeaving([])}
         />
       )}
     </>
