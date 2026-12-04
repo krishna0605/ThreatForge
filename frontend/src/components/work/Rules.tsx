@@ -86,20 +86,20 @@ export default function Rules() {
                 <Row key={rule.id} rule={rule} />
               ))}
             </ul>
-          ) : words.length || group !== 'own' ? (
-            <Blank icon={Search} title="Nothing matches" text="Try another word, or show all rules.">
-              <button type="button" onClick={clear} className="btn btn-quiet btn-small">
-                Show all rules
-              </button>
-            </Blank>
-          ) : (
-            <Blank icon={Braces} title="No rules of your own yet" text="Write one from scratch, or open a built-in rule and copy it.">
-              <Link href="/rules/new" className="btn btn-main btn-small">
-                New rule
-              </Link>
-            </Blank>
-          )}
-        </div>
+          </>
+        ) : words.length || group !== 'own' ? (
+          <Blank icon={Search} title="Nothing matches" text="Try another word, or show all rules.">
+            <button type="button" onClick={clear} className="btn btn-quiet btn-small">
+              Show all rules
+            </button>
+          </Blank>
+        ) : (
+          <Blank icon={Braces} title="No rules of your own yet" text="Write one from scratch, or open a built-in rule and copy it.">
+            <Link href="/rules/new" className="btn btn-main btn-small">
+              New rule
+            </Link>
+          </Blank>
+        )}
       </section>
     </>
   );
