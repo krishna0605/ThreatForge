@@ -86,7 +86,7 @@ function Recent() {
   const [show, setShow] = useState('all');
   const { data, isError, isPlaceholderData, refetch } = useScans({ show, per_page: 5 });
   return (
-    <section aria-labelledby="recent" className="panel px-[clamp(14px,2.35vw,32px)] pt-[clamp(18px,2.2vw,28px)] pb-2.5">
+    <section aria-labelledby="recent" className="panel sheet">
       <div className="flex items-center justify-between gap-4">
         <h2 id="recent" className="heading">
           Recent scans
