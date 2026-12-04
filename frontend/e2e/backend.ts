@@ -130,6 +130,7 @@ export class Backend {
     ['GET /reports', (call) => this.list(call, 'reports')],
     ['POST /scans', () => this.upload()],
     ['GET /scans/:id', ({ id }) => this.read(id)],
+    ['GET /scans/:id/report', ({ id }) => ok({ report: { scan_id: id, summary: { verdict: 'suspicious' } } })],
     [
       'PUT /scans/:id/review',
       ({ id, body }) => {
