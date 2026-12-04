@@ -152,9 +152,9 @@ describe('NewScan', () => {
     upload.mockResolvedValue('scan-9');
     show(<NewScan />);
     await choose('notes.txt');
-    await userEvent.click(screen.getByRole('switch', { name: /Randomness/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Randomness/ }));
     await userEvent.click(screen.getByRole('radio', { name: 'Built-in' }));
-    expect(screen.getByRole('switch', { name: /Hidden data/ })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: /Hidden data/ })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Start scan' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/scans/scan-9'));
     expect(upload.mock.calls[0][1]).toMatchObject({ enable_entropy: 'false', enable_yara: 'true', yara_ruleset: 'builtin' });
