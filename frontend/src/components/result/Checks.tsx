@@ -1,5 +1,7 @@
-import { Check as Tick, CircleAlert, CircleDashed, Info, LoaderCircle, Minus, type LucideIcon } from 'lucide-react';
-import { describeState, toneText } from '@/lib/scanResult';
+import {
+  Activity, BrainCircuit, Check as Tick, ChevronRight, CircleAlert, CircleDashed, FileText, Fingerprint, Image, Info, Layers, LoaderCircle, Minus, Network, type LucideIcon,
+} from 'lucide-react';
+import { describeState, toneFill, toneText } from '@/lib/scanResult';
 import type { Check, ScanDetail } from '@/lib/scans';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -46,7 +48,7 @@ export function CheckProgress({ checks }: { checks: NonNullable<ScanDetail['prog
 }
 
 /** Everything the scan did and did not do. */
-export function CheckTable({ scan, onOpen }: { scan: ScanDetail; onOpen?: (checkId: string) => void }) {
+export function CheckTable({ scan }: { scan: ScanDetail }) {
   return (
     <ul className="divide-y divide-line">
       {scan.checks.map((check) => (
