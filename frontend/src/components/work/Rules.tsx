@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Braces, ChevronRight, Plus, Search } from 'lucide-react';
+import { Braces, Bug, ChevronRight, Network, Package, Plus, ScanSearch, Search, type LucideIcon } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { SeverityTag } from '@/components/result/Findings';
 import { plural } from '@/lib/format';
@@ -48,9 +48,9 @@ export default function Rules() {
         </Link>
       </PageTitle>
 
-      <section className="panel" aria-label="Rules">
-        <div className="flex flex-wrap gap-2 p-4 md:p-5">
-          <label className="relative min-w-0 flex-1 basis-60">
+      <section className="panel sheet" aria-label="Rules">
+        <div className="flex flex-wrap gap-2 pb-4">
+          <label className="relative mr-auto min-w-0 flex-1 basis-60 sm:max-w-[360px]">
             <Search size={16} strokeWidth={1.75} className="absolute top-1/2 left-3 -translate-y-1/2 text-mute" />
             <input
               type="search"
