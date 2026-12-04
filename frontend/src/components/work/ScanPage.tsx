@@ -121,21 +121,23 @@ function Head({ scan }: { scan: ScanDetail }) {
                 <Share2 size={18} strokeWidth={1.75} />
                 Share
               </button>
-              <button type="button" onClick={() => downloadPdf(scan)} className="btn btn-quiet btn-small">
-                <FileDown size={18} strokeWidth={1.75} />
-                PDF
-              </button>
             </>
           )}
           {!isRunning(scan) && (
-            <Menu label="More actions" button={<EllipsisVertical size={18} strokeWidth={1.75} />} className="w-52 max-sm:right-auto max-sm:left-0">
+            <Menu label="More actions" button={<EllipsisVertical size={18} strokeWidth={1.75} />} className="w-56 max-sm:right-auto max-sm:left-0">
               {(close) => (
                 <>
                   {finished && (
-                    <Link href={`/reports/${scan.id}`} className="menu-item">
-                      <FileText size={18} strokeWidth={1.75} />
-                      Read as a report
-                    </Link>
+                    <>
+                      <Link href={`/reports/${scan.id}`} className="menu-item">
+                        <FileText size={18} strokeWidth={1.75} />
+                        Read as a report
+                      </Link>
+                      <button type="button" onClick={() => { void saveData(scan); close(); }} className="menu-item">
+                        <Braces size={18} strokeWidth={1.75} />
+                        Save as data (JSON)
+                      </button>
+                    </>
                   )}
                   <button type="button" onClick={() => { setOpen('delete'); close(); }} className="menu-item text-danger hover:text-danger">
                     <Trash2 size={18} strokeWidth={1.75} />
