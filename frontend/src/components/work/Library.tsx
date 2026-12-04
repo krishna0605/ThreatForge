@@ -3,15 +3,17 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { FileDown, FileText, Plus, ScanLine, Search, Trash2 } from 'lucide-react';
+import { Download, FileDown, FileText, LoaderCircle, Plus, ScanLine, Search, Share2, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { plural } from '@/lib/format';
-import { deleteScans, getScan, useScans, type ScanRow } from '@/lib/scans';
+import { deleteScans, isRunning, useOverview, useScans, type ScanRow } from '@/lib/scans';
 import { DeleteDialog } from './Dialog';
 import { reasonOf, say } from './Notice';
 import Pager from './Pager';
 import ScanRows, { RowsLoading } from './ScanRows';
+import ShareDialog from './ShareDialog';
 import { Blank, LoadFailed, PageTitle } from './States';
+import { saveCsv, savePdf } from './save';
 
 const RESULTS = [
   ['all', 'All results'],
@@ -49,7 +51,8 @@ export default function Library({ reports = false }: { reports?: boolean }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [asking, setAsking] = useState(false);
+  const [leaving, setLeaving] = useState<ScanRow[]>([]);
+  const [sharing, setSharing] = useState('');
   const [busy, setBusy] = useState(false);
 
   const q = params.get('q') ?? '';
@@ -95,10 +98,10 @@ export default function Library({ reports = false }: { reports?: boolean }) {
     if (busy) return;
     setBusy(true);
     try {
-      const { deleted } = await deleteScans(chosen.map(({ id }) => id));
+      const { deleted } = await deleteScans(leaving.map(({ id }) => id));
       say(`${plural(deleted, 'scan')} deleted`);
       setPicked(new Set());
-      setAsking(false);
+      setLeaving([]);
       if (deleted === scans.length && page > 1) change({ page: String(page - 1) });
       client.invalidateQueries({ queryKey: ['scans'] });
       client.invalidateQueries({ queryKey: ['overview'] });
