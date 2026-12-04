@@ -66,6 +66,10 @@ export const isSerious = (finding: Pick<Finding, 'severity'>) => SERIOUS.include
 export const findingsOf = (scan: Pick<ScanDetail, 'findings'>, checkId: string) =>
   scan.findings.filter((finding) => CHECK_OF[finding.finding_type] === checkId);
 
+/** Attack techniques to read about. The words of a small note alone are no reason to name one. */
+export const techniquesOf = (scan: Pick<ScanDetail, 'findings' | 'research_evidence'>) =>
+  scan.findings.some(isSerious) ? (scan.research_evidence?.mitre_attack ?? []) : [];
+
 /** How a check ended. Things that ordinary files have too are noted without raising an alarm. */
 export function describeState(check: Pick<Check, 'id' | 'state'>, scan: Pick<ScanDetail, 'findings'>) {
   if (check.state === 'found') {
