@@ -61,3 +61,37 @@ export function CheckTable({ scan }: { scan: ScanDetail }) {
     </ul>
   );
 }
+
+const PICTURES: Record<string, LucideIcon> = {
+  malware: BrainCircuit,
+  rules: Fingerprint,
+  entropy: Activity,
+  program: Layers,
+  hidden_data: Image,
+  network: Network,
+  strings: FileText,
+};
+
+/** How every check ended, each with the way to its details. */
+export function CheckList({ scan, onOpen }: { scan: ScanDetail; onOpen: (checkId: string) => void }) {
+  return (
+    <ul className="divide-y divide-line">
+      {scan.checks
+        .filter(({ id }) => id in PICTURES)
+        .map((check) => {
+          const { label, tone } = describeState(check, scan);
+          const Icon = PICTURES[check.id];
+          return (
+            <li key={check.id}>
+              <button type="button" onClick={() => onOpen(check.id)} className="group flex min-h-12 w-full items-center gap-3 py-2 text-left text-ink hover:text-accent">
+                <Icon size={18} strokeWidth={1.75} className="shrink-0 text-accent" />
+                <span className="min-w-0 flex-1 truncate">{check.name}</span>
+                <span className={`rounded-lg px-2.5 py-0.5 text-[0.8125rem] leading-5 font-medium whitespace-nowrap ${toneFill[tone]} ${toneText[tone]}`}>{label}</span>
+                <ChevronRight size={16} strokeWidth={1.75} className="shrink-0 text-mute group-hover:text-accent" />
+              </button>
+            </li>
+          );
+        })}
+    </ul>
+  );
+}
