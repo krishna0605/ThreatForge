@@ -45,7 +45,7 @@ const WORKSPACE: Record<string, Address> = {
   'API keys': '/settings/api-keys',
   Activity: '/settings/activity',
 };
-const WIDTHS = [375, 768, 1280, 1680];
+const WIDTHS = [320, 375, 768, 1280, 1680];
 
 async function settled(page: Page) {
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
