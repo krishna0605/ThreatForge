@@ -51,3 +51,27 @@ export function ScoreScale({ scan }: { scan: RatedScan }) {
     </div>
   );
 }
+
+// The colors for text are too dark for a wide line.
+const RING = { good: 'stroke-[#1a9d74]', warning: 'stroke-[#d97706]', bad: 'stroke-[#dc4657]', neutral: 'stroke-mute' };
+const AROUND = 2 * Math.PI * 27;
+
+/** The score as a ring that fills up. A scan without a score has an empty ring. */
+export function ScoreRing({ scan }: { scan: RatedScan }) {
+  const score = shownScore(scan);
+  const { tone } = describeResult(scan);
+  return (
+    <span className="relative grid size-[72px] shrink-0 place-items-center">
+      <svg viewBox="0 0 64 64" aria-hidden className="absolute inset-0 -rotate-90">
+        <circle cx="32" cy="32" r="27" fill="none" strokeWidth="5" className="stroke-line" />
+        {!!score && (
+          <circle cx="32" cy="32" r="27" fill="none" strokeWidth="5" strokeLinecap="round" className={RING[tone]} strokeDasharray={`${(AROUND * score) / 100} ${AROUND}`} />
+        )}
+      </svg>
+      <span className="text-center text-[1.375rem] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums">
+        {score ?? '–'}
+        <span className="mt-0.5 block text-[0.6875rem] leading-none font-normal tracking-normal text-mute">{score === null ? 'no score' : '/100'}</span>
+      </span>
+    </span>
+  );
+}
