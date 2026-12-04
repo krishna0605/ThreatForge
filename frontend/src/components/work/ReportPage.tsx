@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowLeft, FileDown, FileX, Printer, ScanLine, Share2 } from 'lucide-react';
+import { ArrowLeft, Braces, Download, FileX, Printer, ScanLine, Share2 } from 'lucide-react';
 import ReportDocument from '@/components/result/ReportDocument';
 import { ApiError } from '@/lib/api';
 import { useScan } from '@/lib/scans';
-import { downloadPdf } from './ScanPage';
 import ShareDialog from './ShareDialog';
 import { Blank, LoadFailed } from './States';
+import { saveData, savePdf } from './save';
 
 export default function ReportPage({ id }: { id: string }) {
   const { data: scan, error, refetch } = useScan(id);
