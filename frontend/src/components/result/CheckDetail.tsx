@@ -32,6 +32,15 @@ function Part({ title, note, inside = false, children }: { title: string; note?:
   );
 }
 
+/** Two halves next to each other where there is room for both, which a printed report does not have. */
+function Halves({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-x-14 gap-y-8 print:gap-y-4 @4xl:grid-cols-2">{children}</div>
+    </div>
+  );
+}
+
 /** A value on a line from 0 to `max`, with an optional mark. */
 function Gauge({ value, max, mark, left, right, label }: {
   value: number;
