@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { File, FileArchive, FileCode, FileCog, FileImage, FileMusic, FileText, Network, type LucideIcon } from 'lucide-react';
 import { VerdictTag } from '@/components/result/Verdict';
 import { kindByName, type FileKind } from '@/lib/fileKind';
-import { fileSize, fullDate, shortDate } from '@/lib/format';
+import { duration, fileSize, fullDate, shortDate } from '@/lib/format';
 import { shownScore } from '@/lib/scanResult';
 import { isRunning, type ScanRow } from '@/lib/scans';
 
@@ -37,24 +37,28 @@ export function stateOf(scan: ScanRow) {
 
 interface Props {
   scans: ScanRow[];
-  /** The part of the address before the scan number. */
-  base?: string;
-  chosen?: Set<string>;
-  onChoose?: (id: string) => void;
+  reports: boolean;
+  chosen: Set<string>;
+  onChoose: (id: string) => void;
+  /** The buttons at the end of a row. */
+  actions: (scan: ScanRow) => React.ReactNode;
 }
 
-const COLUMNS = 'md:grid-cols-[minmax(0,1fr)_132px_64px_116px_96px]';
+const COLUMNS =
+  'grid items-center gap-x-4 px-1.5 max-sm:px-0 grid-cols-[24px_minmax(0,1fr)_auto] md:grid-cols-[24px_minmax(0,1fr)_152px_104px_120px] lg:grid-cols-[24px_minmax(0,1fr)_168px_84px_84px_112px_120px]';
 
-/** Scans as rows. The whole row opens the scan. */
-export default function ScanRows({ scans, base = '/scans', chosen, onChoose }: Props) {
+/** Scans as rows. The whole row opens the scan, or its report. */
+export default function ScanRows({ scans, reports, chosen, onChoose, actions }: Props) {
   return (
     <>
-      <div aria-hidden className={`hidden gap-x-4 border-b border-line px-5 pb-2.5 text-sm text-mute md:grid ${COLUMNS} ${onChoose ? 'pl-14' : ''}`}>
+      <div aria-hidden className={`border-b border-line pb-3 text-[0.8125rem] text-mute max-md:hidden ${COLUMNS}`}>
+        <span />
         <span>File</span>
         <span>Result</span>
-        <span className="text-right">Score</span>
-        <span />
-        <span className="text-right">Scanned</span>
+        <span className="max-lg:hidden">{reports ? 'Score' : 'Findings'}</span>
+        <span className="max-lg:hidden">{reports ? 'Findings' : 'Duration'}</span>
+        <span>Scanned</span>
+        <span className="text-right">Actions</span>
       </div>
       <ul className="divide-y divide-line">
         {scans.map((scan) => {
