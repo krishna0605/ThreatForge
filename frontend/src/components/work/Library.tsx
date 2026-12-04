@@ -111,17 +111,10 @@ export default function Library({ reports = false }: { reports?: boolean }) {
     setBusy(false);
   };
 
-  const savePdf = async () => {
-    const finished = chosen.filter(({ status }) => status === 'completed');
+  const savePdfs = async () => {
     if (busy) return;
-    if (!finished.length) return say('None of these scans is finished yet.', true);
     setBusy(true);
-    try {
-      const [{ saveReportPdf }, ...details] = await Promise.all([import('@/lib/reportPdf'), ...finished.map(({ id }) => getScan(id))]);
-      await saveReportPdf(details);
-    } catch (error) {
-      say(reasonOf(error, 'The PDF was not created. Try again in a moment.'), true);
-    }
+    await savePdf(chosen);
     setBusy(false);
   };
 
