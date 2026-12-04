@@ -79,6 +79,40 @@ test('opens a report, saves it as a PDF and shares it', async ({ page, backend, 
   await expect(page.getByText(/\/report\/shared-token$/)).toBeHidden();
 });
 
+test('saves, shares and deletes a scan without opening it', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 768, 'A phone has these buttons on the page of the scan.');
+  await page.goto('/reports');
+  await expect(page.getByRole('list', { name: 'All reports' })).toContainText(/\d+ reports/);
+  const row = page.getByRole('region', { name: 'Reports' }).getByRole('listitem').filter({ hasText: 'packed_program.exe' });
+
+  const download = page.waitForEvent('download');
+  await row.getByRole('button', { name: /as PDF$/ }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+
+  await row.getByRole('button', { name: /^Share/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Share this report' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await row.getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Delete/ }).click();
+  await expect(page.getByText('1 scan deleted')).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await expect(page).toHaveURL('/reports');
+});
+
+test('saves a report as data for other programs', async ({ page, backend }) => {
+  const { id } = backend.scan('packed_program.exe');
+  await page.goto(`/scans/${id}`);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: /JSON/ }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.json$/);
+  const chunks = [];
+  for await (const chunk of await file.createReadStream()) chunks.push(chunk);
+  expect(JSON.parse(Buffer.concat(chunks).toString()).scan_id).toBe(id);
+});
+
 test('explains a shared link that has ended', async ({ page }) => {
   await page.goto('/report/an-old-link');
   await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
