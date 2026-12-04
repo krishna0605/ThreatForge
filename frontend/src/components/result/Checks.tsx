@@ -31,19 +31,25 @@ const ENDED: Record<string, [LucideIcon, string, string]> = {
 
 /** The checks of a running scan, each ticked off as soon as it ends. */
 export function CheckProgress({ checks }: { checks: NonNullable<ScanDetail['progress']> }) {
+  const done = checks.filter(({ state }) => state).length;
   return (
-    <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-      {checks.map(({ id, name, state }) => {
-        const [Icon, label, color] = state ? (ENDED[state] ?? [Minus, 'Not needed', 'text-mute']) : [LoaderCircle, 'Running', 'text-mute'];
-        return (
-          <li key={id} className={`flex items-center gap-2.5 ${state ? 'text-ink' : 'text-mute'}`}>
-            <Icon size={18} strokeWidth={2} className={`shrink-0 ${color} ${state ? '' : 'animate-spin'}`} />
-            <span>{name}</span>
-            <span className="sr-only">{label}</span>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <div role="progressbar" aria-label="Finished checks" aria-valuemax={checks.length} aria-valuenow={done} className="mb-6 h-1.5 overflow-hidden rounded-full bg-line">
+        <span className="block h-full origin-left rounded-full bg-accent transition-transform duration-300" style={{ transform: `scaleX(${done / checks.length})` }} />
+      </div>
+      <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+        {checks.map(({ id, name, state }) => {
+          const [Icon, label, color] = state ? (ENDED[state] ?? [Minus, 'Not needed', 'text-mute']) : [LoaderCircle, 'Running', 'text-mute'];
+          return (
+            <li key={id} className={`flex items-center gap-2.5 ${state ? 'text-ink' : 'text-mute'}`}>
+              <Icon size={18} strokeWidth={2} className={`shrink-0 ${color} ${state ? '' : 'animate-spin'}`} />
+              <span>{name}</span>
+              <span className="sr-only">{label}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
