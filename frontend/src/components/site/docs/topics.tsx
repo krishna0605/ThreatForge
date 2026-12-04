@@ -115,12 +115,18 @@ export const TOPICS: Topic[] = [
       },
       {
         id: 'shared-reports',
-        title: 'Shared reports',
+        title: 'Saved and shared reports',
         body: (
-          <p>
-            A shared link opens one report without an account and stops working after 7 days. Anyone with the link can read
-            the report, so send it only to people who should see it.
-          </p>
+          <>
+            <p>
+              A report can be saved as a PDF for reading, or as a JSON file for other programs. The PDF button stands next to every
+              finished scan in the list, and several chosen scans go into one PDF.
+            </p>
+            <p>
+              A shared link opens one report without an account and stops working after 7 days. Anyone with the link can read
+              the report, so send it only to people who should see it.
+            </p>
+          </>
         ),
       },
     ],
