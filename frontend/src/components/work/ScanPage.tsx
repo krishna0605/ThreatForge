@@ -320,23 +320,37 @@ function Tabs({ scan }: { scan: ScanDetail }) {
   );
 }
 
+/** Marks a tab that is worth opening. What it means is read out instead of the color. */
+function Dot({ check, scan }: { check: ScanDetail['checks'][number]; scan: ScanDetail }) {
+  const { label, tone } = describeState(check, scan);
+  const look = { bad: 'bg-danger', warning: 'border-[1.5px] border-caution', good: '', neutral: '' }[tone];
+  return (
+    <>
+      {look && <span aria-hidden className={`size-[7px] rounded-full ${look}`} />}
+      <span className="sr-only">, {label}</span>
+    </>
+  );
+}
+
+const PART = 'panel p-[clamp(18px,2.35vw,30px)]';
+
 function Overview({ scan, onOpen }: { scan: ScanDetail; onOpen: (key: string) => void }) {
   return (
-    <div className="space-y-10">
-      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <section>
-          <h2 className="heading mb-4">Why this result</h2>
-          {scan.findings.length ? <Findings findings={scan.findings} /> : <p>No check found anything that adds to the score.</p>}
-        </section>
-        <section>
-          <h2 className="heading mb-4">File</h2>
-          <FileFacts scan={scan} />
-        </section>
-      </div>
-      <section className="border-t border-line pt-7">
-        <h2 className="heading mb-4">What was checked</h2>
-        <CheckTable scan={scan} onOpen={onOpen} />
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <section className={PART}>
+        <h2 className="heading mb-4">File details</h2>
+        <FileFacts scan={scan} />
       </section>
+      <section className={PART}>
+        <h2 className="heading mb-3">Findings summary</h2>
+        <CheckList scan={scan} onOpen={onOpen} />
+      </section>
+      {scan.findings.length > 0 && (
+        <section className={`${PART} lg:col-span-2`}>
+          <h2 className="heading mb-5">Why this result</h2>
+          <Findings findings={scan.findings} />
+        </section>
+      )}
     </div>
   );
 }
@@ -345,7 +359,7 @@ function OneCheck({ scan, check }: { scan: ScanDetail; check: ScanDetail['checks
   const findings = findingsOf(scan, check.id);
   const failed = check.state === 'failed';
   return (
-    <>
+    <section className={PART}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <h2 className="heading">{check.name}</h2>
         <CheckState check={check} scan={scan} />
@@ -356,7 +370,7 @@ function OneCheck({ scan, check }: { scan: ScanDetail; check: ScanDetail['checks
         {failed && ' The result of the scan does not include this check.'}
       </p>
       {findings.length > 0 && (
-        <div className="mt-6 rounded-xl bg-soft p-5">
+        <div className="mt-6 rounded-2xl bg-soft p-5">
           <Findings findings={findings} />
         </div>
       )}
@@ -365,6 +379,6 @@ function OneCheck({ scan, check }: { scan: ScanDetail; check: ScanDetail['checks
           <CheckDetail check={check} />
         </div>
       )}
-    </>
+    </section>
   );
 }
