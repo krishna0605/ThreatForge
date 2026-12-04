@@ -132,12 +132,14 @@ export default function NewScan() {
               setOver(false);
               add(event.dataTransfer.files);
             }}
-            className={`flex flex-col items-center rounded-xl border border-dashed px-6 text-center transition-colors ${entries.length ? 'py-8' : 'py-16'} ${over ? 'border-accent bg-tint' : 'border-mute/50'}`}
+            className={`flex flex-col items-center rounded-2xl border border-dashed px-6 text-center transition-colors ${entries.length ? 'py-7' : 'py-14'} ${over ? 'border-accent bg-tint' : 'border-mute/40 bg-tint/40'}`}
           >
-            <Upload size={28} strokeWidth={1.5} className="text-accent" />
-            <p className="mt-3 text-base font-medium text-ink">{over ? 'Drop to add' : 'Drop files here'}</p>
-            <p className="mt-1 max-w-[44ch]">Programs, documents, images, archives, scripts and network captures, up to 50 MB each</p>
-            <button type="button" onClick={() => inputRef.current?.click()} disabled={busy} className="btn btn-quiet btn-small mt-5">
+            <span className="stamp size-14 rounded-2xl bg-surface">
+              <Upload size={24} strokeWidth={1.75} />
+            </span>
+            <p className="mt-4 text-lg font-semibold tracking-[-0.02em] text-ink">{over ? 'Drop to add' : 'Drop files here'}</p>
+            <p className="mt-1 max-w-[52ch]">Programs, documents, images, archives, scripts and network captures, up to 50 MB each</p>
+            <button type="button" onClick={() => inputRef.current?.click()} disabled={busy} className="btn btn-quiet btn-small mt-5 bg-surface">
               Choose files
             </button>
             <input
@@ -154,13 +156,13 @@ export default function NewScan() {
             />
           </div>
           {entries.length > 0 && (
-            <ul aria-label="Chosen files" className="mt-3 divide-y divide-line">
+            <ul aria-label="Chosen files" className="mt-4 grid gap-3 md:grid-cols-2">
               {entries.map((entry) => (
                 <FileRow key={entry.key} entry={entry} busy={busy} onRemove={() => setEntries(entries.filter(({ key }) => key !== entry.key))} />
               ))}
             </ul>
           )}
-          <p role="status" className="mt-2 empty:hidden">
+          <p role="status" className="mt-3 empty:hidden">
             {note}
           </p>
         </section>
