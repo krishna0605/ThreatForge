@@ -121,24 +121,25 @@ function Malware({ result }: ViewProps) {
           right="Like malware"
           label={`${Math.round(result.score)} of 100, suspicious from 50 and malicious from 80`}
         />
+        {reasons.length > 0 && (
+          <section className="mt-7 print:mt-4">
+            <h3 className="font-medium">What raised the score</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
-      {reasons.length > 0 && (
-        <Part title="What raised the score">
-          <ul className="list-disc space-y-1 pl-5">
-            {reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-        </Part>
-      )}
-      <Part title="How far to trust it">
+      <Part title="How far to trust it" inside>
         <p className="max-w-[68ch]">
           {current
             ? 'The model learned from half a million real programs, half of them malware. It reads the structure of the file and never runs it. It can still be wrong, so compare its answer with the other checks.'
             : 'An earlier model rated this program, and it also doubted many ordinary ones. Scan the file again for a better answer.'}
         </p>
       </Part>
-    </>
+    </Halves>
   );
 }
 
@@ -249,7 +250,7 @@ function HiddenData({ result }: ViewProps) {
     );
   }
   return (
-    <>
+    <Halves>
       <FactList
         items={[
           ['Signs of hidden data', result.has_hidden_data ? 'Yes' : 'No'],
@@ -259,6 +260,7 @@ function HiddenData({ result }: ViewProps) {
         ]}
       />
       <Part
+        inside
         title="Lowest bits of the colors"
         note="Hidden messages are often stored in the last bit of each color value, where the eye cannot see them. In an untouched picture this bit still follows the picture a little. A message breaks that."
       >
@@ -284,7 +286,7 @@ function HiddenData({ result }: ViewProps) {
           <p className="max-w-[68ch]">This could not be checked. {bits.reason}</p>
         )}
       </Part>
-    </>
+    </Halves>
   );
 }
 
