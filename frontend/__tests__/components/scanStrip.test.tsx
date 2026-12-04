@@ -56,3 +56,13 @@ it('saves the result for other programs', async () => {
   expect(apiGet).toHaveBeenLastCalledWith('/scans/scan-1/report');
   expect(saved).toHaveBeenCalledWith(expect.objectContaining({ type: 'application/json' }));
 });
+
+it('offers another try when a scan has failed', async () => {
+  apiGet.mockResolvedValue(aScan({ status: 'failed', verdict: null, score: null, checks: [], findings: [], can_retry: true }));
+  show(<ScanPage id="scan-1" />);
+  expect(await screen.findByRole('button', { name: 'Run again' })).toBeInTheDocument();
+  expect(fact('Status')).toHaveTextContent('Failed');
+  expect(screen.queryByText('Flagged checks')).not.toBeInTheDocument();
+  expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Save as PDF' })).not.toBeInTheDocument();
+});
