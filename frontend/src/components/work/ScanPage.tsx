@@ -291,33 +291,30 @@ function Tabs({ scan }: { scan: ScanDetail }) {
   const check = scan.checks.find(({ id }) => id === active);
 
   return (
-    <div className="mt-5">
-      <div className="panel overflow-hidden">
-        <div ref={listRef} role="tablist" aria-label="Details" onKeyDown={onKeyDown} className="relative flex gap-1 overflow-x-auto border-b border-line p-2 [scrollbar-width:none]">
-          {tabs.map(([key, label]) => {
-            const own = scan.checks.find(({ id }) => id === key);
-            const idle = own && (own.state === 'not_needed' || own.state === 'off');
-            return (
-              <button
-                key={key}
-                id={`tab-${key}`}
-                type="button"
-                role="tab"
-                aria-selected={active === key}
-                aria-controls="tab-panel"
-                tabIndex={active === key ? 0 : -1}
-                onClick={() => open(key)}
-                className={`choice ${idle ? 'text-mute' : 'text-ink'}`}
-              >
-                {own && !idle && <CheckState check={own} scan={scan} short />}
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${active}`} tabIndex={0} key={active} className="appear p-5 sm:p-7">
-          {check ? <OneCheck scan={scan} check={check} /> : <Overview scan={scan} onOpen={open} />}
-        </div>
+    <div className="mt-6">
+      <div ref={listRef} role="tablist" aria-label="Details" onKeyDown={onKeyDown} className="relative flex gap-x-7 overflow-x-auto border-b border-line px-1 [scrollbar-width:none] lg:justify-between">
+        {tabs.map(([key, label]) => {
+          const own = scan.checks.find(({ id }) => id === key);
+          return (
+            <button
+              key={key}
+              id={`tab-${key}`}
+              type="button"
+              role="tab"
+              aria-selected={active === key}
+              aria-controls="tab-panel"
+              tabIndex={active === key ? 0 : -1}
+              onClick={() => open(key)}
+              className="tab"
+            >
+              {label}
+              {own && <Dot check={own} scan={scan} />}
+            </button>
+          );
+        })}
+      </div>
+      <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${active}`} tabIndex={0} key={active} className="appear mt-5 rounded-3xl">
+        {check ? <OneCheck scan={scan} check={check} /> : <Overview scan={scan} onOpen={open} />}
       </div>
     </div>
   );
