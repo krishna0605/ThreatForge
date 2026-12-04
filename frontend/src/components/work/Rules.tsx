@@ -105,24 +105,42 @@ export default function Rules() {
   );
 }
 
+const COLUMNS = 'grid items-center gap-x-4 px-1.5 max-sm:px-0 grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_104px_112px]';
+const ICONS: Record<string, LucideIcon> = { malware: Bug, network: Network, suspicious: ScanSearch, packer: Package };
+
 function Row({ rule }: { rule: RuleRow }) {
+  const Icon = ICONS[rule.category ?? ''] ?? Braces;
   return (
-    <li className="relative flex items-center gap-4 px-5 py-4 hover:bg-soft">
-      <div className="min-w-0 flex-1">
-        <Link href={`/rules/${rule.id}`} className="font-medium text-ink [overflow-wrap:anywhere] after:absolute after:inset-0">
-          {ruleName(rule)}
-        </Link>
-        {rule.description && <p className="line-clamp-2 max-w-[72ch]">{rule.description}</p>}
-        <p className="text-sm text-mute">
-          {categoryName(rule.category)}
-          {rule.rule_count > 1 && ` · ${plural(rule.rule_count, 'rule')} inside`}
-          {rule.is_builtin && ' · Built in'}
-        </p>
+    <li className={`relative py-3.5 hover:bg-tint/60 ${COLUMNS}`}>
+      <div className={`flex min-w-0 items-center gap-3.5 ${rule.is_builtin ? '' : 'max-md:row-span-2'}`}>
+        <span className="stamp max-sm:hidden">
+          <Icon size={20} strokeWidth={1.75} />
+        </span>
+        <div className="min-w-0">
+          <Link href={`/rules/${rule.id}`} className="block font-medium text-ink [overflow-wrap:anywhere] after:absolute after:inset-0">
+            {ruleName(rule)}
+          </Link>
+          {rule.description && <p className="line-clamp-2 max-w-[72ch]">{rule.description}</p>}
+          <p className="text-[0.8125rem] leading-5 text-mute">
+            {categoryName(rule.category)}
+            {rule.rule_count > 1 && ` · ${plural(rule.rule_count, 'rule')} inside`}
+            {rule.is_builtin && ' · Built in'}
+          </p>
+        </div>
       </div>
-      <SeverityTag severity={rule.severity ?? 'info'} />
-      <div className="grid w-9 justify-items-center">
-        {rule.is_builtin ? <ChevronRight size={18} strokeWidth={1.75} className="text-mute" /> : <OnSwitch rule={rule} />}
+      <div className="max-md:self-start max-md:justify-self-end">
+        <SeverityTag severity={rule.severity ?? 'info'} />
       </div>
+      {rule.is_builtin ? (
+        <span className="flex items-center justify-between text-mute max-md:hidden">
+          Always on
+          <ChevronRight size={18} strokeWidth={1.75} />
+        </span>
+      ) : (
+        <div className="max-md:justify-self-end">
+          <OnSwitch rule={rule} />
+        </div>
+      )}
     </li>
   );
 }
