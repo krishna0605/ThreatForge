@@ -1,4 +1,4 @@
-import { describeResult, describeState, explain, findingsOf, type Verdict } from '@/lib/scanResult';
+import { describeResult, describeState, explain, findingsOf, techniquesOf, type Verdict } from '@/lib/scanResult';
 import { aCheck, aFinding, aScan } from '../samples';
 
 describe('describeResult', () => {
@@ -65,4 +65,11 @@ describe('explain', () => {
     expect(explain(aScan({ ...none, status: 'failed', can_retry: true })).next).toBe('Run it again.');
     expect(explain(aScan(none)).title).toBe('This scan has no rating');
   });
+});
+
+it('names attack techniques only when something serious was found', () => {
+  const research_evidence = { mitre_attack: [{ technique_id: 'T1112', technique_name: 'Modify Registry' }] };
+  expect(techniquesOf(aScan({ research_evidence }))).toHaveLength(1);
+  expect(techniquesOf(aScan({ research_evidence, findings: [aFinding({ severity: 'info' })] }))).toEqual([]);
+  expect(techniquesOf(aScan())).toEqual([]);
 });
