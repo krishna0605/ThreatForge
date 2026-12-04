@@ -3,17 +3,17 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CircleCheck, EllipsisVertical, FileDown, FileText, FileX, LoaderCircle, RotateCw, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Braces, CircleCheck, Download, EllipsisVertical, FileText, FileX, LoaderCircle, RotateCw, Share2, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckDetail } from '@/components/result/CheckDetail';
-import { CheckProgress, CheckState, CheckTable } from '@/components/result/Checks';
+import { CheckList, CheckProgress, CheckState } from '@/components/result/Checks';
 import { FileFacts } from '@/components/result/FileFacts';
-import { Findings } from '@/components/result/Findings';
-import { ScoreScale, VerdictTag } from '@/components/result/Verdict';
+import { Findings, SeverityTag } from '@/components/result/Findings';
+import { ScoreRing } from '@/components/result/Verdict';
 import { ApiError } from '@/lib/api';
 import { duration, fileSize, fullDate } from '@/lib/format';
 import { deleteScans, isRunning, retryScan, reviewScan, useScan, type ScanDetail } from '@/lib/scans';
-import { explain, findingsOf } from '@/lib/scanResult';
+import { describeResult, describeState, explain, findingsOf, isSerious } from '@/lib/scanResult';
 import { DeleteDialog } from './Dialog';
 import Menu from './Menu';
 import { reasonOf, say } from './Notice';
@@ -21,15 +21,7 @@ import { ReviewDialog } from './ReviewDialog';
 import { FileIcon } from './ScanRows';
 import ShareDialog from './ShareDialog';
 import { Blank, LoadFailed } from './States';
-
-export async function downloadPdf(scan: ScanDetail) {
-  try {
-    const { saveReportPdf } = await import('@/lib/reportPdf');
-    await saveReportPdf([scan]);
-  } catch {
-    say('The PDF was not created. Try again in a moment.', true);
-  }
-}
+import { saveData, savePdf } from './save';
 
 export default function ScanPage({ id }: { id: string }) {
   const client = useQueryClient();
@@ -65,8 +57,8 @@ export default function ScanPage({ id }: { id: string }) {
     return (
       <div role="status" aria-label="Loading the scan" className="space-y-5">
         <div className="waiting mt-9 h-12 max-w-sm rounded-xl" />
-        <div className="waiting h-56 rounded-2xl" />
-        <div className="waiting h-80 rounded-2xl" />
+        <div className="waiting h-72 rounded-3xl" />
+        <div className="waiting h-80 rounded-3xl" />
       </div>
     );
   }
@@ -121,6 +113,10 @@ function Head({ scan }: { scan: ScanDetail }) {
         <div className="flex items-center gap-2">
           {finished && (
             <>
+              <button type="button" onClick={() => savePdf([scan])} className="btn btn-main btn-small">
+                <Download size={18} strokeWidth={1.75} />
+                Save as PDF
+              </button>
               <button type="button" onClick={() => setOpen('share')} className="btn btn-quiet btn-small">
                 <Share2 size={18} strokeWidth={1.75} />
                 Share
