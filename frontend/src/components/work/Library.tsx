@@ -133,9 +133,9 @@ export default function Library({ reports = false }: { reports?: boolean }) {
         </Link>
       </PageTitle>
 
-      <section className="panel" aria-label={reports ? 'Reports' : 'Scans'}>
-        <div className="flex flex-wrap gap-2 p-4 md:p-5">
-          <label className="relative min-w-0 flex-1 basis-60">
+      <section className="panel sheet" aria-label={reports ? 'Reports' : 'Scans'}>
+        <div className="flex flex-wrap gap-2">
+          <label className="relative mr-auto min-w-0 flex-1 basis-60 sm:max-w-[360px]">
             <Search size={16} strokeWidth={1.75} className="absolute top-1/2 left-3 -translate-y-1/2 text-mute" />
             <input
               ref={searchRef}
@@ -152,12 +152,14 @@ export default function Library({ reports = false }: { reports?: boolean }) {
           <Choice label="Order" value={sort} options={ORDERS} onChange={(value) => change({ sort: value === 'newest' ? '' : value })} />
         </div>
 
+        {reports && <Totals />}
+
         {chosen.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-line bg-tint px-5 py-2.5">
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-tint px-4 py-2">
             <span role="status" className="mr-auto font-medium text-ink">
               {chosen.length} chosen
             </span>
-            <button type="button" onClick={savePdf} aria-disabled={busy} className="choice hover:bg-surface">
+            <button type="button" onClick={savePdfs} aria-disabled={busy} className="choice hover:bg-surface">
               <FileDown size={16} strokeWidth={1.75} />
               PDF
             </button>
@@ -165,7 +167,7 @@ export default function Library({ reports = false }: { reports?: boolean }) {
               <FileDown size={16} strokeWidth={1.75} />
               CSV
             </button>
-            <button type="button" onClick={() => setAsking(true)} className="choice text-danger hover:bg-surface hover:text-danger">
+            <button type="button" onClick={() => setLeaving(chosen)} className="choice text-danger hover:bg-surface hover:text-danger">
               <Trash2 size={16} strokeWidth={1.75} />
               Delete
             </button>
@@ -175,7 +177,7 @@ export default function Library({ reports = false }: { reports?: boolean }) {
           </div>
         )}
 
-        <div className={`border-t border-line pt-3 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
+        <div className={`mt-5 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
           {isError && !data ? (
             <LoadFailed what={reports ? 'Your reports' : 'Your scans'} retry={refetch} />
           ) : !data ? (
