@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { FileDown, LoaderCircle, Printer } from 'lucide-react';
+import { Download, LoaderCircle, Printer } from 'lucide-react';
 import { apiUrl } from '@/lib/api';
 import { fullDate } from '@/lib/format';
 import type { ScanDetail } from '@/lib/scans';
@@ -81,8 +81,8 @@ export default function SharedReport({ token }: { token: string }) {
           Print
         </button>
         <button type="button" onClick={savePdf} className="btn btn-main btn-small">
-          <FileDown size={18} strokeWidth={1.75} />
-          PDF
+          <Download size={18} strokeWidth={1.75} />
+          Save as PDF
         </button>
         <p role="status" className="w-full text-right text-danger empty:hidden">
           {note}
