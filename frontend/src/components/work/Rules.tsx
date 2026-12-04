@@ -134,16 +134,18 @@ function OnSwitch({ rule }: { rule: RuleRow }) {
     onError: (error) => say(reasonOf(error, 'The rule was not changed. Try again in a moment.'), true),
     onSettled: () => client.invalidateQueries({ queryKey: ['rules'] }),
   });
+  const on = isPending ? variables : rule.is_enabled;
   return (
-    <label className="relative z-10 -m-3 grid cursor-pointer place-items-center p-3">
+    <label className="relative z-10 -m-3 inline-flex cursor-pointer items-center gap-2.5 p-3">
       <input
         type="checkbox"
         role="switch"
-        checked={isPending ? variables : rule.is_enabled}
+        checked={on}
         onChange={(event) => mutate(event.target.checked)}
         aria-label={`Use ${ruleName(rule)} in new scans`}
         className="switch"
       />
+      <span className={on ? 'text-good' : 'text-mute'}>{on ? 'On' : 'Off'}</span>
     </label>
   );
 }
