@@ -44,7 +44,7 @@ test('finds, filters and deletes scans', async ({ page }) => {
   await expect(page).toHaveURL(/q=hidden/);
 
   await list.getByRole('checkbox', { name: 'Choose hidden_data.png' }).check();
-  await page.getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Delete/ }).click();
   await expect(page.getByText('1 scan deleted')).toBeVisible();
   await expect(list.getByRole('link', { name: 'hidden_data.png' })).toBeHidden();
