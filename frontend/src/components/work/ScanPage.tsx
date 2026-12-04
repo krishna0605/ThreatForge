@@ -207,52 +207,87 @@ function Answer({ scan }: { scan: ScanDetail }) {
   };
 
   return (
-    <section aria-label="Result" className="panel grid gap-x-14 gap-y-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div>
-        <VerdictTag scan={scan} />
-        <h2 className="mt-3 text-[1.625rem] leading-8 font-[560] tracking-[-0.025em] text-balance">{title}</h2>
-        <p className="mt-2 max-w-[62ch] text-base">{text}</p>
-        <p className="mt-4 max-w-[62ch] text-base">
-          <span className="font-medium text-ink">What to do next: </span>
-          {next}
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3 empty:hidden">
-          {scan.can_retry && (
-            <button
-              type="button"
-              aria-disabled={busy}
-              onClick={() => act(() => retryScan(scan.id), 'The scan did not start. Try again in a moment.')}
-              className="btn btn-main btn-small"
-            >
-              <RotateCw size={18} strokeWidth={1.75} />
-              Run again
-            </button>
-          )}
-          {reviewable && !scan.reviewed_at && (
-            <button type="button" onClick={() => setReviewing(true)} className={`btn btn-small ${scan.can_retry ? 'btn-quiet' : 'btn-main'}`}>
-              <CircleCheck size={18} strokeWidth={1.75} />
-              Mark as reviewed
-            </button>
+    <section aria-label="Result" className="panel welcome">
+      <Strip scan={scan} />
+      <div className="grid gap-x-14 gap-y-7 border-t border-line p-[clamp(18px,2.35vw,30px)] lg:grid-cols-2">
+        <div>
+          <h2 className="heading text-balance">{title}</h2>
+          <p className="mt-2">{text}</p>
+        </div>
+        <div>
+          <h2 className="font-semibold tracking-[-0.02em] text-ink">What to do next</h2>
+          <p className="mt-1.5">{next}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3 empty:hidden">
+            {scan.can_retry && (
+              <button
+                type="button"
+                aria-disabled={busy}
+                onClick={() => act(() => retryScan(scan.id), 'The scan did not start. Try again in a moment.')}
+                className="btn btn-quiet btn-small"
+              >
+                <RotateCw size={18} strokeWidth={1.75} />
+                Run again
+              </button>
+            )}
+            {reviewable && !scan.reviewed_at && (
+              <button type="button" onClick={() => setReviewing(true)} className="btn btn-quiet btn-small">
+                <CircleCheck size={18} strokeWidth={1.75} />
+                Mark as reviewed
+              </button>
+            )}
+          </div>
+          {scan.reviewed_at && (
+            <div className="mt-4 rounded-xl bg-soft p-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <p className="mr-auto font-medium text-ink">Reviewed on {fullDate(scan.reviewed_at)}</p>
+                <button type="button" onClick={() => setReviewing(true)} className="link">
+                  {scan.review_note ? 'Edit note' : 'Add note'}
+                </button>
+                <button type="button" onClick={() => act(() => reviewScan(scan.id, false), 'Nothing was changed. Try again in a moment.')} className="link">
+                  Undo
+                </button>
+              </div>
+              {scan.review_note && <p className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{scan.review_note}</p>}
+            </div>
           )}
         </div>
-        {scan.reviewed_at && (
-          <div className="mt-6 max-w-[62ch] rounded-xl bg-soft p-4">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <p className="mr-auto font-medium text-ink">Reviewed on {fullDate(scan.reviewed_at)}</p>
-              <button type="button" onClick={() => setReviewing(true)} className="link">
-                {scan.review_note ? 'Edit note' : 'Add note'}
-              </button>
-              <button type="button" onClick={() => act(() => reviewScan(scan.id, false), 'Nothing was changed. Try again in a moment.')} className="link">
-                Undo
-              </button>
-            </div>
-            {scan.review_note && <p className="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{scan.review_note}</p>}
-          </div>
-        )}
       </div>
-      <ScoreScale scan={scan} />
       {reviewing && <ReviewDialog scan={scan} onClose={() => setReviewing(false)} onSaved={refresh} />}
     </section>
+  );
+}
+
+/** The result in one line: score, worst finding, state, time and how many checks found something. */
+function Strip({ scan }: { scan: ScanDetail }) {
+  const ran = scan.checks.filter(({ id, state }) => id !== 'file' && (state === 'clear' || state === 'found'));
+  const flagged = ran.filter(({ id }) => findingsOf(scan, id).some(isSerious));
+  const worst = scan.findings[0]?.severity;
+  const facts: [string, React.ReactNode][] = [
+    ['Worst finding', worst ? <SeverityTag key="worst" severity={worst} /> : 'None'],
+    ['Status', scan.status === 'failed' ? 'Failed' : scan.reviewed_at ? 'Reviewed' : scan.verdict && scan.verdict !== 'clean' ? 'Needs review' : 'Completed'],
+    ['Duration', duration(scan.duration_seconds)],
+    ['Flagged checks', ran.length ? `${flagged.length} of ${ran.length}` : ''],
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-x-10 gap-y-5 p-[clamp(18px,2.35vw,30px)]">
+      <div className="flex min-w-[230px] items-center gap-4">
+        <ScoreRing scan={scan} />
+        <div>
+          <p className="text-[0.8125rem] leading-5 text-mute">Threat score</p>
+          <p className="text-[1.625rem] leading-8 font-semibold tracking-[-0.035em] text-ink">{describeResult(scan).label}</p>
+        </div>
+      </div>
+      <dl className="grid min-w-0 flex-1 basis-full grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:basis-0">
+        {facts
+          .filter(([, value]) => value)
+          .map(([name, value]) => (
+            <div key={name} className="sm:border-l sm:border-line sm:pl-6 max-lg:first:border-0 max-lg:first:pl-0">
+              <dt className="text-[0.8125rem] leading-5 text-mute">{name}</dt>
+              <dd className="mt-0.5 font-medium whitespace-nowrap text-ink tabular-nums">{value}</dd>
+            </div>
+          ))}
+      </dl>
+    </div>
   );
 }
 
