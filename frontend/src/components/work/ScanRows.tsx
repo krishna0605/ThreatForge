@@ -63,40 +63,38 @@ export default function ScanRows({ scans, reports, chosen, onChoose, actions }: 
       <ul className="divide-y divide-line">
         {scans.map((scan) => {
           const name = scan.filename ?? 'Unnamed file';
-          const state = stateOf(scan);
+          const score = shownScore(scan);
+          // A zero next to an incomplete scan would read as clean.
+          const findings = scan.threats_found || (scan.verdict && scan.verdict !== 'incomplete' ? 0 : '');
+          const time = duration(scan.duration_seconds);
           return (
-            <li key={scan.id} className={`relative flex items-center gap-4 px-5 hover:bg-soft ${chosen?.has(scan.id) ? 'bg-tint hover:bg-tint' : ''}`}>
-              {onChoose && (
-                <label className="relative z-10 -my-1 -ml-2.5 grid size-10 shrink-0 cursor-pointer place-items-center">
-                  <input type="checkbox" checked={chosen?.has(scan.id) ?? false} onChange={() => onChoose(scan.id)} aria-label={`Choose ${name}`} className="size-4 accent-brand" />
-                </label>
-              )}
-              <div className={`grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 ${COLUMNS} ${onChoose ? '-ml-2.5' : ''}`}>
-                <div className="flex min-w-0 items-center gap-3">
-                  <FileIcon kind={kindByName(name)} />
-                  <div className="min-w-0">
-                    <Link href={`${base}/${scan.id}`} className="block truncate font-medium text-ink after:absolute after:inset-0">
-                      {name}
-                    </Link>
-                    <span className="block truncate text-sm text-mute">
-                      {fileSize(scan.file_size)}
-                      <span className="md:hidden">
-                        {' · '}
-                        {shortDate(scan.created_at)}
-                      </span>
-                    </span>
-                  </div>
+            <li key={scan.id} className={`relative py-3.5 ${COLUMNS} ${chosen.has(scan.id) ? 'bg-tint' : 'hover:bg-tint/60'}`}>
+              <label className="relative z-10 -m-2 grid size-10 cursor-pointer place-items-center">
+                <input type="checkbox" checked={chosen.has(scan.id)} onChange={() => onChoose(scan.id)} aria-label={`Choose ${name}`} className="size-4 accent-brand" />
+              </label>
+              <div className="flex min-w-0 items-center gap-3.5">
+                <FileIcon kind={kindByName(name)} />
+                <div className="min-w-0">
+                  <Link href={`${reports ? '/reports' : '/scans'}/${scan.id}`} className="block truncate font-medium text-ink after:absolute after:inset-0">
+                    {name}
+                  </Link>
+                  <span className="block truncate text-[0.8125rem] leading-5 text-mute">
+                    {fileSize(scan.file_size)}
+                    {stateOf(scan) && <span className="max-sm:hidden"> · {stateOf(scan)}</span>}
+                  </span>
                 </div>
-                <div className="max-md:text-right">
-                  <VerdictTag scan={scan} />
-                  {state && <span className="block text-sm text-mute md:hidden">{state}</span>}
-                </div>
-                <span className="text-right text-ink tabular-nums max-md:hidden">{shownScore(scan) ?? ''}</span>
-                <span className="pl-4 max-md:hidden">{state}</span>
-                <time dateTime={scan.created_at} title={fullDate(scan.created_at)} className="text-right text-mute max-md:hidden">
-                  {shortDate(scan.created_at)}
-                </time>
               </div>
+              <div className="flex items-center gap-2.5 max-md:flex-col max-md:items-end max-md:gap-0.5">
+                <VerdictTag scan={scan} />
+                {!reports && score !== null && <span title="Score, of 100" className="text-[0.8125rem] text-mute tabular-nums max-md:hidden">{score}</span>}
+                <span className="text-[0.8125rem] leading-5 text-mute md:hidden">{shortDate(scan.created_at)}</span>
+              </div>
+              <span className="text-ink tabular-nums max-lg:hidden">{reports ? score !== null && <>{score}<span className="text-mute">/100</span></> : findings}</span>
+              <span className="tabular-nums max-lg:hidden">{reports ? findings : time}</span>
+              <time dateTime={scan.created_at} title={fullDate(scan.created_at)} className="max-md:hidden">
+                {shortDate(scan.created_at)}
+              </time>
+              <div className="relative z-10 -mr-1.5 flex justify-end max-md:hidden">{actions(scan)}</div>
             </li>
           );
         })}
@@ -109,7 +107,7 @@ export function RowsLoading({ rows = 5, what = 'scans' }: { rows?: number; what?
   return (
     <div role="status" aria-label={`Loading ${what}`} className="divide-y divide-line">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex h-[74px] items-center gap-3.5 px-5">
+        <div key={i} className="flex h-[74px] items-center gap-3.5 px-1.5">
           <span className="waiting size-[42px] rounded-xl" />
           <span className="waiting h-3.5 rounded" style={{ width: `${34 - ((i * 7) % 16)}%` }} />
         </div>
