@@ -4,7 +4,7 @@ import autoTable from 'jspdf-autotable';
 import { REPORT_NOTE } from '@/components/result/ReportDocument';
 import { LOGO_PATH } from '@/components/site/artwork/gl';
 import { duration, fileSize, fullDate } from './format';
-import { describeResult, describeState, explain, isSerious, SCORE_RANGES, shownScore, type Tone } from './scanResult';
+import { describeResult, describeState, explain, isSerious, SCORE_RANGES, shownScore, techniquesOf, type Tone } from './scanResult';
 import type { Finding, ScanDetail } from './scans';
 
 type Color = [number, number, number];
@@ -233,7 +233,7 @@ function writeReport(page: Page, scan: ScanDetail, mark: string | null) {
     page.heading('Evidence');
     page.table(evidence, [42, WIDTH - 42]);
   }
-  const techniques = scan.research_evidence?.mitre_attack ?? [];
+  const techniques = techniquesOf(scan);
   if (techniques.length) {
     page.heading('Related attack techniques');
     page.text('From the MITRE ATT&CK catalog, matched by the words in the findings. They show where to read more, not what the file did.', { gap: 3 });
