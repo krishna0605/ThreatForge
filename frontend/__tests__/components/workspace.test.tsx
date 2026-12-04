@@ -138,6 +138,28 @@ describe('Library', () => {
   });
 });
 
+describe('rows of the library', () => {
+  it('offers what can be done with a finished scan', async () => {
+    apiGet.mockResolvedValue(pageOf([aRow(), aRow({ id: 'scan-2', filename: 'waiting.exe', status: 'running', verdict: null, score: null })]));
+    apiPost.mockResolvedValue({ deleted: 1 });
+    show(<Library />);
+    expect(await screen.findByRole('button', { name: 'Save setup.exe as PDF' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /waiting\.exe/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete setup.exe' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /delete/i }));
+    expect(apiPost).toHaveBeenCalledWith('/reports/batch-delete', { ids: ['scan-1'] });
+  });
+
+  it('adds up how all reports ended', async () => {
+    const counts = { total: 12, running: 1, failed: 1, to_review: 3, clean: 7, suspicious: 2, malicious: 0, incomplete: 1 };
+    apiGet.mockImplementation(async (path: string) =>
+      path.startsWith('/dashboard') ? { counts, activity: [], found: {}, severity: {} } : { reports: [aRow()], pagination: pageOf([aRow()]).pagination });
+    show(<Library reports />);
+    const totals = await screen.findByRole('list', { name: 'All reports' });
+    expect(within(totals).getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual(['10 reports', '7 clean', '2 suspicious', '1 incomplete']);
+  });
+});
+
 describe('NewScan', () => {
   const choose = async (...names: string[]) => {
     const files = names.map((name) => {
