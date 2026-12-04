@@ -53,13 +53,7 @@ export function CheckTable({ scan }: { scan: ScanDetail }) {
     <ul className="divide-y divide-line">
       {scan.checks.map((check) => (
         <li key={check.id} className="grid items-start gap-x-6 gap-y-0.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[180px_152px_1fr] print:break-inside-avoid">
-          {onOpen && check.id !== 'file' ? (
-            <button type="button" onClick={() => onOpen(check.id)} className="justify-self-start text-left font-medium text-ink hover:text-accent">
-              {check.name}
-            </button>
-          ) : (
-            <span className="font-medium text-ink">{check.name}</span>
-          )}
+          <span className="font-medium text-ink">{check.name}</span>
           <CheckState check={check} scan={scan} />
           <span className="[overflow-wrap:anywhere]">{check.reason}</span>
         </li>
