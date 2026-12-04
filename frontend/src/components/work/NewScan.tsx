@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle, Upload, X } from 'lucide-react';
+import { History, LoaderCircle, ScanLine, Upload, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ACCEPTED, KIND_LABELS, kindByName, kindOf, refusal, type FileKind } from '@/lib/fileKind';
 import { fileSize, plural } from '@/lib/format';
@@ -103,11 +103,24 @@ export default function NewScan() {
     if (!failed && started.length) router.push(started.length === 1 ? `/scans/${started[0]}` : '/scans');
   };
 
+  const flip = (option: string) =>
+    setOff((before) => {
+      const next = new Set(before);
+      if (!next.delete(option)) next.add(option);
+      return next;
+    });
+
   return (
     <>
-      <PageTitle title="New scan" note="Files are deleted after the scan, or within about an hour if a check has to be repeated" />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="panel p-5" aria-label="Files">
+      <PageTitle title="New scan" note="Files are deleted after the scan, or within about an hour if a check has to be repeated">
+        <Link href="/scans" className="btn btn-quiet btn-small">
+          <History size={17} strokeWidth={1.75} />
+          All scans
+        </Link>
+      </PageTitle>
+
+      <div className="panel px-[clamp(16px,2.35vw,32px)] py-[clamp(18px,2.2vw,28px)]">
+        <section aria-label="Files">
           <div
             onDragOver={(event) => {
               event.preventDefault();
