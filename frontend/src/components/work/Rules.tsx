@@ -70,12 +70,17 @@ export default function Rules() {
           </select>
         </div>
 
-        <div className="border-t border-line">
-          {isError && !rules ? (
-            <LoadFailed what="Your rules" retry={refetch} />
-          ) : !shown ? (
-            <RowsLoading rows={5} what="rules" />
-          ) : shown.length ? (
+        {isError && !rules ? (
+          <LoadFailed what="Your rules" retry={refetch} />
+        ) : !shown ? (
+          <RowsLoading rows={5} what="rules" />
+        ) : shown.length ? (
+          <>
+            <div aria-hidden className={`border-b border-line pb-3 text-[0.8125rem] text-mute max-md:hidden ${COLUMNS}`}>
+              <span>Rule</span>
+              <span>Severity</span>
+              <span>In new scans</span>
+            </div>
             <ul className="divide-y divide-line">
               {shown.map((rule) => (
                 <Row key={rule.id} rule={rule} />
