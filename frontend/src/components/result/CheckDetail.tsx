@@ -74,23 +74,25 @@ function Gauge({ value, max, mark, left, right, label }: {
 
 function Randomness({ result }: ViewProps) {
   return (
-    <>
-      <p className="mb-4 text-[2rem] leading-none font-[560] tracking-[-0.03em] text-ink tabular-nums">
-        {result.entropy.toFixed(2)} <span className="text-base font-normal tracking-normal text-mute">of 8</span>
-      </p>
-      <Gauge
-        value={result.entropy}
-        max={8}
-        mark={{ at: result.limit, text: `Limit ${result.limit}` }}
-        left="Very regular"
-        right="Random"
-        label={`${result.entropy.toFixed(2)} of 8, the limit is ${result.limit}`}
-      />
-      <p className="mt-6 max-w-[68ch]">
+    <Halves>
+      <div>
+        <p className="mb-4 text-[2rem] leading-none font-[560] tracking-[-0.03em] text-ink tabular-nums">
+          {result.entropy.toFixed(2)} <span className="text-base font-normal tracking-normal text-mute">of 8</span>
+        </p>
+        <Gauge
+          value={result.entropy}
+          max={8}
+          mark={{ at: result.limit, text: `Limit ${result.limit}` }}
+          left="Very regular"
+          right="Random"
+          label={`${result.entropy.toFixed(2)} of 8, the limit is ${result.limit}`}
+        />
+      </div>
+      <p className="max-w-[68ch]">
         This measures how evenly the byte values are spread. Text sits around 4 to 5. Compressed and encrypted data comes
         close to 8, which is normal for pictures, archives and modern documents, but unusual for a program.
       </p>
-    </>
+    </Halves>
   );
 }
 
@@ -102,7 +104,7 @@ function Malware({ result }: ViewProps) {
   // Older scans were rated by an earlier model, which counted other things.
   const current = typeof functions === 'number';
   return (
-    <>
+    <Halves>
       <FactList
         items={[
           ['Answer', MODEL_WORDS[result.label] ?? result.label],
@@ -112,7 +114,7 @@ function Malware({ result }: ViewProps) {
           ['Digital signature', current ? (signed ? 'Present, but not checked' : 'None') : null],
         ]}
       />
-      <div className="mt-8 print:mt-4">
+      <div>
         <Gauge
           value={result.score}
           max={100}
