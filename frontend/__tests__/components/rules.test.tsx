@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import RulePage, { NewRule } from '@/components/work/RulePage';
 import Rules from '@/components/work/Rules';
 import * as api from '@/lib/api';
-import { readable, STARTER, type Rule } from '@/lib/rules';
+import { readable, ruleName, STARTER, type Rule } from '@/lib/rules';
 import { show } from '../show';
 
 const replace = jest.fn();
@@ -142,3 +142,9 @@ describe('NewRule', () => {
 });
 
 it('shows bytes as text', () => expect(readable('4d5a0aff')).toBe('MZ··'));
+
+it('writes the names of built-in rules out, and leaves the others alone', () => {
+  expect(ruleName({ name: 'upx_detector', is_builtin: true })).toBe('UPX detector');
+  expect(ruleName({ name: 'network_iocs', is_builtin: true })).toBe('Network IOCs');
+  expect(ruleName({ name: 'my_upx', is_builtin: false })).toBe('my_upx');
+});
