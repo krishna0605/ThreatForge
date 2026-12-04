@@ -37,7 +37,7 @@ export default function WorkHeader() {
               key={href}
               href={href}
               aria-current={inside(href) ? 'page' : undefined}
-              className="choice h-10 lg:px-4 max-sm:px-2 max-sm:text-sm max-[350px]:px-1.5 max-[350px]:text-[0.8125rem]"
+              className="choice h-10 lg:px-4 max-sm:px-2 max-sm:text-sm max-[22rem]:px-1 max-[22rem]:text-xs"
             >
               {title}
             </Link>
