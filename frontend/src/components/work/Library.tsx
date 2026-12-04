@@ -240,21 +240,52 @@ function Choice({ label, value, options, onChange }: { label: string; value: str
   );
 }
 
-/** Spreadsheets run a cell that starts with one of these signs as a formula. */
-const cell = (value: unknown) => `"${String(value ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
-
-export function toCsv(scans: ScanRow[]) {
-  const rows = scans.map((scan) => [scan.filename, scan.verdict ?? scan.status, scan.score, scan.threats_found, scan.file_size, scan.created_at, scan.reviewed_at, scan.id]);
-  return [['File', 'Result', 'Score', 'Findings to check', 'Bytes', 'Scanned', 'Reviewed', 'Scan'], ...rows]
-    .map((row) => row.map(cell).join(','))
-    .join('\r\n');
+/** What can be done with one scan without opening it. */
+function Actions({ scan, onShare, onDelete }: { scan: ScanRow; onShare: () => void; onDelete: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const name = scan.filename ?? 'Unnamed file';
+  const pdf = async () => {
+    if (busy) return;
+    setBusy(true);
+    await savePdf([scan]);
+    setBusy(false);
+  };
+  if (isRunning(scan)) return null;
+  return (
+    <>
+      {scan.status === 'completed' && (
+        <>
+          <button type="button" onClick={pdf} aria-disabled={busy} aria-label={`Save ${name} as PDF`} title="Save as PDF" className="tool size-9">
+            {busy ? <LoaderCircle size={17} strokeWidth={2} className="animate-spin" /> : <Download size={17} strokeWidth={1.75} />}
+          </button>
+          <button type="button" onClick={onShare} aria-label={`Share ${name}`} title="Share" className="tool size-9">
+            <Share2 size={17} strokeWidth={1.75} />
+          </button>
+        </>
+      )}
+      <button type="button" onClick={onDelete} aria-label={`Delete ${name}`} title="Delete" className="tool size-9 hover:text-danger">
+        <Trash2 size={17} strokeWidth={1.75} />
+      </button>
+    </>
+  );
 }
 
-function saveCsv(scans: ScanRow[]) {
-  const link = document.createElement('a');
-  // The mark at the start makes Excel read the file as UTF-8.
-  link.href = URL.createObjectURL(new Blob(['\ufeff', toCsv(scans)], { type: 'text/csv' }));
-  link.download = 'threatforge-scans.csv';
-  link.click();
-  URL.revokeObjectURL(link.href);
+/** How all finished scans ended, whatever the filters show. */
+function Totals() {
+  const { data } = useOverview();
+  if (!data) return <p className="mt-4 h-6" />;
+  const { total, running, failed, clean, suspicious, malicious, incomplete } = data.counts;
+  const parts = [
+    plural(total - running - failed, 'report'),
+    ...Object.entries({ clean, suspicious, malicious, incomplete }).flatMap(([name, count]) => (count ? `${count} ${name}` : [])),
+  ];
+  return (
+    <ul aria-label="All reports" className="mt-4 flex flex-wrap gap-x-2.5 text-sm">
+      {parts.map((part, i) => (
+        <li key={part} className={i ? "before:mr-2.5 before:text-mute before:content-['·']" : 'font-medium text-ink'}>
+          {part}
+        </li>
+      ))}
+    </ul>
+  );
 }
