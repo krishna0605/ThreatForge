@@ -22,9 +22,9 @@ export function CheckDetail({ check, limit }: { check: Check; limit?: number }) 
   return View && check.result ? <View result={check.result} limit={limit} /> : null;
 }
 
-function Part({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+function Part({ title, note, inside = false, children }: { title: string; note?: string; inside?: boolean; children: React.ReactNode }) {
   return (
-    <section className="mt-8 first:mt-0 print:mt-4">
+    <section className={inside ? '' : 'mt-8 first:mt-0 print:mt-4'}>
       <h3 className="font-medium">{title}</h3>
       {note && <p className="mt-1 max-w-[68ch]">{note}</p>}
       <div className="mt-3">{children}</div>
