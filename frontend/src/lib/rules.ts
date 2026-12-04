@@ -56,7 +56,10 @@ export const SEVERITIES: [Severity, string][] = [
   ['low', 'Low'],
 ];
 /** Built-in rules are named after their file, such as "common_packers". */
-export const ruleName = ({ name, is_builtin }: RuleRow) => (is_builtin ? name.charAt(0).toUpperCase() + name.slice(1).replaceAll('_', ' ') : name);
+export const ruleName = ({ name, is_builtin }: Pick<RuleRow, 'name' | 'is_builtin'>) =>
+  is_builtin
+    ? (name.charAt(0).toUpperCase() + name.slice(1)).replaceAll('_', ' ').replace(/\bupx\b/i, 'UPX').replace(/\biocs\b/i, 'IOCs')
+    : name;
 export const categoryName = (category: string | null) => CATEGORIES.find(([key]) => key === category)?.[1] ?? 'Other';
 
 export const STARTER: RuleDraft = {
