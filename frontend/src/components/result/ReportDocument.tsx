@@ -1,6 +1,6 @@
 import { Wordmark } from '@/components/site/Logo';
 import { fullDate } from '@/lib/format';
-import { explain } from '@/lib/scanResult';
+import { explain, techniquesOf } from '@/lib/scanResult';
 import type { ScanDetail } from '@/lib/scans';
 import { CheckDetail } from './CheckDetail';
 import { CheckTable } from './Checks';
@@ -15,7 +15,7 @@ export const REPORT_NOTE =
 export default function ReportDocument({ scan, children }: { scan: ScanDetail; children?: React.ReactNode }) {
   const { title, text, next } = explain(scan);
   const evidence = scan.checks.filter((check) => check.state === 'found' && check.id !== 'file' && check.result);
-  const techniques = scan.research_evidence?.mitre_attack ?? [];
+  const techniques = techniquesOf(scan);
 
   return (
     <article className="panel mx-auto max-w-[900px] px-6 py-8 sm:px-12 sm:py-12 print:max-w-none print:border-0 print:p-0 print:shadow-none">
