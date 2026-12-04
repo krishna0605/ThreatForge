@@ -167,58 +167,48 @@ export default function NewScan() {
           </p>
         </section>
 
-        <section className="panel p-5" aria-label="Options">
-          <fieldset disabled={busy}>
-            <legend className="heading">What to check</legend>
-            <div className="mt-3 divide-y divide-line">
-              {CHECKS.map(({ option, name, about, kinds: needed }) => {
-                const fits = applies(needed);
-                return (
-                  <label key={option} className={`flex items-center gap-4 py-2.5 ${fits ? 'cursor-pointer' : 'opacity-55'}`}>
-                    <span className="flex-1">
-                      <span className="block font-medium text-ink">{name}</span>
-                      <span className="block text-sm">{fits ? about : 'Not needed for these files'}</span>
-                    </span>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={fits && !off.has(option)}
-                      disabled={!fits}
-                      onChange={() =>
-                        setOff((before) => {
-                          const next = new Set(before);
-                          if (!next.delete(option)) next.add(option);
-                          return next;
-                        })
-                      }
-                      className="switch"
-                    />
-                  </label>
-                );
-              })}
+        <fieldset disabled={busy} className="mt-7">
+          <legend className="heading text-ink">What to check</legend>
+          <div className="mt-3 grid gap-x-8 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+            {CHECKS.map(({ option, name, about, kinds: needed }) => {
+              const fits = applies(needed);
+              return (
+                <label key={option} className={`flex items-start gap-3 py-2 ${fits ? 'cursor-pointer' : 'opacity-55'}`}>
+                  <input type="checkbox" checked={fits && !off.has(option)} disabled={!fits} onChange={() => flip(option)} className="mt-[3px] size-[18px] shrink-0 accent-brand" />
+                  <span>
+                    <span className="block font-medium text-ink">{name}</span>
+                    <span className="block text-sm leading-5">{fits ? about : 'Not needed for these files'}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        {!off.has('enable_yara') && (
+          <fieldset disabled={busy} className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5">
+            <legend className="sr-only">Which rules</legend>
+            <span aria-hidden className="font-medium text-ink">
+              Which rules
+            </span>
+            <div className="flex gap-1 rounded-xl border border-line p-1">
+              {RULES.map(([key, label]) => (
+                <label key={key} className="cursor-pointer rounded-lg px-4 py-1.5 text-center text-sm has-checked:bg-tint has-checked:font-medium has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
+                  <input type="radio" name="rules" value={key} checked={rules === key} onChange={() => setRules(key)} className="sr-only" />
+                  {label}
+                </label>
+              ))}
             </div>
+            <Link href="/rules" className="link text-sm">
+              See the rules
+            </Link>
           </fieldset>
-          {!off.has('enable_yara') && (
-            <fieldset disabled={busy} className="mt-4 border-t border-line pt-4">
-              <legend className="float-left mb-2 w-full font-medium text-ink">Which rules</legend>
-              <div className="clear-both flex rounded-[10px] border border-line p-1">
-                {RULES.map(([key, label]) => (
-                  <label key={key} className="flex-1 cursor-pointer rounded-md py-1.5 text-center has-checked:bg-tint has-checked:font-medium has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent">
-                    <input type="radio" name="rules" value={key} checked={rules === key} onChange={() => setRules(key)} className="sr-only" />
-                    {label}
-                  </label>
-                ))}
-              </div>
-              <Link href="/rules" className="link mt-3 text-sm">
-                See the rules
-              </Link>
-            </fieldset>
-          )}
-          <button type="button" onClick={start} disabled={!waiting.length || busy} className="btn btn-main mt-5 w-full disabled:cursor-default disabled:bg-soft disabled:text-mute disabled:shadow-none">
-            {busy && <LoaderCircle size={18} strokeWidth={2} className="animate-spin" />}
-            {busy ? 'Uploading' : waiting.length > 1 ? `Scan ${plural(waiting.length, 'file')}` : 'Start scan'}
-          </button>
-        </section>
+        )}
+
+        <button type="button" onClick={start} disabled={!waiting.length || busy} className="btn btn-main mt-6 w-full disabled:cursor-default disabled:bg-none disabled:bg-soft disabled:text-mute disabled:shadow-none">
+          {busy ? <LoaderCircle size={18} strokeWidth={2} className="animate-spin" /> : <ScanLine size={18} strokeWidth={1.75} />}
+          {busy ? 'Uploading' : waiting.length > 1 ? `Scan ${plural(waiting.length, 'file')}` : 'Start scan'}
+        </button>
       </div>
     </>
   );
@@ -230,7 +220,7 @@ const refusalOf = (problem: string) => /cannot be scanned|is empty|larger than/.
 function FileRow({ entry: { file, kind, state, part, problem }, busy, onRemove }: { entry: Entry; busy: boolean; onRemove: () => void }) {
   const percent = Math.round(part * 100);
   return (
-    <li className="flex items-center gap-3 py-3">
+    <li className="flex items-center gap-3.5 rounded-2xl border border-line p-3">
       <FileIcon kind={kind} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium text-ink">{file.name}</p>
