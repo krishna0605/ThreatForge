@@ -37,9 +37,13 @@ export default function ReportPage({ id }: { id: string }) {
               <Printer size={18} strokeWidth={1.75} />
               Print
             </button>
-            <button type="button" onClick={() => downloadPdf(scan)} className="btn btn-main btn-small">
-              <FileDown size={18} strokeWidth={1.75} />
-              PDF
+            <button type="button" onClick={() => saveData(scan)} className="btn btn-quiet btn-small max-sm:hidden">
+              <Braces size={18} strokeWidth={1.75} />
+              JSON
+            </button>
+            <button type="button" onClick={() => savePdf([scan])} className="btn btn-main btn-small">
+              <Download size={18} strokeWidth={1.75} />
+              Save as PDF
             </button>
           </>
         )}
