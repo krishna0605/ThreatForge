@@ -59,59 +59,75 @@ function Found({ data }: { data: Places }) {
   const current = groups.find(({ code }) => code === chosen) ?? groups[0];
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <section aria-label="Map" className="panel p-4 md:p-6">
-        <WorldMap counts={new Map(data.countries.map(({ code, addresses }) => [code, addresses.length]))} chosen={current.code} onChoose={setChosen} />
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          {STEPS.toReversed().map(({ from, label }) => (
-            <span key={from} className="flex items-center gap-2">
-              <span className="size-3 rounded-[4px]" style={{ background: shade(from) }} />
-              {label}
-            </span>
-          ))}
-          <span className="text-mute">addresses per country</span>
-        </div>
-        <p className="mt-3 text-sm text-mute">
-          {plural(data.address_count, 'address', 'addresses')} in {plural(data.file_count, 'file')}. The country is an estimate, and an address in a file is not proof of an attack.
+    <section aria-label="Map" className="panel sheet">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 className="heading">
+          {plural(data.address_count, 'address', 'addresses')} in {plural(data.file_count, 'file')}
+        </h2>
+        <p role="status" className="font-medium text-accent">
+          {current.name}, {plural(current.addresses.length, 'address', 'addresses')}
         </p>
-      </section>
+      </div>
 
-      <section aria-label="Countries" className="panel p-2">
-        <ul>
+      <div className="mx-auto my-5 max-w-[960px]">
+        <WorldMap counts={new Map(data.countries.map(({ code, addresses }) => [code, addresses.length]))} chosen={current.code} onChoose={setChosen} />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.8125rem] text-mute">
+        {STEPS.toReversed().map(({ from, label }) => (
+          <span key={from} className="flex items-center gap-2">
+            <span className="size-3 rounded-[4px]" style={{ background: shade(from) }} />
+            {label}
+          </span>
+        ))}
+        <span>addresses per country</span>
+      </div>
+
+      <div className="mt-5 border-t border-line pt-4 pb-3.5">
+        <div role="group" aria-label="Countries" className="-ml-1.5 flex flex-wrap gap-1">
           {groups.map(({ code, name, addresses }) => (
-            <li key={code}>
-              <button type="button" aria-expanded={code === current.code} onClick={() => setChosen(code)} className={`menu-item ${code === current.code ? 'bg-tint text-accent' : ''}`}>
-                <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
-                <span className="text-mute tabular-nums">{addresses.length}</span>
-              </button>
-              {code === current.code && <Addresses addresses={addresses} />}
-            </li>
+            <button key={code} type="button" aria-pressed={code === current.code} onClick={() => setChosen(code)} className="choice">
+              {name}
+              <span className="font-normal text-mute tabular-nums">{addresses.length}</span>
+            </button>
           ))}
-        </ul>
-      </section>
-    </div>
+        </div>
+        <Addresses name={current.name} addresses={current.addresses} />
+        <p className="mt-5 max-w-[72ch] text-[0.8125rem] text-mute">The country is an estimate, and an address in a file is not proof of an attack.</p>
+      </div>
+    </section>
   );
 }
 
-function Addresses({ addresses }: { addresses: FoundAddress[] }) {
+const FIRST = 12;
+
+function Addresses({ name, addresses }: { name: string; addresses: FoundAddress[] }) {
+  const [open, setOpen] = useState('');
+  const shown = open === name ? addresses : addresses.slice(0, FIRST);
   return (
-    <ul className="max-h-80 space-y-3 overflow-y-auto px-3 pt-2 pb-4">
-      {addresses.map(({ address, files, file_count }) => (
-        <li key={address}>
-          <span className="font-mono text-sm text-ink">{address}</span>
-          {files.map(({ scan_id, filename }) => (
-            <Link key={scan_id} href={`/scans/${scan_id}`} className="block truncate text-sm text-accent hover:underline">
-              {filename}
-            </Link>
-          ))}
-          {file_count > files.length && <span className="block text-sm text-mute">and {file_count - files.length} more</span>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul aria-label={`Addresses in ${name}`} className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 px-1.5 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map(({ address, files, file_count }) => (
+          <li key={address} className="min-w-0">
+            <span className="font-mono text-sm text-ink">{address}</span>
+            {files.map(({ scan_id, filename }) => (
+              <Link key={scan_id} href={`/scans/${scan_id}`} className="block truncate text-accent hover:underline">
+                {filename}
+              </Link>
+            ))}
+            {file_count > files.length && <span className="block text-mute">and {file_count - files.length} more</span>}
+          </li>
+        ))}
+      </ul>
+      {addresses.length > shown.length && (
+        <button type="button" onClick={() => setOpen(name)} className="btn btn-quiet btn-small mt-5">
+          Show all {addresses.length}
+        </button>
+      )}
+    </>
   );
 }
 
-/** The list beside the map says the same, so screen readers and the keyboard skip the drawing. */
+/** The list below the map says the same, so screen readers and the keyboard skip the drawing. */
 function WorldMap({ counts, chosen, onChoose }: { counts: Map<string, number>; chosen: string; onChoose: (code: string) => void }) {
   const { data: world, isError } = useOutlines();
   if (isError) return <p className="py-10 text-center">The drawing of the map did not load. The list has the same information.</p>;
@@ -120,7 +136,7 @@ function WorldMap({ counts, chosen, onChoose }: { counts: Map<string, number>; c
     const count = counts.get(code) ?? 0;
     return {
       fill: shade(count),
-      stroke: code === chosen ? 'var(--ink)' : 'var(--surface)',
+      stroke: code === chosen ? 'var(--accent)' : 'var(--surface)',
       strokeWidth: code === chosen ? 1.5 : 0.75,
       ...(count > 0 && { onClick: () => onChoose(code), className: 'cursor-pointer' }),
       children: count > 0 ? <title>{`${countryName(code)}: ${plural(count, 'address', 'addresses')}`}</title> : undefined,
