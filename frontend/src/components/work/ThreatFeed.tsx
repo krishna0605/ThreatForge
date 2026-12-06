@@ -137,11 +137,18 @@ function Attacks() {
         ) : !data ? (
           <RowsLoading rows={8} what="known attacks" />
         ) : data.entries.length ? (
-          <ul className="divide-y divide-line">
-            {data.entries.map((attack) => (
-              <Attack key={attack.id} attack={attack} />
-            ))}
-          </ul>
+          <>
+            <div aria-hidden className={`border-b border-line pb-3 text-[0.8125rem] text-mute max-md:hidden ${ATTACK_COLUMNS}`}>
+              <span>Weakness</span>
+              <span />
+              <span>Added</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {data.entries.map((attack) => (
+                <Attack key={attack.id} attack={attack} />
+              ))}
+            </ul>
+          </>
         ) : (
           <Blank icon={Search} title="Nothing matches" text="Search for one product at a time, for example Chrome or Exchange." />
         )}
@@ -151,7 +158,7 @@ function Attacks() {
         <Pager page={page} perPage={ATTACKS_PER_PAGE} total={data.total} what="entry" many="entries" onTurn={(to) => change({ page: to > 1 ? String(to) : '' })} />
       )}
       {data && (
-        <p className="border-t border-line px-5 py-3 text-sm text-mute">
+        <p className="border-t border-line px-1.5 py-3 text-[0.8125rem] text-mute">
           Source:{' '}
           <a href={data.source.url} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">
             {data.source.name}
@@ -163,21 +170,29 @@ function Attacks() {
   );
 }
 
+const ATTACK_COLUMNS = 'grid items-center gap-x-4 px-1.5 max-sm:px-0 grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_120px_136px]';
+
 function Attack({ attack }: { attack: KnownAttack }) {
   return (
     <li>
       <details className="group">
-        <summary className="grid list-none gap-x-5 px-5 py-4 hover:bg-soft sm:grid-cols-[minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
+        <summary className={`list-none py-3.5 hover:bg-tint/60 [&::-webkit-details-marker]:hidden ${ATTACK_COLUMNS}`}>
           <span className="min-w-0">
             <span className="block font-medium text-ink group-open:text-accent">{attack.title}</span>
-            <span className="block text-sm text-mute">
+            <span className="block text-[0.8125rem] leading-5 text-mute">
               {attack.product} · {attack.id}
-              {attack.ransomware && <span className="font-medium text-danger"> · Used by ransomware</span>}
             </span>
           </span>
-          <span className="text-mute max-sm:text-sm">Added {dayDate(attack.added)}</span>
+          <span className="max-md:col-start-1 max-md:row-start-2">
+            {attack.ransomware && <span className="inline-block rounded-md bg-danger-soft px-2 py-0.5 text-sm font-medium text-danger max-md:mt-1.5">Ransomware</span>}
+          </span>
+          <span className="flex items-center justify-between gap-3 max-md:col-start-2 max-md:row-span-2 max-md:row-start-1">
+            <span className="max-sm:hidden">{dayDate(attack.added)}</span>
+            <ChevronDown size={18} strokeWidth={1.75} className="shrink-0 text-mute transition-transform group-open:rotate-180" />
+          </span>
         </summary>
-        <div className="max-w-[76ch] space-y-3 px-5 pb-5">
+        <div className="max-w-[76ch] space-y-3 px-1.5 pt-1 pb-5 max-sm:px-0">
+          <p className="text-[0.8125rem] text-mute sm:hidden">Added {dayDate(attack.added)}</p>
           {attack.description && <p>{attack.description}</p>}
           {attack.action && (
             <p>
@@ -185,7 +200,7 @@ function Attack({ attack }: { attack: KnownAttack }) {
               {attack.action}
             </p>
           )}
-          <a href={attack.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-accent">
+          <a href={attack.url} target="_blank" rel="noreferrer" className="link">
             Details in the US vulnerability database
             <ArrowUpRight size={16} strokeWidth={1.75} />
           </a>
