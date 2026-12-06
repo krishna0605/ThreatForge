@@ -67,16 +67,25 @@ export default function Notifications() {
               ? 'Shown by your browser, even when ThreatForge is closed. One browser at a time.'
               : 'This browser cannot show messages from websites. On an iPhone, add ThreatForge to the home screen first.'
         }
+        action={
+          settings.push_key &&
+          supported && (
+            <button type="button" onClick={() => !browser.isPending && browser.mutate(!settings.push_on)} aria-disabled={browser.isPending} className={`btn btn-small ${settings.push_on ? 'btn-quiet' : 'btn-main'}`}>
+              {settings.push_on ? 'Turn off browser messages' : 'Turn on in this browser'}
+            </button>
+          )
+        }
       >
-        {settings.push_key && supported && (
-          <button type="button" onClick={() => !browser.isPending && browser.mutate(!settings.push_on)} aria-disabled={browser.isPending} className={`btn btn-small mb-4 ${settings.push_on ? 'btn-quiet' : 'btn-main'}`}>
-            {settings.push_on ? 'Turn off browser messages' : 'Turn on in this browser'}
+        {row('push_critical_alerts', 'Dangerous files', 'When a scan finds a high or critical risk', settings.push_on)}
+        {row('push_scan_updates', 'Every finished scan', 'With the result', settings.push_on)}
+      </Part>
+      <Part title="Try it">
+        <Row title="Test message" note="Goes to the bell at the top, and to every place that is turned on">
+          <button type="button" onClick={() => !test.isPending && test.mutate()} aria-disabled={test.isPending} className="btn btn-quiet btn-small">
+            <Bell size={18} strokeWidth={1.75} />
+            Send a test
           </button>
-        )}
-        <div className="divide-y divide-line">
-          {row('push_critical_alerts', 'Dangerous files', 'When a scan finds a high or critical risk', settings.push_on)}
-          {row('push_scan_updates', 'Every finished scan', 'With the result', settings.push_on)}
-        </div>
+        </Row>
       </Part>
     </>
   );
