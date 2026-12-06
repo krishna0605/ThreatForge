@@ -1,15 +1,14 @@
 import { Suspense } from 'react';
-import ResearchNav from '@/components/work/research/ResearchNav';
+import ResearchPages from '@/components/work/research/ResearchPages';
 import { PageTitle } from '@/components/work/States';
 
 export default function ResearchLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <PageTitle title="Research" note="How well different models recognize threats, measured on test data" />
-      <ResearchNav />
-      <div className="panel overflow-hidden">
+      <PageTitle title="Research" note="How well the models recognize threats, measured on test data" />
+      <ResearchPages>
         <Suspense>{children}</Suspense>
-      </div>
+      </ResearchPages>
     </>
   );
 }
