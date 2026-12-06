@@ -32,16 +32,11 @@ export default function Overview() {
   );
 }
 
-function Best({ result, loading }: { result?: Measured; loading: boolean }) {
-  if (!result) return <p className="text-mute">{loading ? '' : 'No results published yet'}</p>;
+function Fact({ name, value, strong }: { name: string; value: string; strong?: boolean }) {
   return (
     <div>
-      <p className="text-sm text-mute">Best model so far, on {datasetName(result.dataset_id)}</p>
-      <p className="mt-1 flex items-baseline justify-between gap-4">
-        <span className="font-medium text-ink">{modelName(result.model_name)}</span>
-        <span className="text-[1.75rem] leading-9 font-medium tracking-tight text-ink tabular-nums">{percent(result.recall)}</span>
-      </p>
-      <p className="text-right text-sm">of the threats found, {percent(result.false_positive_rate)} false alarms</p>
+      <dt className="text-[0.8125rem] text-mute md:sr-only">{name}</dt>
+      <dd className={strong ? 'text-lg font-semibold tracking-[-0.02em] whitespace-nowrap text-ink tabular-nums' : 'tabular-nums'}>{value}</dd>
     </div>
   );
 }
