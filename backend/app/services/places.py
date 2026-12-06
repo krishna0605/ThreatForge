@@ -69,7 +69,7 @@ def places(user_id: str) -> dict:
     }
 
 
-def recent_findings(user_id: str, limit: int = 20) -> list[dict]:
+def recent_findings(user_id: str, limit: int = 100) -> list[dict]:
     """The latest serious findings across all files."""
     rows = supabase.table('findings') \
         .select('id, scan_id, severity, title, description, detected_at, scan_files(filename), scans!inner(user_id)') \
