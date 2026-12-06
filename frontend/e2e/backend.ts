@@ -275,7 +275,8 @@ function watch(page: Page) {
   page.on('pageerror', (error) => problems.push(`error: ${error.message}`));
   page.on('console', (message) => {
     // Browsers also list every refused request, which some tests cause on purpose.
-    if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) problems.push(`console: ${message.text()}`);
+    // Firefox adds each font that it no longer needs because the person went on (NS_BINDING_ABORTED).
+    if (message.type() === 'error' && !/Failed to load resource|download failed.*status=2152398850/.test(message.text())) problems.push(`console: ${message.text()}`);
   });
   return problems;
 }
