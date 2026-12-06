@@ -30,3 +30,20 @@ it('names models and reasons in words', () => {
   expect(reasonName('bwd_packet_length_std')).toBe('Reply packet length spread');
   expect([modelName('xgboost_classifier'), modelName('decision_tree'), modelName(null)]).toEqual(['XGBoost', 'Decision tree', 'Unknown model']);
 });
+
+it('shows the numbers that were measured for the scanner', () => {
+  const { programs, pictures, connections } = registry.models;
+  const measuredOnce = {
+    programs: [programs.metrics.with_these_limits.suspicious.found, programs.metrics.with_these_limits.suspicious.false_alarms, programs.metrics.judged_on],
+    pictures: [pictures.metrics.with_these_limits.suspicious.found_from_20_percent, pictures.metrics.with_these_limits.suspicious.false_alarms, pictures.metrics.judged_on],
+    connections: [connections.metrics.with_these_limits.suspicious['SSH-Patator'], connections.metrics.with_these_limits.suspicious.false_alarms, connections.metrics.judged_on],
+  };
+  expect(Object.keys(registry.models).sort()).toEqual(SCANNER_MODELS.map(({ key }) => key).sort());
+  for (const { key, found, falseAlarms, judged } of SCANNER_MODELS) {
+    const [first, second, count] = measuredOnce[key as keyof typeof measuredOnce];
+    expect([found, falseAlarms]).toEqual([first, second]);
+    expect(judged).toContain(count.toLocaleString('en'));
+  }
+});
+
+it.each([[0.933, '93.3%'], [0.0097, '0.97%'], [0.0188, '1.9%'], [1, 'over 99.9%'], [0.9952, '99.5%']])('writes %s with the digits that matter', (value, text) => expect(exactly(value)).toBe(text));
