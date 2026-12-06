@@ -1,13 +1,8 @@
 import type { Metadata, Viewport } from 'next';
-import { Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
 import ThemeProvider from '@/components/ThemeProvider';
 import SiteFooter from '@/components/site/SiteFooter';
 import SiteHeader from '@/components/site/SiteHeader';
 import './site.css';
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const instrument = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--font-instrument' });
-const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', preload: false });
 
 const DESCRIPTION =
   'Check files for malware, images for hidden data and network captures for unusual traffic, using YARA rules and machine learning.';
