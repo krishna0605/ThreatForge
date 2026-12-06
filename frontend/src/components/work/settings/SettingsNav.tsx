@@ -12,10 +12,12 @@ const PAGES = [
 
 export default function SettingsNav() {
   const pathname = usePathname();
+  // The activity belongs to security.
+  const current = pathname === '/settings/activity' ? '/settings/security' : pathname;
   return (
-    <nav aria-label="Settings" className="mb-4 flex flex-wrap gap-1">
+    <nav aria-label="Settings" className="mb-4 flex flex-wrap gap-1 max-sm:gap-0">
       {PAGES.map(([href, name]) => (
-        <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} className="choice">
+        <Link key={href} href={href} aria-current={current === href ? (current === pathname ? 'page' : 'true') : undefined} className="choice max-sm:px-2.5">
           {name}
         </Link>
       ))}
