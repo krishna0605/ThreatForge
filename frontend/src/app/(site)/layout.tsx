@@ -30,8 +30,10 @@ export const viewport: Viewport = {
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html data-scroll-behavior="smooth" lang="en" suppressHydrationWarning className={`${inter.variable} ${instrument.variable} ${jetbrains.variable}`}>
+    <html data-scroll-behavior="smooth" lang="en" suppressHydrationWarning>
       <body>
+        <link rel="preload" href="/fonts/inter-4.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/instrument-serif-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <ThemeProvider>
           <a
             href="#content"
