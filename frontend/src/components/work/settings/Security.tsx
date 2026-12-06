@@ -156,21 +156,32 @@ function Devices() {
     done: ({ signed_out }) => `${plural(signed_out, 'device')} signed out`,
   });
   return (
-    <Part title="Your devices" note="Where your account is signed in right now.">
+    <Part
+      title="Your devices"
+      note="Where your account is signed in right now"
+      action={
+        devices &&
+        devices.length > 1 && (
+          <button type="button" onClick={() => !others.isPending && others.mutate(undefined)} aria-disabled={others.isPending} className="btn btn-quiet btn-small">
+            Sign out all other devices
+          </button>
+        )
+      }
+    >
       {isError && !devices ? (
-        <p>The devices did not load. Reload the page to try again.</p>
+        <p className="py-4">The devices did not load. Reload the page to try again.</p>
       ) : !devices ? (
         <Waiting what="your devices" />
       ) : (
         <>
           <ul className="divide-y divide-line">
-            {devices.map((device) => (
+            {(all ? devices : devices.slice(0, FIRST_DEVICES)).map((device) => (
               <DeviceRow key={device.id} device={device} onEnd={() => !one.isPending && one.mutate(device.id)} />
             ))}
           </ul>
-          {devices.length > 1 && (
-            <button type="button" onClick={() => !others.isPending && others.mutate(undefined)} aria-disabled={others.isPending} className="btn btn-quiet btn-small mt-4">
-              Sign out all other devices
+          {!all && devices.length > FIRST_DEVICES && (
+            <button type="button" onClick={() => setAll(true)} className="link my-3.5">
+              Show all {devices.length} devices
             </button>
           )}
         </>
@@ -182,15 +193,17 @@ function Devices() {
 const PHONES = ['iPhone', 'iPad', 'Android'];
 
 function DeviceRow({ device, onEnd }: { device: Device; onEnd: () => void }) {
-  const known = [device.browser, device.os].filter((part) => part && !part.startsWith('Unknown'));
+  const known = [device.browser, device.os].filter((part) => part && !/^unknown/i.test(part));
   const name = known.join(' on ') || 'Unknown device';
   const Icon = PHONES.includes(device.os ?? '') ? Smartphone : Laptop;
   return (
-    <li className="flex items-center gap-4 py-3 first:pt-0">
-      <Icon size={20} strokeWidth={1.5} className="shrink-0 text-mute" />
+    <li className="flex items-center gap-3.5 py-3.5">
+      <span className="stamp">
+        <Icon size={20} strokeWidth={1.75} />
+      </span>
       <div className="min-w-0 flex-1">
         <p className="font-medium text-ink">{name}</p>
-        <p className="text-sm text-mute [overflow-wrap:anywhere]">
+        <p className="text-[0.8125rem] leading-5 text-mute [overflow-wrap:anywhere]">
           {device.is_current ? <span className="text-good">This device</span> : `Last used ${shortDate(device.last_active_at ?? device.created_at)}`}
           {device.ip_address && ` · ${device.ip_address}`}
         </p>
