@@ -42,9 +42,10 @@ describe('Security', () => {
   it('keeps the form after a wrong password', async () => {
     apiPut.mockRejectedValue(new api.ApiError('The current password is not correct.', 400));
     show(<Security />);
+    await userEvent.click(screen.getByText('Change password'));
     await userEvent.type(screen.getByLabelText('Current password'), 'not this one');
     await userEvent.type(screen.getByLabelText('New password'), 'a better one');
-    await userEvent.click(screen.getByText('Change password'));
+    await userEvent.click(screen.getByText('Save password'));
     expect(await screen.findByText('The current password is not correct.')).toBeInTheDocument();
     expect(screen.getByLabelText('New password')).toHaveValue('a better one');
   });
