@@ -65,16 +65,18 @@ export function SwitchRow({ label, note, on, disabled, onChange }: SwitchProps) 
         id={id}
         type="checkbox"
         role="switch"
+        aria-labelledby={`${id}-label`}
+        aria-describedby={note ? `${id}-note` : undefined}
         checked={on}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="switch mt-0.5 cursor-pointer disabled:cursor-default disabled:opacity-50"
+        className="switch cursor-pointer disabled:cursor-default disabled:opacity-50"
       />
     </div>
   );
 }
 
-export const Waiting = ({ what }: { what: string }) => <div role="status" aria-label={`Loading ${what}`} className="waiting h-24 rounded-[10px]" />;
+export const Waiting = ({ what }: { what: string }) => <div role="status" aria-label={`Loading ${what}`} className="waiting my-4 h-16 rounded-[10px]" />;
 
 /** Saves something, says how it went, and loads the shown values again. */
 export function useSave<T, R>(work: (value: T) => Promise<R>, { refresh, failure, done }: {
