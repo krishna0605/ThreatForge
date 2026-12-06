@@ -4,11 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const PAGES = [
-  ['/settings', 'Profile'],
+  ['/settings', 'General'],
   ['/settings/security', 'Security'],
   ['/settings/notifications', 'Notifications'],
   ['/settings/api-keys', 'API keys'],
-  ['/settings/activity', 'Activity'],
 ];
 
 export default function SettingsNav() {
