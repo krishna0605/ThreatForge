@@ -61,24 +61,37 @@ function InYourFiles() {
 }
 
 function InFile({ finding }: { finding: FileFinding }) {
+  const name = finding.filename ?? 'Unnamed file';
   return (
-    <li className="relative grid gap-x-5 gap-y-1 px-5 py-4 hover:bg-soft sm:grid-cols-[84px_minmax(0,1fr)_96px]">
-      <div>
-        <SeverityTag severity={finding.severity} />
+    <li className={`relative py-3.5 hover:bg-tint/60 ${FINDING_COLUMNS}`}>
+      <div className="flex min-w-0 items-center gap-3.5">
+        <FileIcon kind={kindByName(name)} />
+        <div className="min-w-0">
+          <Link href={`/scans/${finding.scan_id}`} className="line-clamp-2 font-medium text-ink [overflow-wrap:anywhere] after:absolute after:inset-0">
+            {finding.title}
+          </Link>
+          <p className="truncate text-[0.8125rem] leading-5 text-mute">{name}</p>
+        </div>
       </div>
-      <div className="min-w-0">
-        <Link href={`/scans/${finding.scan_id}`} className="font-medium text-ink [overflow-wrap:anywhere] after:absolute after:inset-0">
-          {finding.title}
-        </Link>
-        <p className="text-sm text-mute [overflow-wrap:anywhere]">
-          {finding.filename ?? 'Unnamed file'}
-          <span className="sm:hidden"> · {shortDate(finding.detected_at)}</span>
-        </p>
+      <div className="flex flex-col max-md:items-end max-md:gap-0.5">
+        <span>
+          <SeverityTag severity={finding.severity} />
+        </span>
+        <span className="text-[0.8125rem] leading-5 text-mute md:hidden">{shortDate(finding.detected_at)}</span>
       </div>
-      <time dateTime={finding.detected_at} title={fullDate(finding.detected_at)} className="text-right text-mute max-sm:hidden">
+      <time dateTime={finding.detected_at} title={fullDate(finding.detected_at)} className="max-md:hidden">
         {shortDate(finding.detected_at)}
       </time>
     </li>
+  );
+}
+
+function SearchField({ label, ...input }: React.ComponentProps<'input'> & { label: string }) {
+  return (
+    <label className="relative mr-auto min-w-0 flex-1 basis-60 sm:max-w-[360px]">
+      <Search size={16} strokeWidth={1.75} className="absolute top-1/2 left-3 -translate-y-1/2 text-mute" />
+      <input {...input} type="search" aria-label={label} className="control w-full pl-9" />
+    </label>
   );
 }
 
