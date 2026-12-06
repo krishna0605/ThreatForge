@@ -40,14 +40,16 @@ export default function Profile() {
           <Waiting what="your profile" />
         )}
       </Part>
-      <Part title="Theme" note="Kept on this device only.">
-        <div role="group" aria-label="Theme" className="-ml-3 flex flex-wrap gap-1">
-          {THEMES.map(([value, name]) => (
-            <button key={value} type="button" aria-pressed={theme === value} onClick={() => setTheme(value)} className="choice">
-              {name}
-            </button>
-          ))}
-        </div>
+      <Part title="Appearance">
+        <Row title="Theme" note="Kept on this device only">
+          <div role="group" aria-label="Theme" className="flex flex-wrap gap-1 max-sm:-ml-3">
+            {THEMES.map(([value, name]) => (
+              <button key={value} type="button" aria-pressed={theme === value} onClick={() => setTheme(value)} className="choice">
+                {name}
+              </button>
+            ))}
+          </div>
+        </Row>
       </Part>
     </>
   );
