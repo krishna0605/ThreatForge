@@ -48,6 +48,16 @@ test('leads from a place on the map to the file', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'network_scan.pcap' })).toBeVisible();
 });
 
+test('leads from the scanner models to the experiments and their data', async ({ page }) => {
+  await page.goto('/research');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Windows programs' })).toContainText('93.3%');
+  await page.getByRole('link', { name: 'Datasets' }).click();
+  await expect(page.getByRole('heading', { name: 'EMBER' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Research' }).getByRole('link', { name: 'Overview' }).click();
+  await page.getByRole('link', { name: 'How far to trust them' }).click();
+  await expect(page.getByRole('heading', { name: 'How far to trust the models' })).toBeInViewport();
+});
+
 test('compares the models of one subject', async ({ page }) => {
   await page.goto('/research/results');
   await expect(page.getByRole('row', { name: /LightGBM/ })).toContainText('99.8%');
