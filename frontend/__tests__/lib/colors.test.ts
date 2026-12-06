@@ -14,9 +14,10 @@ function parse(value: string): Color {
   const [r, g, b, a = 1] = value.match(/[\d.]+/g)!.map(Number);
   return [r, g, b, a];
 }
-function values(selector: string) {
+/** In dark mode both kinds of block count equally, so the later one wins, as in a browser. */
+function values(selectors: string) {
   const found: Record<string, Color> = {};
-  for (const [, block] of styles.matchAll(new RegExp(`^${selector} \\{([^}]*)\\}`, 'gm'))) {
+  for (const [, , block] of styles.matchAll(new RegExp(`^(${selectors}) \\{([^}]*)\\}`, 'gm'))) {
     for (const [, name, value] of block.matchAll(/--([\w-]+): (#\w{6}|rgb\([^)]*\));/g)) found[name] = parse(value);
   }
   return found;
