@@ -4,19 +4,45 @@ import { useId } from 'react';
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { reasonOf, say } from '../Notice';
 
-/** One subject on a settings page: what it is about on the left, the controls on the right. */
-export function Part({ title, note, children }: { title: string; note?: React.ReactNode; children: React.ReactNode }) {
+interface PartProps {
+  title: string;
+  note?: React.ReactNode;
+  /** A button for the whole part, at its right. */
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+/** One subject on a settings page, with a row for each thing to choose. */
+export function Part({ title, note, action, children }: PartProps) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="grid gap-x-12 gap-y-4 border-t border-line p-5 first:border-t-0 md:p-7 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <div>
-        <h2 id={id} className="font-medium">
-          {title}
-        </h2>
-        {note && <p className="mt-1 max-w-[60ch] text-sm">{note}</p>}
+    <section aria-labelledby={id} className="not-first:mt-8">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <h2 id={id} className="heading">
+            {title}
+          </h2>
+          {note && <p className="mt-1 max-w-[68ch]">{note}</p>}
+        </div>
+        {action}
       </div>
-      <div className="min-w-0">{children}</div>
+      <div className="mt-2 divide-y divide-line">{children}</div>
     </section>
+  );
+}
+
+const ROW = 'flex items-center justify-between gap-x-6 gap-y-3 py-4';
+
+/** What something is on the left, and its control on the right. */
+export function Row({ title, note, children }: { title: string; note?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className={`flex-wrap ${ROW}`}>
+      <div className="min-w-0 flex-1 basis-56">
+        <h3 className="font-medium">{title}</h3>
+        {note && <p className="max-w-[64ch]">{note}</p>}
+      </div>
+      {children}
+    </div>
   );
 }
 
