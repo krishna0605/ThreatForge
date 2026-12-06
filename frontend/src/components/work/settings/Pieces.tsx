@@ -50,10 +50,16 @@ interface SwitchProps {
 export function SwitchRow({ label, note, on, disabled, onChange }: SwitchProps) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-6 py-3 first:pt-0 last:pb-0">
-      <label htmlFor={id} className={disabled ? 'opacity-60' : 'cursor-pointer'}>
-        <span className="block font-medium text-ink">{label}</span>
-        {note && <span className="block text-sm">{note}</span>}
+    <div className={ROW}>
+      <label htmlFor={id} className={`flex-1 ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
+        <span id={`${id}-label`} className="block font-medium text-ink">
+          {label}
+        </span>
+        {note && (
+          <span id={`${id}-note`} className="block max-w-[64ch]">
+            {note}
+          </span>
+        )}
       </label>
       <input
         id={id}
