@@ -2,20 +2,26 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { ArrowUpRight, Search, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, ChevronDown, Globe, Search, ShieldCheck } from 'lucide-react';
 import { SeverityTag } from '@/components/result/Findings';
+import { kindByName } from '@/lib/fileKind';
 import { dayDate, fullDate, shortDate } from '@/lib/format';
 import { ATTACKS_PER_PAGE, useAttacks, useFileFindings, type FileFinding, type KnownAttack } from '@/lib/threats';
 import Pager from './Pager';
-import { RowsLoading } from './ScanRows';
+import { FileIcon, RowsLoading } from './ScanRows';
 import { Blank, LoadFailed, PageTitle } from './States';
 
 export default function ThreatFeed() {
   const attacks = useSearchParams().get('show') === 'attacks';
   return (
     <>
-      <PageTitle title="Threat feed" note="Serious findings in your files, and software that attackers target right now" />
+      <PageTitle title="Threat feed" note="Serious findings in your files, and software that attackers target right now">
+        <Link href="/threats/map" className="btn btn-quiet btn-small">
+          <Globe size={18} strokeWidth={1.75} />
+          Threat map
+        </Link>
+      </PageTitle>
       <nav aria-label="Threat feed" className="mb-4 flex flex-wrap gap-1">
         <Link href="/threats/feed" aria-current={attacks ? undefined : 'page'} className="choice">
           In your files
