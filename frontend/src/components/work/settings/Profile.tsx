@@ -5,7 +5,7 @@ import { saveName, useMe } from '@/lib/account';
 import { dayDate } from '@/lib/format';
 import { savePerson } from '@/lib/session';
 import { LoadFailed } from '../States';
-import { Input, Part, useSave, Waiting } from './Pieces';
+import { Part, Row, useSave, Waiting } from './Pieces';
 
 const THEMES = [
   ['light', 'Light'],
@@ -27,15 +27,30 @@ export default function Profile() {
   if (isError && !me) return <LoadFailed what="Your profile" retry={refetch} />;
   return (
     <>
-      <Part title="Profile" note="Your name appears in the app and on nothing you share.">
+      <Part title="Profile">
         {me ? (
-          <form onSubmit={save} className="max-w-md space-y-4">
-            <Input label="Name" name="name" defaultValue={me.display_name ?? ''} autoComplete="name" required minLength={2} maxLength={50} />
-            <Input label="Email" value={me.email} readOnly hint={`Member since ${dayDate(me.created_at)}`} />
-            <button type="submit" aria-disabled={isPending} className="btn btn-main btn-small">
-              Save name
-            </button>
-          </form>
+          <>
+            <Row title="Name" note="Appears in the app and on nothing you share">
+              <form onSubmit={save} className="flex w-full gap-2 sm:w-auto">
+                <input
+                  aria-label="Name"
+                  name="name"
+                  defaultValue={me.display_name ?? ''}
+                  autoComplete="name"
+                  required
+                  minLength={2}
+                  maxLength={50}
+                  className="control h-11 min-w-0 flex-1 sm:w-72"
+                />
+                <button type="submit" aria-disabled={isPending} className="btn btn-main btn-small">
+                  Save
+                </button>
+              </form>
+            </Row>
+            <Row title="Email" note={`Member since ${dayDate(me.created_at)}`}>
+              <p className="text-ink [overflow-wrap:anywhere]">{me.email}</p>
+            </Row>
+          </>
         ) : (
           <Waiting what="your profile" />
         )}
