@@ -33,7 +33,7 @@ test('writes, tries, saves and deletes a rule', async ({ page }) => {
 
 test('shows a built-in rule without letting it change', async ({ page }) => {
   await page.goto('/rules');
-  await page.getByRole('link', { name: 'Upx detector' }).click();
+  await page.getByRole('link', { name: 'UPX detector' }).click();
   await expect(page.getByText('Built in and used in every scan.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Save/ })).toBeHidden();
   await page.getByRole('link', { name: 'Make a copy' }).click();
