@@ -35,10 +35,9 @@ const contrast = (one: Color, two: Color) => {
   return (high + 0.05) / (low + 0.05);
 };
 
-const light = values(':root');
 describe.each([
-  ['light', light],
-  ['dark', { ...light, ...values('.dark') }],
+  ['light', values(':root')],
+  ['dark', values(':root|\\.dark')],
 ])('%s theme', (_, color) => {
   // The strongest light anywhere, without and with a panel on it.
   const page = over(color.haze, color.ice);
