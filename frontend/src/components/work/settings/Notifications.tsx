@@ -54,16 +54,9 @@ export default function Notifications() {
 
   return (
     <>
-      <Part title="In the app" note="The bell at the top always shows your finished scans.">
-        <button type="button" onClick={() => !test.isPending && test.mutate()} aria-disabled={test.isPending} className="btn btn-quiet btn-small">
-          Send a test message
-        </button>
-      </Part>
       <Part title="Email" note={settings.email_ready ? 'Sent to the address of your account.' : 'Emails are not set up on this server yet, so none are sent.'}>
-        <div className="divide-y divide-line">
-          {row('email_threat_alerts', 'Dangerous files', 'When a scan finds a high or critical risk', settings.email_ready)}
-          {row('email_scan_completions', 'Every finished scan', 'With the result and a link to it', settings.email_ready)}
-        </div>
+        {row('email_threat_alerts', 'Dangerous files', 'When a scan finds a high or critical risk', settings.email_ready)}
+        {row('email_scan_completions', 'Every finished scan', 'With the result and a link to it', settings.email_ready)}
       </Part>
       <Part
         title="Browser messages"
