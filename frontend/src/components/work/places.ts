@@ -1,4 +1,4 @@
-import { BookOpen, Braces, FileText, FlaskConical, Gauge, Globe, KeyRound, Plus, Radio, ScanLine, Settings } from 'lucide-react';
+import { Bell, BookOpen, Braces, FileText, FlaskConical, Gauge, Globe, History, KeyRound, Plus, Radio, ScanLine, Settings, ShieldCheck } from 'lucide-react';
 
 /** The pages of the signed-in area. The first five are in the bar at the top. */
 export const MAIN_PAGES = [
@@ -17,6 +17,9 @@ export const ALL_PAGES = [
   { href: '/scans/new', title: 'New scan', note: 'Page', icon: Plus },
   ...MAIN_PAGES,
   ...MORE_PAGES,
-  { href: '/settings/api-keys', title: 'API keys', note: 'Page', icon: KeyRound },
+  { href: '/settings/security', title: 'Security', note: 'Settings', icon: ShieldCheck },
+  { href: '/settings/notifications', title: 'Notifications', note: 'Settings', icon: Bell },
+  { href: '/settings/api-keys', title: 'API keys', note: 'Settings', icon: KeyRound },
+  { href: '/settings/activity', title: 'Activity', note: 'Settings', icon: History },
   { href: '/documentation', title: 'Documentation', note: 'Page', icon: BookOpen },
 ];
