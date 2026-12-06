@@ -274,53 +274,58 @@ function Networks() {
     add.mutate({ network: String(values.get('network')).trim(), label: String(values.get('label')).trim() }, { onSuccess: () => form.reset() });
   };
 
+  if (!list) return <Waiting what="the allowed addresses" />;
   return (
-    <Part title="Allowed addresses" note="Accepts new sign-ins and API keys from these internet addresses only. Devices that are already signed in stay signed in.">
-      {!list ? (
-        <Waiting what="the allowed addresses" />
-      ) : (
-        <>
-          <SwitchRow label="Only allow the addresses below" on={list.enabled} onChange={(on) => turn.mutate(on)} />
-          {list.entries.length > 0 && (
-            <ul className="mt-3 divide-y divide-line border-y border-line">
-              {list.entries.map(({ id, cidr_range, label }) => (
-                <li key={id} className="flex items-center gap-4 py-2">
-                  <span className="min-w-0 flex-1">
-                    <span className="font-mono text-sm text-ink [overflow-wrap:anywhere]">{cidr_range.replace(/\/(32|128)$/, '')}</span>
-                    {label && <span className="block truncate text-sm text-mute">{label}</span>}
-                  </span>
-                  <button type="button" onClick={() => !remove.isPending && remove.mutate(id)} aria-label={`Remove ${cidr_range}`} className="tool">
-                    <Trash2 size={16} strokeWidth={1.75} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {list.your_address && (
-            <p className="mt-4 flex flex-wrap items-center gap-x-3">
-              <span>
-                Your address now: <span className="font-mono text-sm text-ink">{list.your_address}</span>
-              </span>
-              {!list.covers_you && (
-                <button
-                  type="button"
-                  onClick={() => !add.isPending && add.mutate({ network: list.your_address!, label: '' })}
-                  className="font-medium text-accent underline underline-offset-4"
-                >
-                  Add it
+    <div>
+      <SwitchRow
+        label="Only allow the addresses below"
+        note="Accepts new sign-ins and API keys from these internet addresses only. Devices that are already signed in stay signed in."
+        on={list.enabled}
+        onChange={(on) => turn.mutate(on)}
+      />
+      <div className="pb-5">
+        {list.entries.length > 0 && (
+          <ul className="mb-4 divide-y divide-line rounded-xl border border-line px-4">
+            {list.entries.map(({ id, cidr_range, label }) => (
+              <li key={id} className="flex items-center gap-4 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="font-mono text-sm text-ink [overflow-wrap:anywhere]">{cidr_range.replace(/\/(32|128)$/, '')}</span>
+                  {label && <span className="block truncate text-[0.8125rem] leading-5 text-mute">{label}</span>}
+                </span>
+                <button type="button" onClick={() => !remove.isPending && remove.mutate(id)} aria-label={`Remove ${cidr_range}`} className="tool">
+                  <Trash2 size={16} strokeWidth={1.75} />
                 </button>
-              )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {list.your_address && (
+            <p>
+              Your address now: <span className="font-mono text-sm text-ink">{list.your_address}</span>
             </p>
           )}
-          <form onSubmit={submit} className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-            <Input label="Address or network" name="network" placeholder="203.0.113.0/24" required maxLength={50} spellCheck={false} />
+          {list.your_address && !list.covers_you && (
+            <button type="button" onClick={() => !add.isPending && add.mutate({ network: list.your_address!, label: '' })} className="link">
+              Add it
+            </button>
+          )}
+          {!open && (
+            <button type="button" onClick={() => setOpen(true)} className="link">
+              Add another address
+            </button>
+          )}
+        </div>
+        {open && (
+          <form onSubmit={submit} className="mt-4 grid max-w-2xl items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <Input label="Address or network" name="network" placeholder="203.0.113.0/24" required maxLength={50} spellCheck={false} autoFocus />
             <Input label="Name" name="label" placeholder="Office" maxLength={60} />
             <button type="submit" aria-disabled={add.isPending} className="btn btn-quiet btn-small">
               Add
             </button>
           </form>
-        </>
-      )}
-    </Part>
+        )}
+      </div>
+    </div>
   );
 }
