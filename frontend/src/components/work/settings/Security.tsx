@@ -227,41 +227,38 @@ const TIMES = [
 function IdleTime() {
   const { data: choices } = useSecurityChoices();
   const { mutate } = useSave(saveSecurityChoices, { refresh: [['security-choices']], failure: 'The setting was not saved. Try again in a moment.', done: 'Setting saved' });
+  if (!choices) return <Waiting what="the setting" />;
   return (
-    <Part title="Sign out when idle" note="Protects your account on shared computers. It applies to every device you use.">
-      {!choices ? (
-        <Waiting what="the setting" />
-      ) : (
-        <>
-          <SwitchRow
-            label="Sign me out when I am away"
-            on={choices.session_timeout_enabled}
-            onChange={(session_timeout_enabled) => mutate({ session_timeout_enabled })}
-          />
-          {choices.session_timeout_enabled && (
-            <label className="mt-3 flex flex-wrap items-center gap-3">
-              After
-              <select
-                value={choices.session_timeout_minutes}
-                onChange={(event) => mutate({ session_timeout_minutes: Number(event.target.value) })}
-                className="control"
-              >
-                {TIMES.map(([minutes, name]) => (
-                  <option key={minutes} value={minutes}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              without a click or key press
-            </label>
-          )}
-        </>
+    <div>
+      <SwitchRow
+        label="Sign me out when I am away"
+        note="Protects your account on shared computers. It applies to every device you use."
+        on={choices.session_timeout_enabled}
+        onChange={(session_timeout_enabled) => mutate({ session_timeout_enabled })}
+      />
+      {choices.session_timeout_enabled && (
+        <label className="flex flex-wrap items-center gap-3 pb-4">
+          After
+          <select
+            value={choices.session_timeout_minutes}
+            onChange={(event) => mutate({ session_timeout_minutes: Number(event.target.value) })}
+            className="control"
+          >
+            {TIMES.map(([minutes, name]) => (
+              <option key={minutes} value={minutes}>
+                {name}
+              </option>
+            ))}
+          </select>
+          without a click or key press
+        </label>
       )}
-    </Part>
+    </div>
   );
 }
 
 function Networks() {
+  const [open, setOpen] = useState(false);
   const { data: list } = useAllowlist();
   const refresh = [['allowlist'], ['security-choices']];
   const failure = 'The list was not changed. Try again in a moment.';
