@@ -1,12 +1,13 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { Bell } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { saveMessageChoices, sendTestMessage, useMessageSettings, type MessageChoices, type MessageSettings } from '@/lib/account';
 import { canPush, turnOffPush, turnOnPush } from '@/lib/push';
 import { reasonOf, say } from '../Notice';
 import { LoadFailed } from '../States';
-import { Part, SwitchRow, Waiting } from './Pieces';
+import { Part, Row, SwitchRow, Waiting } from './Pieces';
 
 const NEVER = () => () => {};
 
