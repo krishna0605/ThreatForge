@@ -99,29 +99,33 @@ function SecondStep() {
   const { data: me } = useMe();
   const [open, setOpen] = useState(false);
   const left = me?.recovery_codes_left ?? 0;
+  if (!me) return <Waiting what="the second step" />;
   return (
-    <Part title="Second step at sign-in" note="After your password, you also enter a code from an app on your phone. Google checks its own sign-ins, so we ask for no code there.">
-      {!me ? (
-        <Waiting what="the second step" />
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className={`font-medium ${me.mfa_enabled ? 'text-good' : 'text-ink'}`}>{me.mfa_enabled ? 'On' : 'Off'}</p>
+    <>
+      <Row
+        title="Second step"
+        note={
+          <>
+            After your password, a code from an app on your phone. Google checks its own sign-ins.
             {me.mfa_enabled && (
-              <p className={left < 3 ? 'text-caution' : ''}>
+              <span className={`block ${left < 3 ? 'text-caution' : ''}`}>
                 {left ? `${plural(left, 'recovery code')} left` : 'No recovery codes left'}
                 {left < 3 && '. Turn the second step off and on again to get new ones.'}
-              </p>
+              </span>
             )}
-          </div>
+          </>
+        }
+      >
+        <div className="flex items-center gap-4">
+          <span className={me.mfa_enabled ? 'font-medium text-good' : 'text-mute'}>{me.mfa_enabled ? 'On' : 'Off'}</span>
           <button type="button" onClick={() => setOpen(true)} className={`btn btn-small ${me.mfa_enabled ? 'btn-quiet' : 'btn-main'}`}>
             {me.mfa_enabled ? 'Turn off' : 'Set up'}
           </button>
         </div>
-      )}
-      {me?.mfa_enabled && <CodeAfterGoogle />}
-      {open && me && (me.mfa_enabled ? <SecondStepOff onClose={() => setOpen(false)} /> : <SecondStepOn onClose={() => setOpen(false)} />)}
-    </Part>
+      </Row>
+      {me.mfa_enabled && <CodeAfterGoogle />}
+      {open && (me.mfa_enabled ? <SecondStepOff onClose={() => setOpen(false)} /> : <SecondStepOn onClose={() => setOpen(false)} />)}
+    </>
   );
 }
 
@@ -130,19 +134,21 @@ function CodeAfterGoogle() {
   const { mutate } = useSave(saveSecurityChoices, { refresh: [['security-choices']], failure: 'The setting was not saved. Try again in a moment.', done: 'Setting saved' });
   if (!choices) return null;
   return (
-    <div className="mt-4 border-t border-line pt-4">
-      <SwitchRow
-        label="Also ask after signing in with Google"
-        note="For accounts where Google alone is not enough."
-        on={choices.google_second_step}
-        onChange={(google_second_step) => mutate({ google_second_step })}
-      />
-    </div>
+    <SwitchRow
+      label="Also ask after signing in with Google"
+      note="For accounts where Google alone is not enough"
+      on={choices.google_second_step}
+      onChange={(google_second_step) => mutate({ google_second_step })}
+    />
   );
 }
 
+const FIRST_DEVICES = 5;
+
 function Devices() {
-  const { data: devices, isError } = useDevices();
+  const [all, setAll] = useState(false);
+  const { data, isError } = useDevices();
+  const devices = data?.toSorted((a, b) => Number(b.is_current) - Number(a.is_current));
   const one = useSave(endDevice, { refresh: [['devices']], failure: 'The device is still signed in. Try again in a moment.', done: 'Device signed out' });
   const others = useSave(endOtherDevices, {
     refresh: [['devices']],
