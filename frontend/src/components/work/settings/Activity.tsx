@@ -1,11 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { History } from 'lucide-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getActivity, type ActivityEntry } from '@/lib/account';
 import { fullDate, plural, shortDate } from '@/lib/format';
 import { RowsLoading } from '../ScanRows';
 import { Blank, LoadFailed } from '../States';
+import { Part } from './Pieces';
 
 const SAYS: Record<string, (details: Record<string, unknown>) => string> = {
   login: () => 'Signed in',
@@ -52,14 +54,21 @@ export default function Activity() {
   if (!entries) return <RowsLoading rows={8} what="activity" />;
   if (!entries.length) return <Blank icon={History} title="Nothing yet" text="Sign-ins, changed settings and scans show up here." />;
   return (
-    <>
-      <p className="border-b border-line px-5 py-4 md:px-7">Everything that happened in your account. If you do not recognize a sign-in, change your password.</p>
+    <Part
+      title="Activity"
+      note="Everything that happened in your account. If you do not recognize a sign-in, change your password."
+      action={
+        <Link href="/settings/security" className="btn btn-quiet btn-small">
+          Back to security
+        </Link>
+      }
+    >
       <ul className="divide-y divide-line">
         {entries.map((entry) => (
-          <li key={entry.id} className="flex items-baseline justify-between gap-6 px-5 py-3 md:px-7">
+          <li key={entry.id} className="flex items-baseline justify-between gap-6 py-3">
             <span className="min-w-0">
               <span className="text-ink [overflow-wrap:anywhere]">{describe(entry)}</span>
-              {entry.ip_address && <span className="block text-sm text-mute">{entry.ip_address}</span>}
+              {entry.ip_address && <span className="block text-[0.8125rem] leading-5 text-mute">{entry.ip_address}</span>}
             </span>
             <time dateTime={entry.created_at} title={fullDate(entry.created_at)} className="shrink-0 text-mute">
               {shortDate(entry.created_at)}
@@ -68,12 +77,12 @@ export default function Activity() {
         ))}
       </ul>
       {hasNextPage && (
-        <div className="border-t border-line p-4 text-center">
+        <div className="py-4 text-center">
           <button type="button" onClick={() => !isFetchingNextPage && fetchNextPage()} aria-disabled={isFetchingNextPage} className="btn btn-quiet btn-small">
             Show older
           </button>
         </div>
       )}
-    </>
+    </Part>
   );
 }
