@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
 import QueryProvider from '@/components/QueryProvider';
 import ThemeProvider from '@/components/ThemeProvider';
 import Notice from '@/components/work/Notice';
@@ -8,10 +7,6 @@ import WorkFooter from '@/components/work/WorkFooter';
 import WorkHeader from '@/components/work/WorkHeader';
 import { EARLY_SCRIPT } from '@/lib/early';
 import './work.css';
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const instrument = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--font-instrument', preload: false });
-const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', preload: false });
 
 export const metadata: Metadata = {
   title: { default: 'ThreatForge', template: '%s | ThreatForge' },
