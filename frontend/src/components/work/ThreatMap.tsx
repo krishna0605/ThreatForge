@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Globe } from 'lucide-react';
+import { Globe, Radio } from 'lucide-react';
 import { plural } from '@/lib/format';
 import { countryName, useOutlines, usePlaces, type FoundAddress, type Places } from '@/lib/threats';
 import { Blank, LoadFailed, PageTitle } from './States';
@@ -23,13 +23,18 @@ export default function ThreatMap() {
   const { data, isError, refetch } = usePlaces();
   return (
     <>
-      <PageTitle title="Threat map" note="Countries behind the internet addresses that were found in your files" />
+      <PageTitle title="Threat map" note="Countries behind the internet addresses that were found in your files">
+        <Link href="/threats/feed" className="btn btn-quiet btn-small">
+          <Radio size={18} strokeWidth={1.75} />
+          Threat feed
+        </Link>
+      </PageTitle>
       {isError && !data ? (
         <div className="panel">
           <LoadFailed what="The map" retry={refetch} />
         </div>
       ) : !data ? (
-        <div role="status" aria-label="Loading the map" className="waiting h-[28rem] rounded-2xl" />
+        <div role="status" aria-label="Loading the map" className="waiting h-[36rem] rounded-3xl" />
       ) : data.address_count ? (
         <Found data={data} />
       ) : (
