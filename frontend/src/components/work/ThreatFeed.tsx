@@ -35,20 +35,57 @@ export default function ThreatFeed() {
   );
 }
 
+const LEVELS = [
+  ['', 'All levels'],
+  ['critical', 'Critical'],
+  ['high', 'High'],
+  ['medium', 'Medium'],
+];
+const FINDING_COLUMNS = 'grid items-center gap-x-4 px-1.5 max-sm:px-0 grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_104px_112px]';
+
 function InYourFiles() {
   const { data: findings, isError, refetch } = useFileFindings(true);
+  const [text, setText] = useState('');
+  const [level, setLevel] = useState('');
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = findings?.filter((finding) => {
+    const about = `${finding.title} ${finding.filename ?? ''}`.toLowerCase();
+    return (!level || finding.severity === level) && words.every((word) => about.includes(word));
+  });
+
   return (
-    <section aria-label="Serious findings in your files" className="panel">
+    <section aria-label="Serious findings in your files" className="panel sheet">
+      {!!findings?.length && (
+        <div className="flex flex-wrap gap-2 pb-4">
+          <SearchField label="Search by file or finding" placeholder="File or finding" value={text} onChange={(event) => setText(event.target.value)} />
+          <select aria-label="Severity" value={level} onChange={(event) => setLevel(event.target.value)} className="control">
+            {LEVELS.map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {isError && !findings ? (
         <LoadFailed what="The findings" retry={refetch} />
-      ) : !findings ? (
+      ) : !shown ? (
         <RowsLoading rows={6} what="findings" />
-      ) : findings.length ? (
-        <ul className="divide-y divide-line">
-          {findings.map((finding) => (
-            <InFile key={finding.id} finding={finding} />
-          ))}
-        </ul>
+      ) : shown.length ? (
+        <>
+          <div aria-hidden className={`border-b border-line pb-3 text-[0.8125rem] text-mute max-md:hidden ${FINDING_COLUMNS}`}>
+            <span>Finding</span>
+            <span>Severity</span>
+            <span>Found</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {shown.map((finding) => (
+              <InFile key={finding.id} finding={finding} />
+            ))}
+          </ul>
+        </>
+      ) : findings?.length ? (
+        <Blank icon={Search} title="Nothing matches" text="Try another word, or show all levels." />
       ) : (
         <Blank icon={ShieldCheck} title="Nothing serious found" text="When a scan finds something of medium severity or higher, it shows up here.">
           <Link href="/scans/new" className="btn btn-main btn-small">
