@@ -9,7 +9,7 @@ import { dayDate, plural, shortDate } from '@/lib/format';
 import Dialog, { ConfirmDialog } from '../Dialog';
 import { RowsLoading } from '../ScanRows';
 import { Blank, LoadFailed } from '../States';
-import { Input, useSave } from './Pieces';
+import { Input, Part, useSave } from './Pieces';
 
 const LIFETIMES = [
   ['90', '90 days'],
@@ -39,18 +39,20 @@ export default function ApiKeys() {
   return (
     <>
       {keys.length ? (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5 md:px-7">
-            <p className="max-w-[60ch]">Keys let your own programs scan files and read the results. Treat each one like a password.</p>
-            {keys.length < most ? newKey : <p className="text-sm text-mute">You can have {plural(most, 'key')}. Delete one to create another.</p>}
-          </div>
+        <Part
+          title="API keys"
+          note="Keys let your own programs scan files and read the results. Treat each one like a password."
+          action={keys.length < most ? newKey : <p className="text-mute">You can have {plural(most, 'key')}. Delete one to create another.</p>}
+        >
           <ul className="divide-y divide-line">
             {keys.map((key) => (
-              <li key={key.id} className="flex items-center gap-4 px-5 py-4 md:px-7">
-                <KeyRound size={20} strokeWidth={1.5} className="shrink-0 text-mute max-sm:hidden" />
+              <li key={key.id} className="flex items-center gap-3.5 py-3.5">
+                <span className="stamp">
+                  <KeyRound size={20} strokeWidth={1.75} />
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-ink [overflow-wrap:anywhere]">{key.label}</p>
-                  <p className="text-sm text-mute">
+                  <p className="text-[0.8125rem] leading-5 text-mute">
                     <span className="font-mono">{key.key_prefix}…</span>
                     {' · '}
                     {key.last_used_at ? `Last used ${shortDate(key.last_used_at)}` : 'Never used'}
@@ -64,7 +66,7 @@ export default function ApiKeys() {
               </li>
             ))}
           </ul>
-        </>
+        </Part>
       ) : (
         <Blank icon={KeyRound} title="No API keys yet" text="A key lets your own programs scan files and read the results, without your password.">
           {newKey}
@@ -146,7 +148,7 @@ function Example() {
   const address = new URL(apiUrl('/scans'), window.location.origin).href;
   const command = `curl -H "X-API-Key: YOUR_KEY" -F "file=@sample.pdf" ${address}`;
   return (
-    <div className="border-t border-line p-5 md:px-7">
+    <div className="mt-6 border-t border-line pt-6 pb-4">
       <h2 className="font-medium">Scan a file from a program</h2>
       <p className="mt-1 max-w-[68ch]">
         The answer contains the number of the scan. Add it to the same address to read the result.
