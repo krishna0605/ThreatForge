@@ -20,7 +20,7 @@ import {
 } from '@/lib/account';
 import { plural, shortDate } from '@/lib/format';
 import { reasonOf, say } from '../Notice';
-import { Input, Part, SwitchRow, useSave, Waiting } from './Pieces';
+import { Input, Part, Row, SwitchRow, useSave, Waiting } from './Pieces';
 
 const SecondStepOn = dynamic(() => import('./SecondStep').then((all) => all.SecondStepOn), { ssr: false });
 const SecondStepOff = dynamic(() => import('./SecondStep').then((all) => all.SecondStepOff), { ssr: false });
@@ -28,27 +28,36 @@ const SecondStepOff = dynamic(() => import('./SecondStep').then((all) => all.Sec
 export default function Security() {
   return (
     <>
-      <Password />
-      <SecondStep />
+      <Part title="Signing in">
+        <Password />
+        <SecondStep />
+      </Part>
+      <Part title="Protection">
+        <IdleTime />
+        <Networks />
+        <Row title="Activity" note="Sign-ins, changed settings and scans, with the address they came from">
+          <Link href="/settings/activity" className="btn btn-quiet btn-small">
+            Show activity
+          </Link>
+        </Row>
+      </Part>
       <Devices />
-      <IdleTime />
-      <Networks />
     </>
   );
 }
 
 function Password() {
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const client = useQueryClient();
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    const form = event.currentTarget;
-    const values = new FormData(form);
+    const values = new FormData(event.currentTarget);
     setBusy(true);
     try {
       const { signed_out } = await changePassword(String(values.get('current')), String(values.get('new')));
-      form.reset();
+      setOpen(false);
       client.invalidateQueries({ queryKey: ['devices'] });
       say(signed_out ? `Password changed. ${plural(signed_out, 'other device')} signed out.` : 'Password changed');
     } catch (error) {
@@ -57,26 +66,32 @@ function Password() {
     setBusy(false);
   };
   return (
-    <Part
-      title="Password"
-      note={
-        <>
-          Changing it signs out your other devices. If you joined with Google, you can{' '}
-          <Link href="/forgot-password" className="text-accent underline underline-offset-4">
-            create a password by email
-          </Link>
-          .
-        </>
-      }
-    >
-      <form onSubmit={save} className="max-w-md space-y-4">
-        <Input label="Current password" name="current" type="password" autoComplete="current-password" required />
-        <Input label="New password" name="new" type="password" autoComplete="new-password" required minLength={8} maxLength={72} hint="At least 8 characters" />
-        <button type="submit" aria-disabled={busy} className="btn btn-quiet btn-small">
-          Change password
+    <div>
+      <Row
+        title="Password"
+        note={
+          <>
+            Joined with Google?{' '}
+            <Link href="/forgot-password" className="text-accent underline underline-offset-4">
+              Create a password by email
+            </Link>
+          </>
+        }
+      >
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="btn btn-quiet btn-small">
+          {open ? 'Cancel' : 'Change password'}
         </button>
-      </form>
-    </Part>
+      </Row>
+      {open && (
+        <form onSubmit={save} className="max-w-md space-y-4 pb-6">
+          <Input label="Current password" name="current" type="password" autoComplete="current-password" required autoFocus />
+          <Input label="New password" name="new" type="password" autoComplete="new-password" required minLength={8} maxLength={72} hint="At least 8 characters. Your other devices are signed out." />
+          <button type="submit" aria-disabled={busy} className="btn btn-main btn-small">
+            Save password
+          </button>
+        </form>
+      )}
+    </div>
   );
 }
 
