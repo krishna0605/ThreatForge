@@ -61,6 +61,14 @@ describe('Security', () => {
     expect(apiDelete).toHaveBeenLastCalledWith('/security/sessions');
   });
 
+  it('shows a few devices first, and all of them when asked', async () => {
+    answers['/security/sessions'] = { sessions: Array.from({ length: 8 }, (_, i) => ({ ...device, id: `d${i}`, browser: 'unknown browser', os: 'unknown system', is_current: !i })) };
+    show(<Security />);
+    expect(await screen.findAllByText('Unknown device')).toHaveLength(5);
+    await userEvent.click(screen.getByText('Show all 8 devices'));
+    expect(screen.getAllByText('Unknown device')).toHaveLength(8);
+  });
+
   it('says why the allowlist stays off, and adds the current address', async () => {
     apiPut.mockRejectedValue(new api.ApiError('Add the address you are using now first.', 400));
     show(<Security />);
