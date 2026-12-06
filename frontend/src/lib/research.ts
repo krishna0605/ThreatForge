@@ -88,8 +88,8 @@ const DATA: Record<string, { name: string; about: string }> = {
   unsw_nb15: { name: 'UNSW-NB15', about: 'A second collection of traffic with nine kinds of attack, meant to confirm the network results.' },
   ember: { name: 'EMBER', about: 'Measurements of Windows programs, harmless and malicious. It holds numbers only, no programs.' },
   generated_lsb_stego: { name: 'Generated pictures', about: 'A small set we made ourselves with data hidden in the lowest bits. It checks the method and says little about real pictures.' },
-  alaska2: { name: 'ALASKA2', about: 'A large, realistic set of pictures with hidden data. Not used yet.' },
-  bossbase: { name: 'BOSSBase', about: 'A classic set of pictures for hidden-data research. Not used yet.' },
+  alaska2: { name: 'ALASKA2', about: 'Color photos made for research on hidden data. The scanner learned from 5,000 of them.' },
+  bossbase: { name: 'BOSSBase', about: 'A classic set of 10,000 grey photos for research on hidden data. The scanner learned from them.' },
 };
 export const datasetName = (id: string | null) => (id ? (DATA[id]?.name ?? words(id)) : 'Unknown data');
 export const datasetAbout = ({ dataset_id, notes }: Dataset) => DATA[dataset_id]?.about ?? notes ?? '';
