@@ -114,29 +114,24 @@ function Attacks() {
   };
 
   return (
-    <section aria-label="Known attacks" className="panel">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 p-4 md:p-5">
-        <label className="relative min-w-0 flex-1 basis-60">
-          <Search size={16} strokeWidth={1.75} className="absolute top-1/2 left-3 -translate-y-1/2 text-mute" />
-          <input
-            type="search"
-            defaultValue={q}
-            onChange={({ target }) => {
-              clearTimeout(timerRef.current);
-              timerRef.current = setTimeout(() => change({ q: target.value.trim() }), 300);
-            }}
-            placeholder="Product or CVE number"
-            aria-label="Search by product or CVE number"
-            className="control w-full pl-9"
-          />
-        </label>
+    <section aria-label="Known attacks" className="panel sheet">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pb-4">
+        <SearchField
+          label="Search by product or CVE number"
+          placeholder="Product or CVE number"
+          defaultValue={q}
+          onChange={({ target }) => {
+            clearTimeout(timerRef.current);
+            timerRef.current = setTimeout(() => change({ q: target.value.trim() }), 300);
+          }}
+        />
         <label className="flex min-h-10 cursor-pointer items-center gap-3">
           <input type="checkbox" role="switch" checked={ransomware} onChange={(event) => change({ ransomware: event.target.checked ? 'true' : '' })} className="switch" />
           Used by ransomware
         </label>
       </div>
 
-      <div className={`border-t border-line transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
+      <div className={`transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}>
         {isError && !data ? (
           <LoadFailed what="The catalog" retry={refetch} />
         ) : !data ? (
