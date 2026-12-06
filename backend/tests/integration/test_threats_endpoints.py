@@ -98,3 +98,8 @@ def test_both_sides_of_an_attack_are_on_the_map(client, auth_headers, database):
 def test_only_serious_findings_in_own_files_are_listed(client, auth_headers, database):
     answer = client.get('/api/threats/findings', headers=auth_headers).get_json()['findings']
     assert [(row['id'], row['severity']) for row in answer] == [('3', 'high'), ('2', 'medium')]
+
+
+def test_the_newest_hundred_findings_are_listed(client, auth_headers, database):
+    database.tables['findings'] = [{**finding(1, 'one', 'entropy', 'high'), 'id': str(number)} for number in range(130)]
+    assert len(client.get('/api/threats/findings', headers=auth_headers).get_json()['findings']) == 100
