@@ -83,6 +83,37 @@ export const SUBJECTS = [
 ];
 export const subjectName = (task: string) => SUBJECTS.find((subject) => subject.task === task)?.name ?? words(task);
 
+/** The models that rate files in a scan. The numbers are those of the registry in `hf-ml-service`. */
+export const SCANNER_MODELS = [
+  {
+    key: 'programs',
+    name: 'Windows programs',
+    about: 'Learned from the structure of 513,586 real programs of 2018. Newer malware can look different, so expect to find less of it.',
+    found: 0.933,
+    falseAlarms: 0.0097,
+    judged: '200,000 programs',
+  },
+  {
+    key: 'pictures',
+    name: 'Hidden data in pictures',
+    about: 'Counts pictures where hidden data fills at least a fifth of the lowest bits. Shorter messages are missed more often.',
+    found: 0.9952,
+    falseAlarms: 0.0085,
+    judged: '10,624 pictures',
+  },
+  {
+    key: 'connections',
+    name: 'Network attacks',
+    about: 'Knows the attacks it learned very well. New kinds of password guessing are only noticed by counting, not by the model.',
+    found: 1,
+    falseAlarms: 0.0188,
+    judged: '382,633 connections',
+  },
+];
+/** A share with the digits that matter. Nothing is ever called perfect. */
+export const exactly = (part: number) =>
+  part >= 0.9995 ? 'over 99.9%' : `${(part * 100).toLocaleString('en', { maximumFractionDigits: part < 0.01 ? 2 : 1 })}%`;
+
 const DATA: Record<string, { name: string; about: string }> = {
   cicids2017: { name: 'CICIDS2017', about: 'Five days of recorded office traffic with staged attacks. Used for the network models.' },
   unsw_nb15: { name: 'UNSW-NB15', about: 'A second collection of traffic with nine kinds of attack, meant to confirm the network results.' },
