@@ -115,9 +115,9 @@ export const exactly = (part: number) =>
   part >= 0.9995 ? 'over 99.9%' : `${(part * 100).toLocaleString('en', { maximumFractionDigits: part < 0.01 ? 2 : 1 })}%`;
 
 const DATA: Record<string, { name: string; about: string }> = {
-  cicids2017: { name: 'CICIDS2017', about: 'Five days of recorded office traffic with staged attacks. Used for the network models.' },
+  cicids2017: { name: 'CICIDS2017', about: 'Five days of recorded office traffic with staged attacks. The scanner learned its network model from it.' },
   unsw_nb15: { name: 'UNSW-NB15', about: 'A second collection of traffic with nine kinds of attack, meant to confirm the network results.' },
-  ember: { name: 'EMBER', about: 'Measurements of Windows programs, harmless and malicious. It holds numbers only, no programs.' },
+  ember: { name: 'EMBER', about: 'Measurements of 800,000 Windows programs, half of them malware. It holds numbers only, no programs. The scanner learned from it.' },
   generated_lsb_stego: { name: 'Generated pictures', about: 'A small set we made ourselves with data hidden in the lowest bits. It checks the method and says little about real pictures.' },
   alaska2: { name: 'ALASKA2', about: 'Color photos made for research on hidden data. The scanner learned from 5,000 of them.' },
   bossbase: { name: 'BOSSBase', about: 'A classic set of 10,000 grey photos for research on hidden data. The scanner learned from them.' },
