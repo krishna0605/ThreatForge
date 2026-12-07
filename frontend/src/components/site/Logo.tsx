@@ -1,4 +1,4 @@
-import { LOGO_PATH } from './artwork/gl';
+import { LOGO_PATH } from '@/lib/logo';
 
 export function Mark({ className = 'h-8 w-[30px]' }: { className?: string }) {
   return (
