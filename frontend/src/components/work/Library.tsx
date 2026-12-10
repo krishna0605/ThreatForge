@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, FileDown, FileText, LoaderCircle, Plus, ScanLine, Search, Share2, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { plural } from '@/lib/format';
-import { deleteScans, isRunning, useOverview, useScans, type ScanRow } from '@/lib/scans';
+import { deleteScans, filterOf, isRunning, useOverview, useScans, type ScanRow } from '@/lib/scans';
 import { DeleteDialog } from './Dialog';
 import { reasonOf, say } from './Notice';
 import Pager from './Pager';
@@ -40,7 +40,6 @@ const ORDERS = [
   ['oldest', 'Oldest first'],
   ['score', 'Highest score'],
 ];
-const PER_PAGE = 15;
 
 /** The list of all scans, or of all finished reports. Its filters live in the address. */
 export default function Library({ reports = false }: { reports?: boolean }) {
