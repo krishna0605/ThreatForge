@@ -5,8 +5,8 @@
  * talks to the API directly. It stores the same values the dashboard reads.
  */
 
-const API = process.env.NEXT_PUBLIC_API_URL || '/api/proxy';
-const endpoint = (path: string) => (API.startsWith('/') ? `${API}${path}` : `${API}/api${path}`);
+import { apiUrl } from './address';
+import { noteUse } from './person';
 
 export type Outcome =
   | { status: 'signed-in' }
@@ -27,7 +27,7 @@ interface Reply {
 }
 
 async function send(path: string, body: unknown, token?: string): Promise<Reply> {
-  const response = await fetch(endpoint(path), {
+  const response = await fetch(apiUrl(path), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
     body: JSON.stringify(body),
@@ -160,7 +160,7 @@ export async function prepare(page: string) {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
   try {
     const html = await (await fetch(page)).text();
-    const files = new Set(html.match(/\/_next\/static\/[^"'\\\s]+?\.(?:js|css|woff2)/g));
+    const files = new Set(html.match(/\/_next\/static\/[^"'\\\s]+?\.(?:js|css)/g));
     files.forEach((file) => fetch(file, { priority: 'low' }).catch(() => {}));
   } catch {
     // The page still loads when it opens, only later.
