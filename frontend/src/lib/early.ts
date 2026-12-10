@@ -23,18 +23,34 @@ declare global {
 function askEarly(api: string) {
   const token = localStorage.getItem('access_token');
   if (!token) return;
-  const page = window.location.pathname;
-  const one = /^\/(?:scans|reports)\/([0-9a-f-]{36})$/.exec(page);
-  const paths = ['/security/preferences', '/notifications/unread-count'];
-  if (page === '/dashboard') paths.push(`/dashboard/overview?offset=${-new Date().getTimezoneOffset()}`, '/scans?per_page=5');
-  if (page === '/rules') paths.push('/rules');
-  if (one) paths.push(`/scans/${one[1]}`);
+  const { pathname, search } = window.location;
+  const [, kind, id] = /^\/(scans|reports|rules)\/([0-9a-f-]{36})$/.exec(pathname) ?? [];
+  const list = 'sort=newest&page=1&per_page=15';
+  const needs: Record<string, string[]> = {
+    '/dashboard': [`/dashboard/overview?offset=${-new Date().getTimezoneOffset()}`, '/scans?per_page=5'],
+    '/scans': [`/scans?${list}`],
+    '/reports': [`/reports?${list}`],
+    '/rules': ['/rules'],
+    '/threats/feed': ['/threats/findings'],
+    '/threats/feed?show=attacks': ['/threats/attacks?q=&ransomware=false&page=1&per_page=15'],
+    '/threats/map': ['/threats/places'],
+    '/research/results': ['/research/results'],
+    '/research/datasets': ['/research/datasets'],
+    '/settings': ['/auth/me'],
+    '/settings/security': ['/auth/me', '/security/sessions', '/security/allowlist'],
+    '/settings/notifications': ['/notifications/preferences'],
+    '/settings/api-keys': ['/api-keys'],
+    '/settings/activity': ['/security/activity'],
+  };
+  const paths = ['/security/preferences', '/notifications/unread-count', ...(needs[pathname + search] ?? [])];
+  if (id) paths.push(`/${kind === 'rules' ? kind : 'scans'}/${id}`);
   window.early = {};
   for (const path of paths) {
     const answer = fetch(api + path, { headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } });
-    // Whoever takes the answer deals with a lost connection.
-    answer.catch(() => {});
-    window.early[path] = answer;
+    const early: Early = { answer };
+    window.early[path] = early;
+    // Whoever takes the answer deals with a refusal or a lost connection.
+    answer.then((response) => (response.ok ? response.clone().json() : undefined)).then((data) => (early.data = data), () => {});
   }
 }
 
