@@ -1,11 +1,7 @@
 /** Sends requests to the backend as the person who is signed in. */
 
+import { apiUrl } from './address';
 import { takeEarly } from './early';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '/api/proxy';
-
-// The proxy adds /api itself. A direct backend address needs it here.
-export const apiUrl = (path: string) => (API_BASE.startsWith('/') ? `${API_BASE}${path}` : `${API_BASE}/api${path}`);
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
