@@ -1,4 +1,4 @@
-import { LOGO_PATH } from '../../artwork/gl';
+import { LOGO_PATH } from '@/lib/logo';
 import type { Artwork } from '../../artwork/useArtwork';
 
 const { sin, cos, min, max, abs, sign, hypot, PI } = Math;
