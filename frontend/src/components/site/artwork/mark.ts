@@ -1,4 +1,5 @@
-import { createPointRenderer, LOGO_PATH, PLACE, rgb } from './gl';
+import { LOGO_PATH } from '@/lib/logo';
+import { createPointRenderer, PLACE, rgb } from './gl';
 import type { Artwork } from './useArtwork';
 
 const BOX = [660, 550] as const;
