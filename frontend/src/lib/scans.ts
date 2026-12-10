@@ -133,15 +133,14 @@ export function useScans(filter: ScanFilter, reports = false) {
       scans: answer.scans ?? answer.reports ?? [],
       pagination: answer.pagination,
     })),
-    placeholderData: (previous) => previous,
     refetchInterval: ({ state }) => (state.data?.scans?.some(isRunning) ? CHECK_AGAIN_MS : false),
   });
-}
+export const useScans = (filter: ScanFilter, reports = false) => useQuery({ ...scansQuery(filter, reports), placeholderData: keepPreviousData });
 
 export const getScan = (id: string) => apiGet<ScanDetail>(`/scans/${encodeURIComponent(id)}`);
 
-export function useScan(id: string) {
-  return useQuery({
+export const scanQuery = (id: string) =>
+  queryOptions({
     queryKey: ['scan', id],
     ...ask<ScanDetail>(`/scans/${encodeURIComponent(id)}`),
     refetchInterval: ({ state }) => (isRunning(state.data) ? (state.dataUpdateCount < FIRST_QUESTIONS ? AT_FIRST_MS : CHECK_AGAIN_MS) : false),
