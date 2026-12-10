@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { meQuery } from '@/lib/account';
 import { ruleQuery, rulesQuery } from '@/lib/rules';
 import { filterOf, overviewQuery, scanQuery, scansQuery } from '@/lib/scans';
 import { findingsQuery, placesQuery } from '@/lib/threats';
@@ -23,6 +24,8 @@ function load(client: QueryClient, { pathname, searchParams }: URL) {
       return client.prefetchQuery(scansQuery(filterOf(searchParams), pathname === '/reports'));
     case '/rules':
       return client.prefetchQuery(rulesQuery);
+    case '/settings':
+      return client.prefetchQuery(meQuery);
     case '/threats/feed':
       return searchParams.size ? undefined : client.prefetchQuery(findingsQuery);
     case '/threats/map':
