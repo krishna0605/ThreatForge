@@ -1,6 +1,6 @@
 /** Known attacks from a public catalog, and what was found in the person's own files. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { apiGet } from './api';
+import { ask } from './ask';
 import type { Severity } from './scans';
 
 export interface KnownAttack {
@@ -50,8 +50,7 @@ export const ATTACKS_PER_PAGE = 15;
 export const useAttacks = (q: string, ransomware: boolean, page: number, enabled: boolean) =>
   useQuery({
     queryKey: ['attacks', q, ransomware, page],
-    queryFn: () =>
-      apiGet<AttackPage>(`/threats/attacks?${new URLSearchParams({ q, ransomware: String(ransomware), page: String(page), per_page: String(ATTACKS_PER_PAGE) })}`),
+    ...ask<AttackPage>(`/threats/attacks?${new URLSearchParams({ q, ransomware: String(ransomware), page: String(page), per_page: String(ATTACKS_PER_PAGE) })}`),
     placeholderData: keepPreviousData,
     enabled,
   });
