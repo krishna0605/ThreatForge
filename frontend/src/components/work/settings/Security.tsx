@@ -147,8 +147,7 @@ const FIRST_DEVICES = 5;
 
 function Devices() {
   const [all, setAll] = useState(false);
-  const { data, isError } = useDevices();
-  const devices = data?.toSorted((a, b) => Number(b.is_current) - Number(a.is_current));
+  const { data: devices, isError } = useDevices();
   const one = useSave(endDevice, { refresh: [['devices']], failure: 'The device is still signed in. Try again in a moment.', done: 'Device signed out' });
   const others = useSave(endOtherDevices, {
     refresh: [['devices']],
