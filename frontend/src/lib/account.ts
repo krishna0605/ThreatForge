@@ -84,7 +84,10 @@ export const confirmSecondStep = (totp_code: string) => apiPost('/auth/mfa/verif
 export const stopSecondStep = (totp_code: string) => apiPost('/auth/mfa/disable', { totp_code });
 
 export const useDevices = () =>
-  useQuery({ queryKey: ['devices'], queryFn: () => apiGet<{ sessions: Device[] }>('/security/sessions').then(({ sessions }) => sessions.toSorted((a, b) => Number(b.is_current) - Number(a.is_current))) });
+  useQuery({
+    queryKey: ['devices'],
+    ...ask('/security/sessions', ({ sessions }: { sessions: Device[] }) => sessions.toSorted((a, b) => Number(b.is_current) - Number(a.is_current))),
+  });
 export const endDevice = (id: string) => apiDelete(`/security/sessions/${id}`);
 export const endOtherDevices = () => apiDelete<{ signed_out: number }>('/security/sessions');
 
