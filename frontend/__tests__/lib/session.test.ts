@@ -1,4 +1,5 @@
-import { confirmCode, finishGoogle, leaveLoginNote, logIn, pageAfterLogin, prepare, readPerson, saveNewPassword, signOut, takeLoginNote } from '@/lib/session';
+import { readPerson, signOut } from '@/lib/person';
+import { confirmCode, finishGoogle, leaveLoginNote, logIn, pageAfterLogin, prepare, saveNewPassword, takeLoginNote } from '@/lib/session';
 
 const getSession = jest.fn();
 const exchangeCodeForSession = jest.fn();
