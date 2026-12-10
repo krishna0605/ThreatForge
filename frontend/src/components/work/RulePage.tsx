@@ -29,10 +29,24 @@ import type { RuleTextHandle } from './RuleText';
 import { Blank, LoadFailed, PageTitle } from './States';
 import TryRule from './TryRule';
 
-const RuleText = dynamic(() => import('./RuleText'), {
-  ssr: false,
-  loading: () => <div role="status" aria-label="Loading the editor" className="min-h-[26rem]" />,
-});
+const load = () => import('./RuleText');
+const LoadedText = lazy(load);
+// The editor is large, so it starts to load before the rule has arrived.
+if (typeof window !== 'undefined') load().catch(() => {});
+
+/** The editor. Until it is there, the text can already be read. */
+function RuleText(props: React.ComponentProps<typeof LoadedText>) {
+  const plain = (
+    <pre className={`min-h-[26rem] overflow-hidden py-3 font-mono text-sm leading-[1.625rem] text-ink ${props.onChange ? 'pl-[60px]' : 'pl-[44px]'}`}>
+      {props.value}
+    </pre>
+  );
+  return (
+    <Suspense fallback={plain}>
+      <LoadedText {...props} />
+    </Suspense>
+  );
+}
 
 /** Writes a new rule, or a copy of another one. */
 export function NewRule() {
