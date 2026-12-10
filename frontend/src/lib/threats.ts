@@ -59,11 +59,11 @@ export const useAttacks = (q: string, ransomware: boolean, page: number, enabled
 export const useFileFindings = (enabled: boolean) =>
   useQuery({
     queryKey: ['scans', 'findings'],
-    queryFn: () => apiGet<{ findings: FileFinding[] }>('/threats/findings').then(({ findings }) => findings),
+    ...ask('/threats/findings', ({ findings }: { findings: FileFinding[] }) => findings),
     enabled,
   });
 
-export const usePlaces = () => useQuery({ queryKey: ['scans', 'places'], queryFn: () => apiGet<Places>('/threats/places') });
+export const usePlaces = () => useQuery({ queryKey: ['scans', 'places'], ...ask<Places>('/threats/places') });
 
 /** The outlines are only needed on the map, so they are a file of their own. */
 export interface Outlines {
