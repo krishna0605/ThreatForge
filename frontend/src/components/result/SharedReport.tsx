@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, LoaderCircle, Printer } from 'lucide-react';
-import { apiUrl } from '@/lib/api';
+import { apiUrl } from '@/lib/address';
 import { fullDate } from '@/lib/format';
 import type { ScanDetail } from '@/lib/scans';
 import ReportDocument from './ReportDocument';
