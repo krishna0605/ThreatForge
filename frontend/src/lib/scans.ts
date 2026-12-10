@@ -146,14 +146,15 @@ export const scanQuery = (id: string) =>
     refetchInterval: ({ state }) => (isRunning(state.data) ? (state.dataUpdateCount < FIRST_QUESTIONS ? AT_FIRST_MS : CHECK_AGAIN_MS) : false),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
   });
-}
+export const useScan = (id: string) => useQuery(scanQuery(id));
 
-export const useOverview = () =>
-  useQuery({
+export const overviewQuery = () =>
+  queryOptions({
     queryKey: ['overview'],
     ...ask<Overview>(`/dashboard/overview?offset=${-new Date().getTimezoneOffset()}`),
     refetchInterval: ({ state }) => (state.data?.counts.running ? 2 * CHECK_AGAIN_MS : false),
   });
+export const useOverview = () => useQuery(overviewQuery());
 
 /** Uploads one file and starts its scan. `onProgress` gets a number from 0 to 1. */
 export async function uploadScan(file: File, options: Record<string, string>, onProgress: (part: number) => void) {
