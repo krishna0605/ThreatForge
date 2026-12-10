@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { CopyButton } from '@/components/result/FileFacts';
 import { createApiKey, deleteApiKey, useApiKeys, type ApiKey } from '@/lib/account';
-import { apiUrl } from '@/lib/api';
+import { apiUrl } from '@/lib/address';
 import { dayDate, plural, shortDate } from '@/lib/format';
 import Dialog, { ConfirmDialog } from '../Dialog';
 import { RowsLoading } from '../ScanRows';
