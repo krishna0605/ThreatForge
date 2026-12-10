@@ -93,10 +93,10 @@ export const endOtherDevices = () => apiDelete<{ signed_out: number }>('/securit
 
 const FIVE_MINUTES = 5 * 60_000;
 export const useSecurityChoices = () =>
-  useQuery({ queryKey: ['security-choices'], queryFn: () => apiGet<SecurityChoices>('/security/preferences'), staleTime: FIVE_MINUTES });
+  useQuery({ queryKey: ['security-choices'], ...ask<SecurityChoices>('/security/preferences'), staleTime: FIVE_MINUTES });
 export const saveSecurityChoices = (changes: Partial<SecurityChoices>) => apiPut<SecurityChoices>('/security/preferences', changes);
 
-export const useAllowlist = () => useQuery({ queryKey: ['allowlist'], queryFn: () => apiGet<Allowlist>('/security/allowlist') });
+export const useAllowlist = () => useQuery({ queryKey: ['allowlist'], ...ask<Allowlist>('/security/allowlist') });
 export const allowNetwork = (network: string, label: string) => apiPost('/security/allowlist', { network, label });
 export const removeNetwork = (id: string) => apiDelete(`/security/allowlist/${id}`);
 
@@ -104,13 +104,13 @@ export const getActivity = (before: string | null) =>
   apiGet<{ entries: ActivityEntry[]; next: string | null }>(`/security/activity${before ? `?${new URLSearchParams({ before })}` : ''}`);
 
 export const useMessageSettings = () =>
-  useQuery({ queryKey: ['message-settings'], queryFn: () => apiGet<MessageSettings>('/notifications/preferences') });
+  useQuery({ queryKey: ['message-settings'], ...ask<MessageSettings>('/notifications/preferences') });
 export const saveMessageChoices = (changes: Partial<MessageChoices>) => apiPut<MessageSettings>('/notifications/preferences', changes);
 export const addBrowser = (subscription: PushSubscriptionJSON) => apiPut<MessageSettings>('/notifications/push', { subscription });
 export const removeBrowser = () => apiDelete<MessageSettings>('/notifications/push');
 export const sendTestMessage = () => apiPost<{ sent: { email: boolean; push: boolean } }>('/notifications/test', {});
 
-export const useApiKeys = () => useQuery({ queryKey: ['api-keys'], queryFn: () => apiGet<{ keys: ApiKey[]; most: number }>('/api-keys') });
+export const useApiKeys = () => useQuery({ queryKey: ['api-keys'], ...ask<{ keys: ApiKey[]; most: number }>('/api-keys') });
 export const createApiKey = (label: string, expires_in_days: number | null) =>
   apiPost<{ key: ApiKey & { secret: string } }>('/api-keys', { label, expires_in_days }).then(({ key }) => key);
 export const deleteApiKey = (id: string) => apiDelete(`/api-keys/${id}`);
