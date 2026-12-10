@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { useSecurityChoices } from '@/lib/account';
-import { idleMs, noteUse, readPerson, signOut } from '@/lib/session';
+import { idleMs, noteUse, readPerson, signOut } from '@/lib/person';
 
 const subscribe = (notify: () => void) => {
   window.addEventListener('storage', notify);
