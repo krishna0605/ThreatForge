@@ -1,7 +1,7 @@
 /** Everything the settings pages ask the backend. */
 import { useQuery } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, apiPut } from './api';
-import type { Person } from './session';
+import type { Person } from './person';
 
 export interface Me extends Person {
   mfa_enabled: boolean;
