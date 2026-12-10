@@ -1,6 +1,7 @@
 /** Everything the app asks the backend about scans. */
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, apiDelete, apiGet, apiPost, apiPut, apiUrl } from './api';
+import { apiUrl } from './address';
+import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './api';
 import type { CheckState, Verdict } from './scanResult';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
