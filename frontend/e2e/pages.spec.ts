@@ -32,6 +32,7 @@ const WORKSPACE: Record<string, Address> = {
   'New rule': '/rules/new',
   'A built-in rule': (backend) => `/rules/${backend.rules[0].id}`,
   'Your findings': '/threats/feed',
+  'Known attacks': '/threats/feed?show=attacks',
   'Threat map': '/threats/map',
   Research: '/research',
   Results: '/research/results',
@@ -68,6 +69,8 @@ function check(pages: Record<string, Address>) {
     test(`${name} opens`, async ({ page, backend }) => {
       await open(page, backend);
       expect(await overflow(page), 'pixels wider than the screen').toBeLessThanOrEqual(0);
+      const unused = () => page.evaluate(() => Object.entries(window.early ?? {}).flatMap(([path, answer]) => (answer ? path : [])));
+      await expect.poll(unused, 'data that was asked for early and never used').toEqual([]);
     });
 
     test(`${name} is accessible in both themes and fits every width @once`, async ({ page, backend }) => {
