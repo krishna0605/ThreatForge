@@ -1,5 +1,5 @@
 /** Everything the settings pages ask the backend. */
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, apiPut } from './api';
 import { ask } from './ask';
 import type { Person } from './person';
@@ -69,7 +69,8 @@ export interface ApiKey {
 
 type Wrapped<T> = { data: T };
 
-export const useMe = () => useQuery({ queryKey: ['me'], ...ask('/auth/me', ({ data }: Wrapped<Me>) => data) });
+export const meQuery = queryOptions({ queryKey: ['me'], ...ask('/auth/me', ({ data }: Wrapped<Me>) => data) });
+export const useMe = () => useQuery(meQuery);
 export const saveName = (display_name: string) => apiPut<Wrapped<Me>>('/auth/me', { display_name }).then(({ data }) => data);
 export const changePassword = (current_password: string, new_password: string) =>
   apiPut<{ signed_out: number }>('/auth/change-password', { current_password, new_password });
