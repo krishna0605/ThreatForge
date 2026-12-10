@@ -1,6 +1,6 @@
 /** The model experiments behind ThreatForge: public data, runs and measured results. */
 import { useQuery } from '@tanstack/react-query';
-import { apiGet } from './api';
+import { ask } from './ask';
 
 export interface Dataset {
   dataset_id: string;
@@ -182,23 +182,23 @@ export function latestResults(rows: Measured[]) {
 
 const HOUR = 60 * 60_000;
 export const useDatasets = () =>
-  useQuery({ queryKey: ['research', 'datasets'], queryFn: () => apiGet<{ datasets: Dataset[] }>('/research/datasets').then(({ datasets }) => datasets), staleTime: HOUR });
+  useQuery({ queryKey: ['research', 'datasets'], ...ask('/research/datasets', ({ datasets }: { datasets: Dataset[] }) => datasets), staleTime: HOUR });
 export const useRuns = () =>
-  useQuery({ queryKey: ['research', 'runs'], queryFn: () => apiGet<{ experiments: Run[] }>('/research/experiments?per_page=100').then(({ experiments }) => experiments), staleTime: HOUR });
+  useQuery({ queryKey: ['research', 'runs'], ...ask('/research/experiments?per_page=100', ({ experiments }: { experiments: Run[] }) => experiments), staleTime: HOUR });
 export const useResults = () =>
-  useQuery({ queryKey: ['research', 'results'], queryFn: () => apiGet<{ metrics: Measured[] }>('/research/results').then(({ metrics }) => metrics), staleTime: HOUR });
+  useQuery({ queryKey: ['research', 'results'], ...ask('/research/results', ({ metrics }: { metrics: Measured[] }) => metrics), staleTime: HOUR });
 export const useMistakes = (kind: string) =>
   useQuery({
     queryKey: ['research', 'mistakes', kind],
-    queryFn: () => apiGet<{ errors: Mistake[] }>(`/research/error-analysis?limit=100&error_type=${kind}`).then(({ errors }) => errors),
+    ...ask(`/research/error-analysis?limit=100&error_type=${kind}`, ({ errors }: { errors: Mistake[] }) => errors),
     staleTime: HOUR,
   });
 export const useSamples = () =>
-  useQuery({ queryKey: ['research', 'samples'], queryFn: () => apiGet<{ samples: Sample[] }>('/research/explainability').then(({ samples }) => samples), staleTime: HOUR });
+  useQuery({ queryKey: ['research', 'samples'], ...ask('/research/explainability', ({ samples }: { samples: Sample[] }) => samples), staleTime: HOUR });
 export const useExplanation = (sample: string, model: string) =>
   useQuery({
     queryKey: ['research', 'explanation', sample, model],
-    queryFn: () => apiGet<Explanation>(`/research/explainability/${encodeURIComponent(sample)}?${new URLSearchParams({ model })}`),
+    ...ask<Explanation>(`/research/explainability/${encodeURIComponent(sample)}?${new URLSearchParams({ model })}`),
     enabled: !!sample,
     staleTime: HOUR,
   });
