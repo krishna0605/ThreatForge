@@ -21,9 +21,12 @@ jest.mock('@/lib/api', () => ({
   apiUpload: jest.fn(),
 }));
 // The real editor needs a browser that can measure text.
-jest.mock('next/dynamic', () => () => function Text({ label, value, onChange }: { label: string; value: string; onChange?: (text: string) => void }) {
-  return <textarea aria-label={label} value={value} readOnly={!onChange} onChange={(event) => onChange?.(event.target.value)} />;
-});
+jest.mock('@/components/work/RuleText', () => ({
+  __esModule: true,
+  default: function Text({ label, value, onChange }: { label: string; value: string; onChange?: (text: string) => void }) {
+    return <textarea aria-label={label} value={value} readOnly={!onChange} onChange={(event) => onChange?.(event.target.value)} />;
+  },
+}));
 
 const apiGet = api.apiGet as jest.Mock;
 const apiPost = api.apiPost as jest.Mock;
