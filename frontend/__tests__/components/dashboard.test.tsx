@@ -7,7 +7,7 @@ import { show } from '../show';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({}), usePathname: () => '/dashboard' }));
 jest.mock('@/lib/api', () => ({ ...jest.requireActual('@/lib/api'), apiGet: jest.fn() }));
-jest.mock('@/components/site/artwork/useArtwork', () => ({ useArtwork: () => ({ canvasRef: { current: null }, ready: true }) }));
+jest.mock('@/components/work/Wave', () => ({ __esModule: true, default: () => null }));
 const apiGet = api.apiGet as jest.Mock;
 
 const counts = { total: 3, running: 0, failed: 0, to_review: 0, clean: 3, suspicious: 0, malicious: 0, incomplete: 0 };
