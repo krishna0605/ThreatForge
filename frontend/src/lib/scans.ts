@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiUrl } from './address';
 import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './api';
+import { ask } from './ask';
 import type { CheckState, Verdict } from './scanResult';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
@@ -128,11 +129,10 @@ export const listScans = (filter: ScanFilter) => apiGet<{ scans: ScanRow[]; pagi
 export function useScans(filter: ScanFilter, reports = false) {
   return useQuery({
     queryKey: ['scans', reports, filter],
-    queryFn: async () => {
-      if (!reports) return listScans(filter);
-      const answer = await apiGet<{ reports: ScanRow[]; pagination: Pages }>(`/reports?${query(filter)}`);
-      return { scans: answer.reports, pagination: answer.pagination };
-    },
+    ...ask(`/${reports ? 'reports' : 'scans'}?${query(filter)}`, (answer: { scans?: ScanRow[]; reports?: ScanRow[]; pagination: Pages }) => ({
+      scans: answer.scans ?? answer.reports ?? [],
+      pagination: answer.pagination,
+    })),
     placeholderData: (previous) => previous,
     refetchInterval: ({ state }) => (state.data?.scans?.some(isRunning) ? CHECK_AGAIN_MS : false),
   });
@@ -143,7 +143,7 @@ export const getScan = (id: string) => apiGet<ScanDetail>(`/scans/${encodeURICom
 export function useScan(id: string) {
   return useQuery({
     queryKey: ['scan', id],
-    queryFn: () => getScan(id),
+    ...ask<ScanDetail>(`/scans/${encodeURIComponent(id)}`),
     refetchInterval: ({ state }) => (isRunning(state.data) ? (state.dataUpdateCount < FIRST_QUESTIONS ? AT_FIRST_MS : CHECK_AGAIN_MS) : false),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 1,
   });
@@ -152,7 +152,7 @@ export function useScan(id: string) {
 export const useOverview = () =>
   useQuery({
     queryKey: ['overview'],
-    queryFn: () => apiGet<Overview>(`/dashboard/overview?offset=${-new Date().getTimezoneOffset()}`),
+    ...ask<Overview>(`/dashboard/overview?offset=${-new Date().getTimezoneOffset()}`),
     refetchInterval: ({ state }) => (state.data?.counts.running ? 2 * CHECK_AGAIN_MS : false),
   });
 
