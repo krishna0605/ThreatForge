@@ -3,7 +3,7 @@
 import { useTheme } from 'next-themes';
 import { saveName, useMe } from '@/lib/account';
 import { dayDate } from '@/lib/format';
-import { savePerson } from '@/lib/session';
+import { savePerson } from '@/lib/person';
 import { LoadFailed } from '../States';
 import { Part, Row, useSave, Waiting } from './Pieces';
 
