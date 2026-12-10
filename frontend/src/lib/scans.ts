@@ -1,5 +1,5 @@
 /** Everything the app asks the backend about scans. */
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { apiUrl } from './address';
 import { ApiError, apiDelete, apiGet, apiPost, apiPut } from './api';
 import { ask } from './ask';
@@ -125,9 +125,19 @@ function query(filter: ScanFilter) {
 
 export const listScans = (filter: ScanFilter) => apiGet<{ scans: ScanRow[]; pagination: Pages }>(`/scans?${query(filter)}`);
 
+/** What the list of scans shows for the part of its address after the question mark. */
+export const filterOf = (params: Pick<URLSearchParams, 'get'>) => ({
+  q: params.get('q') ?? '',
+  show: params.get('show') ?? 'all',
+  days: params.get('days') ?? '',
+  sort: params.get('sort') ?? 'newest',
+  page: Math.max(1, Number(params.get('page')) || 1),
+  per_page: 15,
+});
+
 /** A page of scans. Keeps asking while one of them is still running. */
-export function useScans(filter: ScanFilter, reports = false) {
-  return useQuery({
+export const scansQuery = (filter: ScanFilter, reports = false) =>
+  queryOptions({
     queryKey: ['scans', reports, filter],
     ...ask(`/${reports ? 'reports' : 'scans'}?${query(filter)}`, (answer: { scans?: ScanRow[]; reports?: ScanRow[]; pagination: Pages }) => ({
       scans: answer.scans ?? answer.reports ?? [],
