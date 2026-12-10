@@ -42,11 +42,7 @@ function Welcome() {
 
   return (
     <section className="panel welcome relative overflow-hidden px-[clamp(22px,3.6vw,50px)] py-[clamp(28px,3.8vw,52px)] max-sm:pb-36">
-      <canvas
-        ref={canvasRef}
-        aria-hidden
-        className={`pointer-events-none absolute transition-opacity duration-500 dark:brightness-125 max-sm:inset-x-0 max-sm:-bottom-3 max-sm:h-40 max-sm:w-full sm:top-[-7%] sm:right-[-3%] sm:h-[115%] sm:w-[64%] sm:[mask-image:linear-gradient(to_right,transparent_2%,black_48%)] ${ready ? 'opacity-95' : 'opacity-0'}`}
-      />
+      <Wave />
       <div className="relative sm:max-w-[65%]">
         <h1 className="title text-[clamp(2.125rem,1.5rem+2.5vw,3.25rem)] [overflow-wrap:anywhere]">
           Welcome back, <em>{name}</em>
