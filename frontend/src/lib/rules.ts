@@ -1,5 +1,5 @@
 /** Everything the app asks the backend about detection rules. */
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { apiDelete, apiPost, apiPut, apiUpload } from './api';
 import { ask } from './ask';
 import type { Severity } from './scans';
@@ -90,15 +90,12 @@ export const draftOf = (rule: Rule): RuleDraft => ({
   rule_content: rule.rule_content,
 });
 
-export const useRules = () =>
-  useQuery({ queryKey: ['rules'], ...ask('/rules', ({ rules }: { rules: RuleRow[] }) => rules) });
+export const rulesQuery = queryOptions({ queryKey: ['rules'], ...ask('/rules', ({ rules }: { rules: RuleRow[] }) => rules) });
+export const useRules = () => useQuery(rulesQuery);
 
-export const useRule = (id?: string | null) =>
-  useQuery({
-    queryKey: ['rules', id],
-    ...ask(`/rules/${encodeURIComponent(id ?? '')}`, ({ rule }: { rule: Rule }) => rule),
-    enabled: !!id,
-  });
+export const ruleQuery = (id: string) =>
+  queryOptions({ queryKey: ['rules', id], ...ask(`/rules/${encodeURIComponent(id)}`, ({ rule }: { rule: Rule }) => rule) });
+export const useRule = (id?: string | null) => useQuery({ ...ruleQuery(id ?? ''), enabled: !!id });
 
 export const createRule = (draft: RuleDraft) => apiPost<{ rule: Rule }>('/rules', draft).then(({ rule }) => rule);
 export const changeRule = (id: string, changes: Partial<RuleDraft>) =>
