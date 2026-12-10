@@ -1,15 +1,21 @@
 /**
  * Asks for the data of a page while its code is still loading.
  *
- * The script stands at the top of every signed-in page. `takeEarly` hands its answers to the
- * first request for the same address, so nothing is asked for twice.
+ * The script stands at the top of every signed-in page. Each answer is handed out once, so
+ * nothing is asked for twice and nothing old is shown later.
  */
+
+interface Early {
+  answer: Promise<Response>;
+  /** The content, as soon as it is there. */
+  data?: unknown;
+}
 
 import { apiUrl } from './address';
 
 declare global {
   interface Window {
-    early?: Record<string, Promise<Response> | undefined>;
+    early?: Record<string, Early | undefined>;
   }
 }
 
