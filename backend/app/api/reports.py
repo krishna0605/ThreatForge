@@ -44,12 +44,9 @@ def get_report(report_id):
     """Get report detail."""
     user_id = get_current_user_id()
     try:
-        scan = load_scan(report_id, user_id)
-        if not scan:
+        report = whole_scan(report_id, user_id)
+        if not report:
             return jsonify({'error': 'Report not found'}), 404
-        report = detail(scan, load_files(report_id), load_findings(report_id))
-        report['research_evidence'] = assemble_research_evidence(
-            report_id, report['findings'], report['files'], report['score'])
         return jsonify(report), 200
     except Exception:
         logger.exception("Failed to get a report")
