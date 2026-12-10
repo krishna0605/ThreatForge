@@ -43,6 +43,21 @@ test('leads to every page from the bar, the account and the shortcuts', async ({
   }
 });
 
+test('loads a page as soon as its link is reached', async ({ page }) => {
+  await page.goto('/dashboard');
+  await expect(page.getByRole('region', { name: 'Recent scans' }).getByRole('link').nth(1)).toBeVisible();
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  const rules = page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Rules' });
+  const loaded = page.waitForResponse('**/api/proxy/rules');
+  await rules.focus();
+  await loaded;
+  await rules.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Rules' })).toBeVisible();
+  await expect(page.locator('.waiting')).toHaveCount(0);
+  expect(asked.filter((path) => path === '/api/proxy/rules')).toHaveLength(1);
+});
+
 test('changes between light and dark from the bar', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/scans');
