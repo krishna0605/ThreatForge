@@ -1,5 +1,5 @@
 /** Known attacks from a public catalog, and what was found in the person's own files. */
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { ask } from './ask';
 import type { Severity } from './scans';
 
@@ -55,14 +55,14 @@ export const useAttacks = (q: string, ransomware: boolean, page: number, enabled
     enabled,
   });
 
-export const useFileFindings = (enabled: boolean) =>
-  useQuery({
-    queryKey: ['scans', 'findings'],
-    ...ask('/threats/findings', ({ findings }: { findings: FileFinding[] }) => findings),
-    enabled,
-  });
+export const findingsQuery = queryOptions({
+  queryKey: ['scans', 'findings'],
+  ...ask('/threats/findings', ({ findings }: { findings: FileFinding[] }) => findings),
+});
+export const useFileFindings = (enabled: boolean) => useQuery({ ...findingsQuery, enabled });
 
-export const usePlaces = () => useQuery({ queryKey: ['scans', 'places'], ...ask<Places>('/threats/places') });
+export const placesQuery = queryOptions({ queryKey: ['scans', 'places'], ...ask<Places>('/threats/places') });
+export const usePlaces = () => useQuery(placesQuery);
 
 /** The outlines are only needed on the map, so they are a file of their own. */
 export interface Outlines {
