@@ -1,6 +1,7 @@
 /** Everything the app asks the backend about detection rules. */
 import { useQuery } from '@tanstack/react-query';
-import { apiDelete, apiGet, apiPost, apiPut, apiUpload } from './api';
+import { apiDelete, apiPost, apiPut, apiUpload } from './api';
+import { ask } from './ask';
 import type { Severity } from './scans';
 
 export interface RuleRow {
@@ -90,12 +91,12 @@ export const draftOf = (rule: Rule): RuleDraft => ({
 });
 
 export const useRules = () =>
-  useQuery({ queryKey: ['rules'], queryFn: () => apiGet<{ rules: RuleRow[] }>('/rules').then(({ rules }) => rules) });
+  useQuery({ queryKey: ['rules'], ...ask('/rules', ({ rules }: { rules: RuleRow[] }) => rules) });
 
 export const useRule = (id?: string | null) =>
   useQuery({
     queryKey: ['rules', id],
-    queryFn: () => apiGet<{ rule: Rule }>(`/rules/${encodeURIComponent(id!)}`).then(({ rule }) => rule),
+    ...ask(`/rules/${encodeURIComponent(id ?? '')}`, ({ rule }: { rule: Rule }) => rule),
     enabled: !!id,
   });
 
