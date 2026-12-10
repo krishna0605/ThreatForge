@@ -40,8 +40,18 @@ function askEarly(api: string) {
 
 export const EARLY_SCRIPT = `(${askEarly})(${JSON.stringify(apiUrl(''))})`;
 
+const kept = (path: string) => (typeof window === 'undefined' ? undefined : window.early?.[path]);
+
+/** The answer to a request that was already sent, whether it is there yet or not. */
 export function takeEarly(path: string) {
-  const answer = window.early?.[path];
-  if (answer) window.early![path] = undefined;
-  return answer;
+  const early = kept(path);
+  if (early) window.early![path] = undefined;
+  return early?.answer;
+}
+
+/** The content of an answer that has already arrived. */
+export function takeEarlyData(path: string) {
+  const data = kept(path)?.data;
+  if (data) window.early![path] = undefined;
+  return data;
 }
