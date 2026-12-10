@@ -54,14 +54,11 @@ export default function Library({ reports = false }: { reports?: boolean }) {
   const [sharing, setSharing] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const q = params.get('q') ?? '';
-  const show = params.get('show') ?? 'all';
-  const days = params.get('days') ?? '';
-  const sort = params.get('sort') ?? 'newest';
-  const page = Math.max(1, Number(params.get('page')) || 1);
+  const filter = filterOf(params);
+  const { q, show, days, sort, page } = filter;
   const filtered = !!q || show !== 'all' || !!days;
 
-  const { data, isError, isPlaceholderData, refetch } = useScans({ q, show, days, sort, page, per_page: PER_PAGE }, reports);
+  const { data, isError, isPlaceholderData, refetch } = useScans(filter, reports);
   const scans = data?.scans ?? [];
   const chosen = scans.filter(({ id }) => picked.has(id));
 
@@ -209,7 +206,7 @@ export default function Library({ reports = false }: { reports?: boolean }) {
         </div>
 
         {pages && pages.total > 0 && (
-          <Pager page={page} perPage={PER_PAGE} total={pages.total} what={reports ? 'report' : 'scan'} onTurn={(to) => change({ page: to > 1 ? String(to) : '' })} />
+          <Pager page={page} perPage={filter.per_page} total={pages.total} what={reports ? 'report' : 'scan'} onTurn={(to) => change({ page: to > 1 ? String(to) : '' })} />
         )}
       </section>
 
