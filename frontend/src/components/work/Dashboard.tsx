@@ -5,8 +5,6 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Activity, ArrowRight, ArrowUpRight, ChevronDown, Eye, FileText, Plus, ScanLine } from 'lucide-react';
 import { VerdictTag } from '@/components/result/Verdict';
-import { useArtwork } from '@/components/site/artwork/useArtwork';
-import { createWave } from '@/components/site/artwork/wave';
 import { KIND_LABELS, kindByName } from '@/lib/fileKind';
 import { fileSize, fullDate, shortDate } from '@/lib/format';
 import { useOverview, useScans, type ScanRow } from '@/lib/scans';
@@ -15,6 +13,7 @@ import { usePerson } from './Session';
 import { Blank, LoadFailed } from './States';
 import { MORE_PAGES } from './places';
 
+const Wave = dynamic(() => import('./Wave'), { ssr: false });
 const Numbers = dynamic(() => import('./Numbers'), { loading: () => <div className="waiting mt-5 h-72 rounded-2xl" /> });
 
 export default function Dashboard() {
@@ -31,7 +30,6 @@ export default function Dashboard() {
 function Welcome() {
   const person = usePerson();
   const { data } = useOverview();
-  const { canvasRef, ready } = useArtwork(createWave);
   const name = (person?.display_name || person?.email.split('@')[0] || '').trim().split(/\s+/)[0];
   const waiting = data?.counts.to_review ?? 0;
   const note = !data
