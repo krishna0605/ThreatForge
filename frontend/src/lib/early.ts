@@ -5,6 +5,8 @@
  * first request for the same address, so nothing is asked for twice.
  */
 
+import { apiUrl } from './address';
+
 declare global {
   interface Window {
     early?: Record<string, Promise<Response> | undefined>;
@@ -30,8 +32,7 @@ function askEarly(api: string) {
   }
 }
 
-const base = process.env.NEXT_PUBLIC_API_URL || '/api/proxy';
-export const EARLY_SCRIPT = `(${askEarly})(${JSON.stringify(base.startsWith('/') ? base : `${base}/api`)})`;
+export const EARLY_SCRIPT = `(${askEarly})(${JSON.stringify(apiUrl(''))})`;
 
 export function takeEarly(path: string) {
   const answer = window.early?.[path];
