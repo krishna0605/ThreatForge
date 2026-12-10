@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import QueryProvider from '@/components/QueryProvider';
 import ThemeProvider from '@/components/ThemeProvider';
+import Ahead from '@/components/work/Ahead';
 import Notice from '@/components/work/Notice';
 import Session from '@/components/work/Session';
 import WorkFooter from '@/components/work/WorkFooter';
@@ -37,6 +38,7 @@ export default function WorkLayout({ children }: { children: React.ReactNode }) 
             </main>
             <WorkFooter />
             <Notice />
+            <Ahead />
           </QueryProvider>
         </ThemeProvider>
       </body>
