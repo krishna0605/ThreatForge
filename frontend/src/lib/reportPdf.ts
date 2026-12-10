@@ -2,7 +2,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { REPORT_NOTE } from '@/components/result/ReportDocument';
-import { LOGO_PATH } from '@/components/site/artwork/gl';
+import { LOGO_PATH } from './logo';
 import { duration, fileSize, fullDate } from './format';
 import { describeResult, describeState, explain, isSerious, SCORE_RANGES, shownScore, techniquesOf, type Tone } from './scanResult';
 import type { Finding, ScanDetail } from './scans';
