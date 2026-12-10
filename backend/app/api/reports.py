@@ -5,10 +5,9 @@ from flask import jsonify, request
 from flask_jwt_extended import jwt_required
 
 from . import api_bp
-from ..services.report_research_evidence import assemble_research_evidence
-from ..services.scan_results import detail, load_files, load_findings, load_scan
 from ..services.scan_search import delete_scans, pagination, search
 from ..services.verdict import VERDICTS
+from ..services.whole_scan import whole_scan
 from ..utils.auth import get_current_user_id
 from ..utils.paging import page_arguments
 
