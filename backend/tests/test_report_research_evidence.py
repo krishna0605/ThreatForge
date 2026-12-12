@@ -97,31 +97,28 @@ def test_scan_finding_fallback_builds_report_safe_evidence():
     assert "proof of malicious activity" in " ".join(payload["limitations"])
 
 
-def test_indexed_output_drops_absolute_artifact_paths(monkeypatch):
-    monkeypatch.setattr(
-        "app.services.report_research_evidence._indexed_model_output",
-        lambda scan_id: {
-            "task": "network_anomaly_detection",
-            "dataset_id": "cicids2017",
-            "model_name": "xgboost_classifier",
-            "prediction": 1,
-            "prediction_label": "suspicious",
-            "confidence": 0.91,
-            "risk_score": 0.87,
-            "top_features": [{"feature": "flow_duration", "value": 123, "impact": 0.2, "direction": "increases_risk"}],
-            "rule_matches": [],
-            "artifact_path": "C:/outside/raw/file.parquet",
-            "explanation": {
-                "analyst_explanation": "Flow features increased the risk score.",
-                "recommended_action": "Review the related flow context.",
-                "limitations": ["Not proof."],
-            },
-            "research_experiments": {"task": "network_anomaly_detection", "dataset_id": "cicids2017"},
-            "model_versions": {"model_stage": "phase_6_improved"},
+def test_indexed_output_drops_absolute_artifact_paths():
+    indexed = {
+        "task": "network_anomaly_detection",
+        "dataset_id": "cicids2017",
+        "model_name": "xgboost_classifier",
+        "prediction": 1,
+        "prediction_label": "suspicious",
+        "confidence": 0.91,
+        "risk_score": 0.87,
+        "top_features": [{"feature": "flow_duration", "value": 123, "impact": 0.2, "direction": "increases_risk"}],
+        "rule_matches": [],
+        "artifact_path": "C:/outside/raw/file.parquet",
+        "explanation": {
+            "analyst_explanation": "Flow features increased the risk score.",
+            "recommended_action": "Review the related flow context.",
+            "limitations": ["Not proof."],
         },
-    )
+        "research_experiments": {"task": "network_anomaly_detection", "dataset_id": "cicids2017"},
+        "model_versions": {"model_stage": "phase_6_improved"},
+    }
 
-    payload = assemble_research_evidence("scan-1", [], [])
+    payload = assemble_research_evidence(indexed, [], [])
 
     assert payload["enabled"] is True
     assert payload["source"] == "indexed_research_artifact"
