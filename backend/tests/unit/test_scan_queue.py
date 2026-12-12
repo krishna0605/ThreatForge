@@ -153,6 +153,13 @@ class TestAfterARestart:
             fake.values[scan_queue.ALIVE + 'other'] = '1'
         return fake
 
+    def test_a_worker_that_stops_properly_does_not_keep_its_scans(self, work, ran_jobs, status):
+        fake = self.interrupted('lost', alive=True)
+        own = scan_queue.ALIVE + scan_queue.WORKER_ID
+        fake.values[own] = '1'
+        scan_queue._say_goodbye(fake)
+        assert own not in fake.values and scan_queue.ALIVE + 'other' in fake.values
+
     def test_it_is_scanned_again_before_the_others(self, work, ran_jobs, status):
         fake = work(self.interrupted('lost'))
         assert ran_jobs == ['lost again', 'waiting']
