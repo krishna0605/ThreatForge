@@ -111,8 +111,16 @@ def overview(user_id: str, offset_minutes: int = 0) -> dict:
     """
     at = _places()
     names = ','.join(name if name == place else f'{name}:{place}' for name, place in at.items() if name != 'score')
-    scans = _all_rows(supabase.table('scans').select(f'id,status,created_at,{names}')
-                      .eq('user_id', user_id).order('id'))
+
+    def scans_query():
+        return supabase.table('scans').select(f'id,status,created_at,{names}', count='exact') \
+            .eq('user_id', user_id).order('id')
+
+    def findings_query():
+        return supabase.table('findings').select('id,finding_type,severity,scans!inner(user_id)', count='exact') \
+            .eq('scans.user_id', user_id).in_('severity', list(SERIOUS)).order('id')
+
+    scans, findings = together(lambda: _all_rows(scans_query), lambda: _all_rows(findings_query))
 
     local = timedelta(minutes=offset_minutes)
     today = (datetime.now(timezone.utc) + local).date()
