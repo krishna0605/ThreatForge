@@ -12,6 +12,7 @@ import time
 import uuid
 
 from ..utils.redis_client import get_blocking_redis_client, get_redis_client
+from .weekly import keep_sending
 
 logger = logging.getLogger('threatforge.scan_queue')
 
@@ -160,6 +161,7 @@ def _worker_loop(app):
     stopped = threading.Event()
     if redis_client is not None:
         threading.Thread(target=_keep_saying_alive, args=(redis_client, stopped), daemon=True).start()
+        threading.Thread(target=keep_sending, args=(app, redis_client, stopped), daemon=True).start()
     try:
         _work(app, redis_client)
     finally:
