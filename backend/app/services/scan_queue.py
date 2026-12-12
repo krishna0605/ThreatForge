@@ -4,6 +4,7 @@ A worker moves a job from the queue to a list of its own and removes it when the
 When a worker stops in the middle of a scan, another one finds the job in that list and puts it
 back, so a restart never loses a scan.
 """
+import atexit
 import json
 import logging
 import queue
@@ -75,6 +76,14 @@ def _keep_saying_alive(redis_client, stopped: threading.Event):
             _say_alive(redis_client)
         except Exception as error:
             logger.warning("Redis did not take the sign of life of this worker: %s", error)
+
+
+def _say_goodbye(redis_client):
+    """Let the next worker take over an open scan at once, not only when the sign of life runs out."""
+    try:
+        redis_client.delete(ALIVE + WORKER_ID)
+    except Exception as error:
+        logger.warning("Redis did not hear that this worker stops: %s", error)
 
 
 def _bring_back_lost_jobs(redis_client) -> int:
@@ -161,6 +170,7 @@ def _worker_loop(app):
     stopped = threading.Event()
     if redis_client is not None:
         threading.Thread(target=_keep_saying_alive, args=(redis_client, stopped), daemon=True).start()
+        atexit.register(_say_goodbye, redis_client)
         threading.Thread(target=keep_sending, args=(app, redis_client, stopped), daemon=True).start()
     try:
         _work(app, redis_client)
