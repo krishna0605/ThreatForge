@@ -3,9 +3,11 @@ import os
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
+from functools import partial
 
 from ..supabase_client import supabase
 from .scan_results import has_result_columns, list_columns, summary
+from .together import together
 from .verdict import INCOMPLETE, MALICIOUS, SERIOUS, SUSPICIOUS, VERDICTS
 
 PAGE = 1000  # the most rows the database returns at once
@@ -92,15 +94,16 @@ def pagination(page: int, per_page: int, total: int) -> dict:
     }
 
 
-def _all_rows(query):
-    """Every row, however many there are. The query must have a fixed order."""
-    start = 0
-    while True:
-        rows = query.range(start, start + PAGE - 1).execute().data or []
-        yield from rows
-        if len(rows) < PAGE:
-            return
-        start += PAGE
+def _all_rows(ask) -> list[dict]:
+    """Every row, however many there are. `ask` starts the query, which must count and have a fixed order."""
+    def page(start: int):
+        return ask().range(start, start + PAGE - 1).execute()
+
+    first = page(0)
+    rows = first.data or []
+    for more in together(*(partial(page, start) for start in range(PAGE, first.count or 0, PAGE))):
+        rows += more.data or []
+    return rows
 
 
 def overview(user_id: str, offset_minutes: int = 0) -> dict:
