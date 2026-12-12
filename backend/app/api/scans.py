@@ -276,10 +276,9 @@ def get_scan_report(scan_id):
     user_id = get_current_user_id()
 
     try:
-        stored = load_scan(scan_id, user_id)
-        if not stored:
+        scan = whole_scan(scan_id, user_id)
+        if not scan:
             return jsonify({'error': 'Scan not found'}), 404
-        scan = detail(stored, load_files(scan_id), load_findings(scan_id))
         file = scan['files'][0] if scan['files'] else {}
         by_severity = dict.fromkeys(RANGES, 0)
         for finding in scan['findings']:
