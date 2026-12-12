@@ -164,6 +164,27 @@ def installed(env: dict[str, str], count: int):
         raise SystemExit('Too many ordinary programs raised a warning.')
 
 
+def railway(env: dict[str, str], cases: tuple[str, ...]):
+    """Start the backend a second time, under the conditions of its hosting, and test it."""
+    def setup(*what: str):
+        compose(*what, files=('compose.yml', 'railway/compose.yml'),
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    sys.path.insert(0, str(ROOT / 'tests/system'))
+    import check_failures
+    from check_railway import CASES, Railway
+    from client import Client
+    parts = ('railway', 'railway-redis', 'far-away')
+    setup('up', '-d', '--wait', '--no-recreate', *parts)
+    try:
+        client = Client('http://127.0.0.1:5100/api', env['DEMO_EMAIL'], env['DEMO_PASSWORD'])
+        wrong = check_failures.run(client, setup, cases, Railway, CASES)
+    finally:
+        setup('rm', '--stop', '--force', *parts)
+    if wrong:
+        raise SystemExit('The backend would not work well on Railway.')
+
+
 def website(env: dict[str, str]):
     npx = 'npx.cmd' if os.name == 'nt' else 'npx'
     subprocess.run([npx, 'next', 'dev', '-H', '127.0.0.1', '-p', '3000'], cwd=ROOT / 'frontend', check=True, env={
@@ -185,6 +206,8 @@ def main(command: str = 'start', *arguments: str):
         scan_samples(Path(arguments[0]), env)
     elif command == 'check':
         check(env, arguments)
+    elif command == 'railway':
+        railway(env, arguments)
     elif command == 'installed':
         installed(env, int(arguments[0]) if arguments else 500)
     elif command == 'stop':
