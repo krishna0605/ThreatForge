@@ -39,7 +39,7 @@ def test_report_detail_includes_research_evidence(client, auth_headers):
 @pytest.mark.parametrize("score,label", [(0, "review"), (29, "review"), (30, "suspicious"), (100, "suspicious")])
 def test_evidence_agrees_with_the_verdict(score, label):
     findings = [{"severity": "low", "finding_type": "strings", "title": "Text"}]
-    evidence = assemble_research_evidence("scan-1", findings, [], score)
+    evidence = assemble_research_evidence(None, findings, [], score)
     assert (evidence["risk_score"], evidence["prediction_label"]) == (score / 100, label)
 
 
@@ -50,8 +50,7 @@ def test_unavailable_evidence_shape():
     assert "Research explanation artifacts are not available" in payload["limitations"][0]
 
 
-def test_scan_finding_fallback_builds_report_safe_evidence(monkeypatch):
-    monkeypatch.setattr("app.services.report_research_evidence._indexed_model_output", lambda scan_id: None)
+def test_scan_finding_fallback_builds_report_safe_evidence():
     findings = [
         {
             "id": "finding-1",
@@ -85,7 +84,7 @@ def test_scan_finding_fallback_builds_report_safe_evidence(monkeypatch):
     ]
     files = [{"filename": "sample.exe", "entropy": 7.7}]
 
-    payload = assemble_research_evidence("scan-1", findings, files)
+    payload = assemble_research_evidence(None, findings, files)
 
     assert payload["enabled"] is True
     assert payload["source"] == "scan_findings"
