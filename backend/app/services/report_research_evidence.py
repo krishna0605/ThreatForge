@@ -22,18 +22,17 @@ def unavailable_evidence() -> dict[str, Any]:
 
 
 def assemble_research_evidence(
-    scan_id: str,
+    indexed: dict[str, Any] | None = None,
     findings: list[dict[str, Any]] | None = None,
     files: list[dict[str, Any]] | None = None,
     score: int | None = None,
 ) -> dict[str, Any]:
     """Return a small report-safe explanation payload.
 
-    The function prefers Phase 10 indexed outputs when present, then falls
-    back to ordinary scan findings. It never reads raw datasets, parquet
+    What the research pipeline stored comes first, then the ordinary scan
+    findings. It never reads raw datasets, parquet
     files, model artifacts, or absolute local paths.
     """
-    indexed = _indexed_model_output(scan_id)
     if indexed:
         return _from_indexed_output(indexed)
 
