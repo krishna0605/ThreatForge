@@ -32,10 +32,13 @@ def recent(user_id: str, before: str | None = None, limit: int = 25) -> dict:
         query = supabase.table(table).select(columns).eq('user_id', user_id)
         if before:
             query = query.lt('created_at', before)
-        rows = query.order('created_at', desc=True).limit(limit + 1).execute().data or []
-        for row in rows:
+        found = query.order('created_at', desc=True).limit(limit + 1).execute().data or []
+        for row in found:
             row['details'] = row.pop(details, None) or {}
-        entries += rows
+        return found
+
+    signed, done = together(lambda: rows('audit_logs', 'details'), lambda: rows('activity_logs', 'metadata'))
+    entries = signed + done
     entries.sort(key=lambda row: row['created_at'], reverse=True)
     page = entries[:limit]
     return {'entries': page, 'next': page[-1]['created_at'] if len(entries) > limit else None}
