@@ -102,15 +102,11 @@ def get_shared_report(token):
         return jsonify({'error': 'This share link has expired'}), 410
 
     scan_id = link['scan_id']
-    scan = load_scan(scan_id)
-    if not scan:
+    report = whole_scan(scan_id, shared=True)
+    if not report:
         return jsonify({'error': 'Scan not found'}), 404
-
-    report = detail(scan, load_files(scan_id), load_findings(scan_id), shared=True)
     return jsonify({
         **report,
-        'research_evidence': assemble_research_evidence(
-            scan_id, report['findings'], report['files'], report['score']),
         'shared_at': link['created_at'],
         'expires_at': link['expires_at'],
     }), 200
