@@ -308,8 +308,7 @@ def get_scan_report(scan_id):
                     {**finding, 'type': finding['finding_type'], 'rule_matches': finding.get('rule_matches') or []}
                     for finding in scan['findings']
                 ],
-                'research_evidence': assemble_research_evidence(
-                    scan_id, scan['findings'], scan['files'], scan['score']),
+                'research_evidence': scan['research_evidence'],
             },
         }), 200
     except Exception:
