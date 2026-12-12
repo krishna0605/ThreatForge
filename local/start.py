@@ -7,6 +7,8 @@
                                      then switch parts of it off (names of cases run only those)
     python local/start.py installed 500
                                      scan programs of this Windows computer and count the warnings
+    python local/start.py railway    run the backend as on Railway next to it, with many people at
+                                     once, a new version and a crash (names of cases run only those)
     python local/start.py stop       stop it and keep the data
     python local/start.py reset      stop it and delete the data
 
@@ -59,8 +61,9 @@ def settings() -> dict[str, str]:
     return dict(line.split('=', 1) for line in ENV_FILE.read_text(encoding='utf-8').splitlines() if '=' in line)
 
 
-def compose(*arguments: str, **options):
-    command = ['docker', 'compose', '-f', str(HERE / 'compose.yml'), '--env-file', str(ENV_FILE), *arguments]
+def compose(*arguments: str, files: tuple[str, ...] = ('compose.yml',), **options):
+    chosen = [part for file in files for part in ('-f', str(HERE / file))]
+    command = ['docker', 'compose', *chosen, '--env-file', str(ENV_FILE), *arguments]
     return subprocess.run(command, check=True, **options)
 
 
