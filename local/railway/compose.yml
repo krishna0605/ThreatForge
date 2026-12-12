@@ -1,0 +1,63 @@
+# The backend as Railway runs it: production settings, https, one CPU, 512 MB, a volume for
+# uploads, and the database and models as far away as they really are. It runs next to the normal
+# local system and uses its database. Started by `python local/start.py railway`.
+services:
+  far-away:
+    image: threatforge-local-backend
+    user: root  # port 443
+    entrypoint: ["python", "-u", "/far_away.py"]
+    volumes:
+      - ./railway/far_away.py:/far_away.py:ro
+      - certificate:/certificate
+    networks:
+      default:
+        aliases: [database.test, models.test]
+    healthcheck:
+      test: ["CMD", "test", "-s", "/certificate/certificate.pem"]
+      interval: 1s
+      retries: 20
+
+  railway-redis:
+    image: redis:8.2  # what Railway uses
+    command: ["redis-server", "--save", "60", "1", "--dir", "/data"]
+    volumes:
+      - railway-queue:/data
+
+  railway:
+    image: threatforge-local-backend
+    depends_on:
+      far-away: { condition: service_healthy }
+      railway-redis: { condition: service_started }
+    user: root  # RAILWAY_RUN_UID=0, start.sh gives the rights up
+    cpus: 1
+    mem_limit: 512m
+    memswap_limit: 512m
+    stop_grace_period: 30s
+    restart: always
+    environment:
+      PORT: 8080
+      RAILWAY_ENVIRONMENT_ID: local-test
+      FLASK_CONFIG: production
+      WEB_CONCURRENCY: 1
+      UPLOAD_FOLDER: /data/uploads
+      CORS_ORIGINS: https://threat-forge.vercel.app
+      FRONTEND_URL: https://threat-forge.vercel.app
+      REDIS_URL: redis://railway-redis:6379
+      SECRET_KEY: ${JWT_SECRET}
+      JWT_SECRET_KEY: ${JWT_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      SUPABASE_URL: https://database.test
+      SUPABASE_SERVICE_KEY: ${SERVICE_KEY}
+      ML_SERVICE_URL: https://models.test
+      ML_API_KEY: ${ML_API_KEY}
+      SSL_CERT_FILE: /certificate/certificate.pem
+      REQUESTS_CA_BUNDLE: /certificate/certificate.pem
+    volumes:
+      - railway-uploads:/data
+      - certificate:/certificate:ro
+    ports: ["127.0.0.1:5100:8080"]
+
+volumes:
+  certificate:
+  railway-queue:
+  railway-uploads:
