@@ -173,16 +173,13 @@ def get_scan(scan_id):
     mode = request.args.get('mode', 'detail')
 
     try:
-        scan = load_scan(scan_id, user_id)
-        if not scan:
-            return jsonify({'error': 'Scan not found'}), 404
-        files = load_files(scan_id)
         if mode == 'summary':
-            return jsonify(detail(scan, files)), 200
-
-        answer = detail(scan, files, load_findings(scan_id))
-        answer['research_evidence'] = assemble_research_evidence(
-            scan_id, answer['findings'], answer['files'], answer['score'])
+            scan = load_scan(scan_id, user_id)
+            answer = scan and detail(scan, load_files(scan_id))
+        else:
+            answer = whole_scan(scan_id, user_id)
+        if not answer:
+            return jsonify({'error': 'Scan not found'}), 404
         return jsonify(answer), 200
     except Exception:
         logger.exception("Failed to get scan details")
