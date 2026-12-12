@@ -40,7 +40,8 @@ def assemble_research_evidence(
     return _from_scan_findings(findings or [], files or [], score)
 
 
-def _indexed_model_output(scan_id: str) -> dict[str, Any] | None:
+def indexed_model_output(scan_id: str) -> dict[str, Any] | None:
+    """What the research pipeline stored about this scan, if anything."""
     try:
         result = (
             supabase.table("model_outputs")
