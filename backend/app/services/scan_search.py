@@ -142,8 +142,7 @@ def overview(user_id: str, offset_minutes: int = 0) -> dict:
             day['flagged'] += status == 'completed' and verdict in (SUSPICIOUS, MALICIOUS)
 
     found, severity = {}, dict.fromkeys(SERIOUS, 0)
-    for finding in _all_rows(supabase.table('findings').select('id,finding_type,severity,scans!inner(user_id)')
-                             .eq('scans.user_id', user_id).in_('severity', list(SERIOUS)).order('id')):
+    for finding in findings:
         found[finding['finding_type']] = found.get(finding['finding_type'], 0) + 1
         severity[finding['severity']] += 1
     return {
