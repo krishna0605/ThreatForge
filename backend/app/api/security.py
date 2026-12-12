@@ -12,6 +12,7 @@ from ..schemas.security import (
 from ..services import activity, allowlist, sessions
 from ..services.auth_service import token_session
 from ..services.second_step import accepts
+from ..services.together import together
 from ..supabase_client import supabase, user_auth
 from ..utils.auth import get_current_user_id
 from ..utils.crypto import CryptoError
@@ -173,9 +174,9 @@ def update_preferences():
 def get_allowlist():
     """The allowed networks, and whether they include the address of this request."""
     user_id = get_current_user_id()
-    entries = allowlist.networks(user_id)
+    entries, enabled = together(lambda: allowlist.networks(user_id), lambda: allowlist.is_on(user_id))
     return jsonify({
-        'enabled': allowlist.is_on(user_id),
+        'enabled': enabled,
         'entries': entries,
         'your_address': request.remote_addr,
         'covers_you': allowlist.covers(entries, request.remote_addr),
