@@ -4,6 +4,7 @@ import logging
 from flask import request
 
 from ..supabase_client import supabase
+from .together import together
 
 logger = logging.getLogger('threatforge.activity')
 
@@ -26,8 +27,7 @@ def record(user_id: str, action: str, resource_type: str | None = None,
 
 def recent(user_id: str, before: str | None = None, limit: int = 25) -> dict:
     """One page of both records together, newest first. `next` is where the following page starts."""
-    entries = []
-    for table, details in (('audit_logs', 'details'), ('activity_logs', 'metadata')):
+    def rows(table: str, details: str) -> list[dict]:
         columns = f'id, action, resource_type, resource_id, {details}, ip_address, created_at'
         query = supabase.table(table).select(columns).eq('user_id', user_id)
         if before:
