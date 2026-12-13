@@ -282,6 +282,11 @@ def _mitre_from_text(text: str) -> list[dict[str, str]]:
         ("registry", "T1112", "Modify Registry", "Defense Evasion"),
         ("packed", "T1027", "Obfuscated Files or Information", "Defense Evasion"),
         ("upx", "T1027", "Obfuscated Files or Information", "Defense Evasion"),
+        ("put code into other programs", "T1055", "Process Injection", "Defense Evasion"),
+        ("hidden in the colors", "T1027.003", "Steganography", "Defense Evasion"),
+        ("port scan", "T1046", "Network Service Discovery", "Discovery"),
+        ("password guessing", "T1110", "Brute Force", "Credential Access"),
+        ("flood of traffic", "T1498", "Network Denial of Service", "Impact"),
     ]
     seen = set()
     result = []
