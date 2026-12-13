@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from postgrest.exceptions import APIError
 
 from ..supabase_client import supabase
-from . import scan_progress
+from . import older_scans, scan_progress
 from .scan_checks import failed_checks
 from .verdict import WORST_FIRST
 
@@ -145,7 +145,13 @@ def summary(scan: dict) -> dict:
 def detail(scan: dict, files: list[dict] | None = None, findings: list[dict] | None = None,
            shared: bool = False) -> dict:
     """Everything one scan page needs. A shared page gets no private notes."""
-    result = stored_result(scan) if scan.get('status') == 'completed' else {}
+    finished = scan.get('status') == 'completed'
+    result = stored_result(scan) if finished else {}
+    shown = [present_finding(finding) for finding in findings or []]
+    checks = result.get('checks') or []
+    if finished and not result:
+        shown = older_scans.name_text_findings(shown)
+        checks = older_scans.checks_of(public_options(scan.get('options')), files or [], shown)
     answer = {
         **summary(scan),
         'options': public_options(scan.get('options')),
