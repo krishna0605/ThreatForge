@@ -152,9 +152,9 @@ def detail(scan: dict, files: list[dict] | None = None, findings: list[dict] | N
         'kind': result.get('kind'),
         'kind_label': result.get('kind_label'),
         'complete': result.get('complete'),
-        'checks': result.get('checks') or [],
+        'checks': checks,
         'files': [{key: file.get(key) for key in FILE_FIELDS} for file in files or []],
-        'findings': [present_finding(finding) for finding in findings or []],
+        'findings': shown,
     }
     if scan.get('status') == 'running':
         answer['progress'] = scan_progress.load(scan['id'])
