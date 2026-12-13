@@ -12,6 +12,9 @@ website on http://localhost:3000.
   inside a container. It takes about a minute and a half.
 - `python local/start.py installed 500` scans 500 programs of this Windows computer and lists the
   ones that raise a warning. More than 2% is a mistake. It takes a minute for every 90 programs.
+- `python local/start.py railway` starts the backend a second time, under the conditions it has on
+  Railway, and tests it with 40 people at once, a new version and a crash. It takes two minutes.
+  See [docs/railway.md](../docs/railway.md).
 - `python local/start.py stop` stops everything. `reset` also deletes the data.
 
 Nothing here uses a live service or sends email.
