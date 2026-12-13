@@ -268,6 +268,19 @@ def _clean_rule_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return cleaned
 
 
+def _words_of(finding: dict[str, Any]) -> str:
+    """What a finding says, without the names of its fields. Those would match every file alike."""
+    details = finding.get("details")
+    details = details if isinstance(details, dict) else {}
+    match = details.get("match") if isinstance(details.get("match"), dict) else {}
+    strings = details.get("strings") if isinstance(details.get("strings"), dict) else {}
+    words = [match.get("rule_name"), match.get("description"), *(strings.get("commands") or [])]
+    if not strings:
+        # The sentence about text inside a file is the same for all of them.
+        words += [finding.get("title"), finding.get("description")]
+    return " ".join(str(word) for word in words if word)
+
+
 def _mitre_from_text(text: str) -> list[dict[str, str]]:
     lowered = text.lower()
     mappings = [
