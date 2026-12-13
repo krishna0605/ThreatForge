@@ -147,9 +147,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Backend readiness (Render, wakes from sleep)
+      - name: Backend readiness (may have to wake up first)
         env:
-          BACKEND_URL: ${{ secrets.RENDER_PRODUCTION_URL }}
+          BACKEND_URL: ${{ secrets.BACKEND_PRODUCTION_URL || secrets.RENDER_PRODUCTION_URL }}
         run: |
           for attempt in $(seq 1 12); do
             if curl --fail --silent --show-error --max-time 30 "$BACKEND_URL/api/health/ready"; then
