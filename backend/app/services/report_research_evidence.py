@@ -291,7 +291,9 @@ def _mitre_from_text(text: str) -> list[dict[str, str]]:
     seen = set()
     result = []
     for token, technique_id, technique_name, tactic in mappings:
-        if token in lowered and technique_id not in seen:
+        # Short words also appear by chance inside longer ones.
+        named = re.search(rf"(?<![a-z0-9]){token}(?![a-z])", lowered) if len(token) < 4 else token in lowered
+        if named and technique_id not in seen:
             seen.add(technique_id)
             result.append(
                 {
