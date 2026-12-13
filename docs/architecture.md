@@ -19,7 +19,9 @@ flowchart LR
 - The **website** holds no data. Signed-in pages load everything from the backend. In development the requests go through `/api/proxy`, in production straight to the address in `NEXT_PUBLIC_API_URL`.
 - The **backend** is the only part that writes to the database. Row-level security is on for all tables, and people can only read their own rows.
 - The **scan worker** is a thread inside the backend. It takes jobs from Redis. Without Redis it uses a queue in memory.
-  While it works, a job stays in a list of its own in Redis. If the backend stops in the middle of a scan, another worker finds the job there within a minute and starts it again. A file that stops the backend twice is marked as failed.
+  While it works, a job stays in a list of its own in Redis. A worker that is asked to stop hands its open scan over at once. If it crashes, the next worker finds the job there within a minute and starts it again. A file that stops the backend twice is marked as failed.
+- The worker also sends the **weekly summary** on Monday mornings to everyone who asked for it. Redis remembers who got it, so nobody gets it twice.
+- Questions to the database that do not need each other are asked **at the same time** (`backend/app/services/together.py`), because each one is a trip over the network. The dashboard needs one round of trips, whatever the number of scans, up to 1,000. More scans need a second round.
 - The **analysis service** keeps nothing. It receives a file, keeps it in memory while it is rated, and returns numbers.
 
 ## One scan
@@ -38,6 +40,8 @@ flowchart LR
 4. The page asks for the state of the scan until it is finished. Failed checks can be run again as long as the file is still there.
 
 Files are read and never started.
+
+How the backend is hosted on Railway is described in [railway.md](railway.md).
 
 ## Models
 
