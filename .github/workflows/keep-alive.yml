@@ -1,7 +1,7 @@
 name: Keep Services Awake
 
 # Free tiers sleep when idle: Supabase pauses a project after ~7 days without
-# activity, Render spins the backend down, and the Hugging Face Space sleeps.
+# activity, and the Hugging Face Space sleeps. So does the backend on Render.
 # Every 3 days this wakes the backend through its readiness check, which also
 # queries Supabase, and pings the ML Space. A failed run means something is
 # down, and GitHub emails the repository owner.
@@ -29,10 +29,10 @@ jobs:
     steps:
       - name: Wake backend and Supabase (readiness check)
         env:
-          BACKEND_URL: ${{ secrets.RENDER_PRODUCTION_URL }}
+          BACKEND_URL: ${{ secrets.BACKEND_PRODUCTION_URL || secrets.RENDER_PRODUCTION_URL }}
         run: |
-          test -n "$BACKEND_URL" || { echo "RENDER_PRODUCTION_URL secret is not set"; exit 1; }
-          # Render cold starts take 30-60s; retry for up to ~4 minutes.
+          test -n "$BACKEND_URL" || { echo "BACKEND_PRODUCTION_URL secret is not set"; exit 1; }
+          # A sleeping backend takes 30-60s to start; retry for up to ~4 minutes.
           for attempt in $(seq 1 8); do
             if curl --fail --silent --show-error --max-time 30 "$BACKEND_URL/api/health/ready"; then
               echo
