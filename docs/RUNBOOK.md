@@ -82,7 +82,7 @@ docker compose build --no-cache backend
 ## Emergency Rollback
 
 1. **Vercel:** Dashboard → Project → Deployments → click "..." → Promote to Production
-2. **Render:** Dashboard → Service → Events → Rollback to a previous deploy
+2. **Render:** Dashboard → Service → Events → Rollback to a previous deploy. **Railway:** see [railway.md](railway.md)
 3. **HF Spaces:** GitHub → Actions → Release to Production → Run workflow, with an older commit as `ref`.
    Tick `without_ci` if that commit is older than the "CI passed" check.
 4. **Docker Compose:** `git checkout HEAD~1 -- docker-compose.yml && docker compose up -d`
