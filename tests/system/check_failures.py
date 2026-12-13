@@ -28,6 +28,7 @@ class Failures:
     def __init__(self, client: Client, compose: Callable):
         self.client, self.compose = client, compose
         self.started: list[str] = []
+        self.report: list[str] = []
 
     def upload(self, name: str, data: bytes) -> str:
         self.started.append(self.client.upload(name, data))
@@ -141,11 +142,11 @@ class Failures:
         assert self.client.result(self.upload('note.txt', b'The database is back.'))['complete']
 
 
-def run(client: Client, compose: Callable, names=CASES) -> int:
+def run(client: Client, compose: Callable, names=(), kind=Failures, cases=CASES) -> int:
     """Returns how many cases went wrong."""
-    failures, bad = Failures(client, compose), 0
-    for name in names or CASES:
-        case = getattr(failures, name)
+    failures, bad = kind(client, compose), 0
+    for name in names or cases:
+        case, failures.report = getattr(failures, name), []
         started = time.monotonic()
         try:
             case()
@@ -154,5 +155,7 @@ def run(client: Client, compose: Callable, names=CASES) -> int:
             wrong, bad = f'{type(error).__name__}: {error}', bad + 1
         seconds = time.monotonic() - started
         print(f"{'WRONG' if wrong else 'ok':5}  {case.__doc__.splitlines()[0]:86} {seconds:5.1f} s  {wrong}", flush=True)
+        for line in failures.report:
+            print(f'         {line}', flush=True)
     client.delete(failures.started)
     return bad
