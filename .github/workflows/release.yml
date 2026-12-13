@@ -1,7 +1,7 @@
 name: Release to Production
 
 # How ThreatForge ships (all services on free plans, no staging):
-#   - Vercel (frontend) and Render (backend) deploy automatically when main is pushed.
+#   - Vercel (frontend) and the backend deploy automatically when main is pushed.
 #   - The Hugging Face Space (ML service) changes only when this workflow runs.
 # Run this after pushing main: it verifies and uploads hf-ml-service/ to the
 # Space, waits for the models to load, then checks all three services.
@@ -10,7 +10,7 @@ name: Release to Production
 # from that commit and the release steps always come from main, so versions from
 # before these steps existed work too. Tick `without_ci` for a version that is
 # older than the "CI passed" check.
-# Roll back Vercel or Render: redeploy the previous deployment from their dashboards.
+# Roll back the website or the backend: redeploy the previous deployment from the dashboard.
 
 on:
   workflow_dispatch:
