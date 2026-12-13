@@ -69,7 +69,8 @@ def create_app(config_class=Config):
         cors_origins = [o.strip() for o in cors_origins if o.strip()]
     CORS(app, origins=cors_origins, supports_credentials=True,
          allow_headers=['Content-Type', 'Authorization', 'X-Correlation-ID', 'X-Request-ID'],
-         methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'])
+         methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+         max_age=7200)  # without it, browsers ask for permission before nearly every request
     socketio.init_app(app, cors_allowed_origins=cors_origins, async_mode='threading')
 
     # JWT blocklist check for revoked sessions
