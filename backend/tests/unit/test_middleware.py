@@ -115,3 +115,10 @@ class TestRateLimitStorage:
         config = self._reload_config(monkeypatch)
         assert config.Config.RATELIMIT_STORAGE_URI == 'memory://'
         assert config.TestingConfig.RATELIMIT_STORAGE_URI == 'memory://'
+
+
+def test_a_browser_may_remember_that_the_website_is_allowed(client):
+    answer = client.options('/api/scans', headers={
+        'Origin': 'https://threat-forge.vercel.app', 'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization'})
+    assert answer.status_code == 200 and answer.headers['Access-Control-Max-Age'] == '7200'
