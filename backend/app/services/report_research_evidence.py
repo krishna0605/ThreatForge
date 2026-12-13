@@ -1,6 +1,7 @@
 """Assemble report-safe research evidence for scan and report exports."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ..supabase_client import supabase
@@ -117,12 +118,7 @@ def _from_scan_findings(
     risk_score = (score_findings(ranked) if score is None else score) / 100
     task = _infer_task(ranked)
     rule_matches = _rule_matches_from_findings(ranked)
-    text = " ".join(
-        str(value)
-        for finding in ranked[:6]
-        for value in [finding.get("title"), finding.get("description"), finding.get("details")]
-        if value
-    )
+    text = " ".join(_words_of(finding) for finding in ranked)
 
     return {
         "enabled": True,
