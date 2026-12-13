@@ -126,6 +126,29 @@ def test_indexed_output_drops_absolute_artifact_paths():
     assert payload["top_features"][0]["feature"] == "flow_duration"
 
 
+def techniques(*findings):
+    evidence = assemble_research_evidence(None, [{"severity": "high", **finding} for finding in findings], [], 60)
+    return [row["technique_id"] for row in evidence["mitre_attack"]]
+
+
+def test_field_names_do_not_count_as_evidence():
+    details = {"strings": {"registry_keys": [], "commands": [], "urls": ["https://example.test"]}}
+    text = {"title": "Suspicious strings found (1)", "description": "URLs, IPs, registry keys", "details": details}
+    assert techniques(text, {"title": "Odd", "details": {"network_analysis": {"suspicious_dns": []}}}) == []
+
+
+def test_short_words_need_to_stand_alone():
+    assert techniques({"title": "Rule matched: abc2def", "description": "x"}) == []
+    assert techniques({"title": "Rule matched: C2_beacon", "description": "x"}) == ["T1071"]
+
+
+def test_techniques_come_from_what_was_found():
+    commands = {"title": "Commands", "details": {"strings": {"commands": ["powershell"]}}}
+    assert techniques(commands) == ["T1059"]
+    assert techniques({"title": "Port scan from 203.0.113.66"}) == ["T1046"]
+    assert techniques({"title": "Can put code into other programs"}) == ["T1055"]
+
+
 @pytest.mark.parametrize("path, shown", [
     ("experiments/runs/example/metrics.json", "experiments/runs/example/metrics.json"),
     ("C:/outside/raw/file.parquet", None),
