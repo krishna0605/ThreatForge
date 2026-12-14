@@ -393,15 +393,6 @@ function Network({ result, limit = 40 }: ViewProps) {
   );
 }
 
-const TEXT_GROUPS = [
-  ['commands', 'Commands'],
-  ['registry_keys', 'Registry paths'],
-  ['urls', 'Web addresses'],
-  ['ips', 'IP addresses'],
-  ['emails', 'Email addresses'],
-  ['suspicious_strings', 'Lines they were found in'],
-];
-
 function Text({ result, limit }: ViewProps) {
   const [filter, setFilter] = useState('');
   const wanted = filter.trim().toLowerCase();
