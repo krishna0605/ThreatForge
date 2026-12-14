@@ -294,12 +294,6 @@ function HiddenData({ result }: ViewProps) {
   );
 }
 
-const PORTS: Record<string, string> = {
-  20: 'File transfer', 21: 'File transfer', 22: 'Remote login', 23: 'Remote login, not encrypted', 25: 'Email', 53: 'Website names',
-  80: 'Web', 123: 'Clock', 139: 'Windows sharing', 443: 'Web, encrypted', 445: 'Windows sharing', 3389: 'Remote desktop', 8080: 'Web',
-};
-const busiest = (counts: Record<string, number> = {}) => Object.entries(counts).sort(([, a], [, b]) => b - a);
-
 function Ranking({ title, counts, name, note, limit }: {
   title: string;
   counts?: Record<string, number>;
@@ -346,10 +340,6 @@ interface Pattern {
   connections: number;
   seconds: number;
 }
-
-const PATTERNS: Record<string, string> = {
-  port_scan: 'Port scan', address_scan: 'Search for computers', flood: 'Flood of traffic', password_guessing: 'Password guessing',
-};
 
 function Network({ result, limit = 40 }: ViewProps) {
   const odd: string[] = result.suspicious_dns ?? [];
