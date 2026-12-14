@@ -1,11 +1,14 @@
+import { ExternalLink } from 'lucide-react';
+import { Facts } from '@/components/site/Pieces';
 import { Wordmark } from '@/components/site/Logo';
+import { checksInOrder, indicatorsOf, recordOf, scoreReasons, SEVERITY_NAMES, SEVERITY_POINTS } from '@/lib/evidence';
 import { fullDate } from '@/lib/format';
-import { explain, techniquesOf } from '@/lib/scanResult';
-import type { ScanDetail } from '@/lib/scans';
+import { explain, findingsOf, techniquesOf } from '@/lib/scanResult';
+import type { Check, ScanDetail } from '@/lib/scans';
 import { CheckDetail } from './CheckDetail';
-import { CheckTable } from './Checks';
-import { FileFacts } from './FileFacts';
-import { Findings } from './Findings';
+import { CheckState, CheckTable } from './Checks';
+import { CopyButton, FactList, FileFacts } from './FileFacts';
+import { Findings, SeverityTag } from './Findings';
 import { ScoreScale, VerdictTag } from './Verdict';
 
 export const REPORT_NOTE =
