@@ -1,17 +1,21 @@
+import { functionsOf, SEVERITY_NAMES } from '@/lib/evidence';
 import { isSerious } from '@/lib/scanResult';
 import type { Finding } from '@/lib/scans';
 
-const SEVERITY: Record<Finding['severity'], { label: string; look: string }> = {
-  critical: { label: 'Critical', look: 'bg-danger-soft text-danger' },
-  high: { label: 'High', look: 'bg-danger-soft text-danger' },
-  medium: { label: 'Medium', look: 'bg-caution-soft text-caution' },
-  low: { label: 'Low', look: 'bg-soft text-body' },
-  info: { label: 'Note', look: 'bg-soft text-body' },
+const LOOKS: Record<Finding['severity'], string> = {
+  critical: 'bg-danger-soft text-danger',
+  high: 'bg-danger-soft text-danger',
+  medium: 'bg-caution-soft text-caution',
+  low: 'bg-soft text-body',
+  info: 'bg-soft text-body',
 };
 
 export function SeverityTag({ severity }: { severity: Finding['severity'] }) {
-  const { label, look } = SEVERITY[severity] ?? SEVERITY.info;
-  return <span className={`inline-block rounded-md px-2 py-0.5 text-sm font-medium ${look}`}>{label}</span>;
+  return (
+    <span className={`inline-block rounded-md px-2 py-0.5 text-sm font-medium ${LOOKS[severity] ?? LOOKS.info}`}>
+      {SEVERITY_NAMES[severity] ?? SEVERITY_NAMES.info}
+    </span>
+  );
 }
 
 /** The reasons for the score, worst first. */
