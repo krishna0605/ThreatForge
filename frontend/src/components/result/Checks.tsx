@@ -1,19 +1,15 @@
 import {
   Activity, BrainCircuit, Check as Tick, ChevronRight, CircleAlert, CircleDashed, FileText, Fingerprint, Image, Info, Layers, LoaderCircle, Minus, Network, type LucideIcon,
 } from 'lucide-react';
+import { shortTime } from '@/lib/format';
 import { describeState, toneFill, toneText } from '@/lib/scanResult';
 import type { Check, ScanDetail } from '@/lib/scans';
 
-const ICONS: Record<string, LucideIcon> = {
-  'Nothing found': Tick,
-  'Found something': CircleAlert,
-  'Small sign': Info,
-  'Could not run': CircleDashed,
-};
+const ICONS: Partial<Record<Check['state'], LucideIcon>> = { clear: Tick, found: CircleAlert, failed: CircleDashed };
 
 export function CheckState({ check, scan, short = false }: { check: Check; scan: Pick<ScanDetail, 'findings'>; short?: boolean }) {
   const { label, tone } = describeState(check, scan);
-  const Icon = ICONS[label] ?? Minus;
+  const Icon = check.state === 'found' && tone === 'neutral' ? Info : (ICONS[check.state] ?? Minus);
   return (
     <span className={`inline-flex items-center gap-2 whitespace-nowrap ${toneText[tone]}`}>
       <Icon size={16} strokeWidth={2} className="shrink-0" />
