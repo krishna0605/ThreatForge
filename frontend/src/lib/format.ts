@@ -19,6 +19,9 @@ export function duration(seconds?: number | null) {
   return seconds < 60 ? `${Math.round(seconds)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
 }
 
+/** How long one check took. Most need a few thousandths of a second. */
+export const shortTime = (ms: number) => (ms < 1000 ? `${Math.max(Math.round(ms), 1)} ms` : duration(ms / 1000));
+
 export const fullDate = (when: string | Date) =>
   new Date(when).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
