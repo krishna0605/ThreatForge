@@ -66,11 +66,55 @@ export default function ReportDocument({ scan, children }: { scan: ScanDetail; c
   );
 }
 
-function Chapter({ title, children }: { title: string; children: React.ReactNode }) {
+const techniqueUrl = (id: string) => `https://attack.mitre.org/techniques/${id.replace('.', '/')}/`;
+
+function Score({ scan, reasons }: { scan: ScanDetail; reasons: string[] }) {
+  const worst = scan.findings[0]?.severity;
   return (
-    <section className="border-t border-line py-8 print:py-5">
-      <h2 className="heading mb-5 print:mb-3">{title}</h2>
-      {children}
-    </section>
+    <div className="grid gap-x-12 gap-y-6 sm:grid-cols-[1fr_240px]">
+      <div className="max-w-[68ch] space-y-3">
+        {reasons.map((reason) => (
+          <p key={reason}>{reason}</p>
+        ))}
+      </div>
+      <dl aria-label="Points for each severity" className="divide-y divide-line">
+        {SEVERITY_POINTS.map(([severity, from, to]) => (
+          <div key={severity} className={`flex justify-between gap-4 py-1.5 ${severity === worst ? 'font-medium text-ink' : 'text-mute'}`}>
+            <dt>{SEVERITY_NAMES[severity]}</dt>
+            <dd className="tabular-nums">
+              {from} to {to}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** One check with its findings and everything it stored, also when it found nothing. */
+function OneCheck({ scan, check }: { scan: ScanDetail; check: Check }) {
+  const findings = findingsOf(scan, check.id);
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <CheckState check={check} scan={scan} />
+        <p>{check.reason}</p>
+      </div>
+      {findings.length > 0 && (
+        <ul className="mt-4 space-y-2">
+          {findings.map((finding) => (
+            <li key={finding.id} className="flex items-baseline gap-3">
+              <SeverityTag severity={finding.severity} />
+              <span className="min-w-0 text-ink [overflow-wrap:anywhere]">{finding.title}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {check.result && (
+        <div className="mt-6 print:mt-4">
+          <CheckDetail check={check} limit={MOST_ENTRIES} />
+        </div>
+      )}
+    </>
   );
 }
