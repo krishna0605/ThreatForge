@@ -18,7 +18,7 @@ export function Folds({ items }: { items: { title: string; body: React.ReactNode
 
 export function Facts({ head, rows, caption }: { head: string[]; rows: React.ReactNode[][]; caption: string }) {
   return (
-    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-xl border border-line">
+    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-xl border border-line print:break-inside-avoid">
       <table className="facts">
         <caption className="sr-only">{caption}</caption>
         <thead>
