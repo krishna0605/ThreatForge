@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { randomnessOf } from '@/lib/evidence';
 import { duration, fileSize, fullDate } from '@/lib/format';
 import type { ScanDetail } from '@/lib/scans';
 
@@ -50,8 +51,10 @@ export function FileFacts({ scan }: { scan: ScanDetail }) {
           ['Contents', about?.magic_description],
           ['Size', file.file_size === null ? null : `${fileSize(file.file_size)} (${file.file_size.toLocaleString()} bytes)`],
           ['Type', file.mime_type],
+          ['Randomness', randomnessOf(scan)],
           ['Scanned', fullDate(scan.created_at)],
           ['Took', duration(scan.duration_seconds)],
+          ['Scan ID', <code key="id" className="font-mono text-[0.8125rem]">{scan.id}</code>],
         ]}
       />
       {hash && (
