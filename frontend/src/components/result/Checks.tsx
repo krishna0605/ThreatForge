@@ -58,10 +58,11 @@ export function CheckTable({ scan }: { scan: ScanDetail }) {
   return (
     <ul className="divide-y divide-line">
       {scan.checks.map((check) => (
-        <li key={check.id} className="grid items-start gap-x-6 gap-y-0.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[180px_152px_1fr] print:break-inside-avoid">
+        <li key={check.id} className="grid items-start gap-x-6 gap-y-0.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[180px_140px_1fr_64px] print:break-inside-avoid">
           <span className="font-medium text-ink">{check.name}</span>
           <CheckState check={check} scan={scan} />
           <span className="[overflow-wrap:anywhere]">{check.reason}</span>
+          {typeof check.ms === 'number' && <span className="text-mute tabular-nums sm:text-right">{shortTime(check.ms)}</span>}
         </li>
       ))}
     </ul>
