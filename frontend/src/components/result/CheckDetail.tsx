@@ -163,10 +163,11 @@ function Program({ result, limit = 40 }: ViewProps) {
       <Part title="Sections" note="The parts of the program file. Code with a randomness above 7.2 is packed or encrypted.">
         <Facts
           caption="Sections of the program"
-          head={['Name', 'Size in the file', 'Randomness', 'Runs as code']}
-          rows={sections.slice(0, limit).map(({ name, raw_size, entropy, executable }) => [
+          head={['Name', 'Size in the file', 'Size in memory', 'Randomness', 'Runs as code']}
+          rows={sections.slice(0, limit).map(({ name, raw_size, virtual_size, entropy, executable }) => [
             <code key="name" className="font-mono text-[0.875rem]">{name || '(no name)'}</code>,
             fileSize(raw_size),
+            fileSize(virtual_size),
             <span key="entropy" className={executable && entropy > 7.2 ? 'font-medium text-danger' : ''}>
               {entropy.toFixed(2)}
               {executable && entropy > 7.2 && ', packed'}
@@ -209,7 +210,7 @@ function Rules({ result, limit = 40 }: ViewProps) {
             <SeverityTag severity={match.severity as Finding['severity']} />
             {match.category && <span className="text-mute">{match.category}</span>}
           </div>
-          <Lines items={(match.matched_strings ?? []).map(String)} limit={limit} empty="The rule matched the file as a whole, not a piece of text." />
+          <Matches rule={match} limit={limit} />
         </Part>
       ))}
     </>
