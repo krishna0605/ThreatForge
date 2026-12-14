@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { Facts } from '@/components/site/Pieces';
+import { busiest, matchesOf, MODEL_WORDS, PATTERNS, PORTS, TEXT_GROUPS } from '@/lib/evidence';
 import { duration, fileSize, plural } from '@/lib/format';
 import type { Check, Finding } from '@/lib/scans';
 import { FactList } from './FileFacts';
@@ -96,8 +97,6 @@ function Randomness({ result }: ViewProps) {
   );
 }
 
-const MODEL_WORDS: Record<string, string> = { safe: 'No concern', suspicious: 'Suspicious', malicious: 'Malicious' };
-
 function Malware({ result }: ViewProps) {
   const reasons: string[] = result.reasons ?? [];
   const { functions, libraries, signed } = result.features ?? {};
@@ -157,6 +156,8 @@ function Program({ result, limit = 40 }: ViewProps) {
           ['Libraries', libraries.length],
           ['Functions used', result.import_count],
           ['Starts at', <code key="entry" className="font-mono text-[0.875rem]">{result.entry_point}</code>],
+          ['Loaded at', result.image_base && <code key="base" className="font-mono text-[0.875rem]">{result.image_base}</code>],
+          ['Made with .NET', result.dotnet === undefined ? null : result.dotnet ? 'Yes' : 'No'],
         ]}
       />
       <Part title="Sections" note="The parts of the program file. Code with a randomness above 7.2 is packed or encrypted.">
