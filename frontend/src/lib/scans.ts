@@ -33,6 +33,13 @@ export interface Check {
   result?: any;
 }
 
+/** Bytes that a rule matched, written as hex digits, and where they are in the file. */
+export interface MatchedPlace {
+  data: string;
+  identifier?: string;
+  offset?: number;
+}
+
 export interface Finding {
   id: string;
   finding_type: string;
@@ -42,7 +49,7 @@ export interface Finding {
   remediation: string | null;
   confidence: number | null;
   details: Record<string, unknown>;
-  rule_matches?: { rule_name: string; matched_strings: string[] | null }[];
+  rule_matches?: { rule_name: string; matched_strings: (MatchedPlace | string)[] | null }[];
 }
 
 export interface Evidence {
