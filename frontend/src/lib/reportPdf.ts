@@ -1,10 +1,12 @@
 /** Turns finished scans into one PDF with the same parts and words as the report page. */
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { REPORT_NOTE } from '@/components/result/ReportDocument';
+import { INDICATORS_NOTE, REPORT_NOTE, TECHNIQUES_NOTE } from '@/components/result/ReportDocument';
+import { checksInOrder, functionsOf, indicatorsOf, randomnessOf, recordOf, scoreReasons, SEVERITY_NAMES, SEVERITY_POINTS } from './evidence';
 import { LOGO_PATH } from './logo';
-import { duration, fileSize, fullDate } from './format';
-import { describeResult, describeState, explain, isSerious, SCORE_RANGES, shownScore, techniquesOf, type Tone } from './scanResult';
+import { duration, fileSize, fullDate, shortTime } from './format';
+import { tablesOf, type Table } from './reportChapters';
+import { describeResult, describeState, explain, findingsOf, isSerious, SCORE_RANGES, shownScore, techniquesOf, type Tone } from './scanResult';
 import type { Finding, ScanDetail } from './scans';
 
 type Color = [number, number, number];
@@ -16,7 +18,6 @@ const LINE: Color = [221, 227, 238];
 const BLUE: Color = [32, 79, 255];
 const TONES: Record<Tone, Color> = { good: [15, 115, 84], warning: [138, 74, 6], bad: [179, 38, 61], neutral: MUTE };
 const PALE: Color[] = [[195, 220, 212], [226, 210, 193], [236, 201, 207]];
-const SEVERITY = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Note' };
 
 const SEVERITY_COLORS: Partial<Record<Finding['severity'], Color>> = { critical: TONES.bad, high: TONES.bad, medium: TONES.warning };
 
@@ -29,6 +30,7 @@ const plain = (text: unknown) =>
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201c\u201d]/g, '"')
     .replace(/[\u202f\u00a0]/g, ' ')
+    .replace(/\u2026/g, '...')
     .replace(/[^\n\x20-\x7e\xa1-\xff]/g, '?');
 
 /** The mark as a small picture, or nothing where the browser cannot draw it. */
