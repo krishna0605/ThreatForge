@@ -217,8 +217,22 @@ function Rules({ result, limit = 40 }: ViewProps) {
   );
 }
 
-function Lines({ items, limit, empty }: { items: string[]; limit: number; empty?: string }) {
-  if (!items.length) return empty ? <p>{empty}</p> : null;
+function Matches({ rule, limit }: { rule: Result; limit: number }) {
+  const found = matchesOf(rule);
+  if (!found.length) return <p>The rule matched the file as a whole, not a piece of text.</p>;
+  return (
+    <Facts
+      caption={`What ${rule.rule_name} matched`}
+      head={['What matched', 'Where in the file']}
+      rows={found.slice(0, limit).map(([text, places]) => [
+        <code key="text" className="font-mono text-[0.8125rem] leading-5 wrap-break-word text-ink">{text}</code>,
+        places,
+      ])}
+    />
+  );
+}
+
+function Lines({ items, limit }: { items: string[]; limit: number }) {
   return (
     <ul className="divide-y divide-line rounded-xl border border-line">
       {items.slice(0, limit).map((item, i) => (
