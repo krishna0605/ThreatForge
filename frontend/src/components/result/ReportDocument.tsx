@@ -43,34 +43,24 @@ export default function ReportDocument({ scan, children }: { scan: ScanDetail; c
         <ScoreScale scan={scan} />
       </div>
 
-      <Chapter title="Findings">
-        {scan.findings.length ? <Findings findings={scan.findings} /> : <p>No check found anything that adds to the score.</p>}
-      </Chapter>
-      <Chapter title="File">
-        <FileFacts scan={scan} />
-      </Chapter>
-      <Chapter title="What was checked">
-        <CheckTable scan={scan} />
-      </Chapter>
-      {evidence.map((check) => (
-        <Chapter key={check.id} title={check.name}>
-          <CheckDetail check={check} limit={12} />
-        </Chapter>
+      <nav aria-label="In this report" className="border-t border-line py-6 print:hidden">
+        <ul className="gap-x-10 sm:columns-3">
+          {chapters.map(({ id, title: name }) => (
+            <li key={id} className="py-1">
+              <a href={`#${id}`} className="link">
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {chapters.map(({ id, title: name, body }) => (
+        <section key={id} id={id} className="scroll-mt-24 border-t border-line py-8 print:py-5">
+          <h2 className="heading mb-5 print:mb-3">{name}</h2>
+          {body}
+        </section>
       ))}
-      {techniques.length > 0 && (
-        <Chapter title="Related attack techniques">
-          <p className="mb-4">From the MITRE ATT&CK catalog, matched by the words in the findings. They show where to read more, not what the file did.</p>
-          <ul className="divide-y divide-line">
-            {techniques.map(({ technique_id, technique_name, tactic }) => (
-              <li key={technique_id} className="grid grid-cols-[72px_1fr] gap-x-4 py-2 sm:grid-cols-[72px_1fr_1fr]">
-                <span className="font-mono text-[0.875rem] text-ink">{technique_id}</span>
-                <span className="text-ink">{technique_name}</span>
-                <span className="text-mute max-sm:col-start-2">{tactic}</span>
-              </li>
-            ))}
-          </ul>
-        </Chapter>
-      )}
       <p className="border-t border-line pt-6 text-sm text-mute">{REPORT_NOTE}</p>
     </article>
   );
