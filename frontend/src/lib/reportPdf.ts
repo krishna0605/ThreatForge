@@ -90,25 +90,42 @@ class Page {
     this.y += gap;
   }
 
-  heading(value: string) {
-    this.room(24);
-    this.doc.setDrawColor(...LINE);
-    this.doc.line(LEFT, this.y, RIGHT, this.y);
-    this.y += 7;
+  /** `next` is the space that has to fit below, so that no heading stands alone at the end of a page. */
+  heading(value: string, next = 24) {
+    this.room(14 + next);
+    if (this.y > TOP) {
+      this.doc.setDrawColor(...LINE);
+      this.doc.line(LEFT, this.y, RIGHT, this.y);
+      this.y += 7;
+    }
     this.text(value, { size: 13, color: INK, bold: true, gap: 3 });
   }
 
-  table(body: string[][], widths: number[], head?: string[], colorOf?: (row: number, column: number) => Color | undefined) {
+  /** The last column takes the space that is left. */
+  table({ title, note, head, rows, widths, code = [] }: Table, colorOf?: (row: number, column: number) => Color | undefined) {
+    if (title) {
+      this.room(30);
+      this.text(title, { size: 10.5, color: INK, bold: true, gap: 1 });
+    }
+    if (note) this.text(note, { size: 9.5, gap: 2 });
+    if (!rows.length) {
+      this.y += 5;
+      return;
+    }
+    const all = [...widths, WIDTH - widths.reduce((sum, width) => sum + width, 0)];
     autoTable(this.doc, {
       startY: this.y,
       margin: { left: LEFT, right: 210 - RIGHT, top: TOP, bottom: 297 - BOTTOM },
       theme: 'plain',
       head: head && [head],
-      body: body.map((row) => row.map(plain)),
+      body: rows.map((row) => row.map(plain)),
+      rowPageBreak: 'avoid',
       styles: { font: 'helvetica', fontSize: 9, textColor: BODY, cellPadding: { top: 1.8, bottom: 1.8, left: 0, right: 4 }, overflow: 'linebreak', lineColor: LINE },
       headStyles: { textColor: MUTE, fontStyle: 'normal' },
       bodyStyles: { lineWidth: { top: 0.2 } },
-      columnStyles: Object.fromEntries(widths.map((cellWidth, i) => [i, { cellWidth, ...(i === 0 && { textColor: INK }) }])),
+      columnStyles: Object.fromEntries(
+        all.map((cellWidth, i) => [i, { cellWidth, ...((i === 0 || code.includes(i)) && { textColor: INK }), ...(code.includes(i) && { font: 'courier', fontSize: 8.5 }) }]),
+      ),
       didParseCell: ({ section, row, column, cell }) => {
         const color = section === 'body' && colorOf?.(row.index, column.index);
         if (color) cell.styles.textColor = color;
