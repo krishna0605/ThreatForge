@@ -2,6 +2,7 @@
  * How the app words a scan result. The backend decides the score and the verdict, and stores
  * how every check ended. Nothing in the app works out a score of its own.
  */
+import { plural } from './format';
 import type { Check, Finding, ScanDetail } from './scans';
 
 export type Verdict = 'clean' | 'suspicious' | 'malicious' | 'incomplete';
@@ -74,7 +75,8 @@ export const techniquesOf = (scan: Pick<ScanDetail, 'findings' | 'research_evide
 export function describeState(check: Pick<Check, 'id' | 'state'>, scan: Pick<ScanDetail, 'findings'>) {
   if (check.state === 'found') {
     const found = findingsOf(scan, check.id);
-    if (found.length && !found.some(isSerious)) return { label: 'Small sign', tone: 'neutral' as Tone };
+    if (found.length && !found.some(isSerious)) return { label: plural(found.length, 'small sign'), tone: 'neutral' as Tone };
+    if (found.length) return { label: plural(found.length, 'finding'), tone: 'bad' as Tone };
   }
   return STATES[check.state];
 }
