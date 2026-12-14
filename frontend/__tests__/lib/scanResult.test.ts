@@ -36,8 +36,8 @@ describe('describeState', () => {
     const check = aCheck('strings', 'found');
     const small = aScan({ findings: [aFinding({ finding_type: 'strings', severity: 'low' })] });
     const serious = aScan({ findings: [aFinding({ finding_type: 'strings', severity: 'high' })] });
-    expect(describeState(check, small)).toEqual({ label: 'Small sign', tone: 'neutral' });
-    expect(describeState(check, serious)).toEqual({ label: 'Found something', tone: 'bad' });
+    expect(describeState(check, small)).toEqual({ label: '1 small sign', tone: 'neutral' });
+    expect(describeState(check, serious)).toEqual({ label: '1 finding', tone: 'bad' });
     expect(findingsOf(small, 'rules')).toEqual([]);
   });
 });
