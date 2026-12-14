@@ -13,12 +13,86 @@ import { ScoreScale, VerdictTag } from './Verdict';
 
 export const REPORT_NOTE =
   'This report describes what automatic checks found in one file at one moment. It supports a decision, but it is not proof that the file is safe or harmful.';
+export const TECHNIQUES_NOTE =
+  'From the MITRE ATT&CK catalog, matched by the words in the findings. They show where to read more, not what the file did.';
+export const INDICATORS_NOTE =
+  'Values from this file to search for in other tools, such as a firewall log. Ordinary files contain addresses too, so check each one before you block it.';
 
-/** A finished scan as one document, for reading, sharing and printing. */
+/** The most entries of one list. The checks themselves store hardly more than this. */
+const MOST_ENTRIES = 100;
+
+/** A finished scan as one document with all its evidence, for reading, sharing and printing. */
 export default function ReportDocument({ scan, children }: { scan: ScanDetail; children?: React.ReactNode }) {
   const { title, text, next } = explain(scan);
-  const evidence = scan.checks.filter((check) => check.state === 'found' && check.id !== 'file' && check.result);
+  const reasons = scoreReasons(scan);
+  const indicators = indicatorsOf(scan);
   const techniques = techniquesOf(scan);
+
+  const chapters: { id: string; title: string; body: React.ReactNode }[] = [
+    {
+      id: 'findings',
+      title: 'Findings',
+      body: scan.findings.length ? <Findings findings={scan.findings} /> : <p>No check found anything that adds to the score.</p>,
+    },
+    ...(reasons.length ? [{ id: 'score', title: 'How the score came about', body: <Score scan={scan} reasons={reasons} /> }] : []),
+    { id: 'file', title: 'File', body: <FileFacts scan={scan} /> },
+    {
+      id: 'checks',
+      title: 'What was checked',
+      body: (
+        <>
+          <CheckTable scan={scan} />
+          <FactList items={recordOf(scan)} className="mt-6 border-t border-line pt-5" />
+        </>
+      ),
+    },
+    ...checksInOrder(scan).map((check) => ({ id: check.id, title: check.name, body: <OneCheck scan={scan} check={check} /> })),
+    {
+      id: 'indicators',
+      title: 'Indicators',
+      body: (
+        <>
+          <p className="max-w-[68ch]">{INDICATORS_NOTE}</p>
+          <div className="my-4 flex justify-end print:hidden">
+            <CopyButton text={indicators.map(({ kind, value }) => `${kind}\t${value}`).join('\n')} label="Copy all" />
+          </div>
+          <Facts
+            caption="Indicators"
+            head={['Kind', 'Value']}
+            rows={indicators.map(({ kind, value }) => [
+              <span key="kind" className="whitespace-nowrap">{kind}</span>,
+              <code key="value" className="font-mono text-[0.8125rem] leading-5 break-all text-ink">{value}</code>,
+            ])}
+          />
+        </>
+      ),
+    },
+    ...(techniques.length
+      ? [
+          {
+            id: 'techniques',
+            title: 'Related attack techniques',
+            body: (
+              <>
+                <p className="mb-4 max-w-[68ch]">{TECHNIQUES_NOTE}</p>
+                <ul className="divide-y divide-line">
+                  {techniques.map(({ technique_id = '', technique_name, tactic }) => (
+                    <li key={technique_id} className="grid grid-cols-[104px_1fr] gap-x-4 py-2 sm:grid-cols-[104px_1fr_1fr]">
+                      <a href={techniqueUrl(technique_id)} target="_blank" rel="noreferrer" className="link self-start font-mono text-[0.875rem]">
+                        {technique_id}
+                        <ExternalLink size={14} strokeWidth={1.75} className="print:hidden" />
+                      </a>
+                      <span className="text-ink">{technique_name}</span>
+                      <span className="text-mute max-sm:col-start-2">{tactic}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <article className="panel mx-auto max-w-[900px] px-6 py-8 sm:px-12 sm:py-12 print:max-w-none print:border-0 print:p-0 print:shadow-none">
