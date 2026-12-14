@@ -34,7 +34,7 @@ def checks_of(options: dict, files: list[dict], findings: list[dict]) -> list[di
     for check_id, name in NAMES.items():
         own = found.get(check_id, [])
         if own:
-            state, reason = FOUND, f"{len(own)} finding{'' if len(own) == 1 else 's'} from an earlier version."
+            state, reason = FOUND, 'Found by an earlier version of ThreatForge.'
         elif options.get(SWITCH_OF.get(check_id)) is False:
             state, reason = OFF, 'Switched off for this scan.'
         elif check_id == 'entropy' and entropy is not None:
