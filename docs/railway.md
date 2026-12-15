@@ -36,15 +36,15 @@ The new version has to be on GitHub first, and the database needs all migrations
    railway config plan
    railway config apply
    ```
-4. **Address.** `railway domain --service backend` creates one that ends in `.up.railway.app`.
-5. **Check.** All three parts have to be "ready":
+5. **Address.** `railway domain --service backend` creates one that ends in `.up.railway.app`.
+6. **Check.** All three parts have to be "ready":
    ```bash
    curl https://ADDRESS.up.railway.app/api/health/ready
    ```
-6. **Website.** In Vercel → Settings → Environment Variables, replace the Render address with the new one in `NEXT_PUBLIC_API_URL` and `BACKEND_URL`. Write down the old values. Then Deployments → Redeploy. The address is built into the website, so nothing changes before that.
-7. **Try it.** Sign in, scan a file, open its report, and look at Settings → Security: the address of your session has to be your own.
-8. **GitHub.** Add the new address as the secret `BACKEND_PRODUCTION_URL`. The scheduled checks use it from then on.
-9. **Email.** Weekly summaries go out on Monday mornings when `RESEND_API_KEY` is set. Set it for one backend only, or people get them twice.
+7. **Website.** In Vercel → Settings → Environment Variables, replace the Render address with the new one in `NEXT_PUBLIC_API_URL` and `BACKEND_URL`: only `https://ADDRESS.up.railway.app`, without `/api` and without a slash at the end. Write down the old values. Then Deployments → Redeploy. The address is built into the website, so nothing changes before that.
+8. **Try it.** Sign in, scan a file, open its report, and look at Settings → Security: the address of your session has to be your own.
+9. **Scheduled checks.** Add the new address as the GitHub secret `BACKEND_PRODUCTION_URL`. The checks use it from then on.
+10. **Email.** Weekly summaries go out on Monday mornings when `RESEND_API_KEY` is set. Set it for one backend only, or people get them twice.
 
 Set a hard limit under [Workspace → Usage](https://railway.com/workspace/usage) if you want to be sure. When it is reached, Railway stops everything in the workspace.
 
@@ -59,6 +59,6 @@ Scans that wait on Railway are still finished there. After the week without trou
 
 ## Afterwards
 
-- A push to `main` that changes `backend/` starts a new version. The old version stops first, because only one can use the volume, so there is a gap of a few seconds. If the new version does not answer, the deployment is marked as failed: roll back.
+- A push to `main` that changes `backend/` starts a new version, as soon as the checks on GitHub are green. If one fails, the old version keeps running. The old version stops first, because only one can use the volume, so there is a gap of a few seconds. If the new version does not answer, the deployment is marked as failed: roll back.
 - An older version: Railway → backend → Deployments → ⋮ → Rollback. The Hobby plan keeps old versions for 72 hours. After that, undo the commit on GitHub instead.
 - Changes to the setup go into `.railway/railway.ts`, then `railway config plan` and `railway config apply`. Railway stops reading the older `railway.toml` files on 1 January 2027, so there is none.
