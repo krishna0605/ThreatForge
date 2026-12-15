@@ -1,5 +1,6 @@
--- Proves who can see and change what: signed-in people reach only their own
--- rows, visitors reach nothing. Everything here is rolled back at the end.
+-- Proves who can see and change what: browsers reach no table at all, and should
+-- they ever get access again, people see only their own rows. Everything here is
+-- rolled back at the end.
 BEGIN;
 
 CREATE SCHEMA checks;
@@ -87,8 +88,9 @@ BEGIN
         IF has_table_privilege('anon', t.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') THEN
             RAISE EXCEPTION 'FAILED: visitors have access to public.%', t.relname;
         END IF;
-        IF has_table_privilege('authenticated', t.oid, 'INSERT, UPDATE, DELETE, TRUNCATE') THEN
-            RAISE EXCEPTION 'FAILED: signed-in people can change public.% directly', t.relname;
+        IF has_table_privilege('authenticated', t.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
+            OR has_any_column_privilege('authenticated', t.oid, 'SELECT, INSERT, UPDATE') THEN
+            RAISE EXCEPTION 'FAILED: signed-in people have direct access to public.%', t.relname;
         END IF;
         EXECUTE format('SELECT count(*) FROM public.%I', t.relname) INTO row_total;
         IF row_total = 0 THEN
