@@ -203,39 +203,80 @@ function writeReport(page: Page, scan: ScanDetail, mark: string | null) {
   });
   page.y += 2;
 
-  page.heading('File');
-  page.table(
-    (
+  const reasons = scoreReasons(scan);
+  if (reasons.length) {
+    page.heading('How the score came about', 50);
+    reasons.forEach((reason) => page.text(reason, { gap: 1.5 }));
+    page.y += 2;
+    page.table(
+      { rows: SEVERITY_POINTS.map(([severity, from, to]) => [SEVERITY_NAMES[severity], `${from} to ${to} points`]), widths: [48] },
+      (row) => (SEVERITY_POINTS[row][0] === scan.findings[0]?.severity ? INK : MUTE),
+    );
+  }
+
+  page.heading('File', 60);
+  page.table({
+    rows: (
       [
         ['Name', file?.filename],
         ['Kind', scan.kind_label],
+        ['Contents', scan.checks.find(({ id }) => id === 'file')?.result?.magic_description],
         ['Size', file?.file_size && `${fileSize(file.file_size)} (${file.file_size.toLocaleString('en-US')} bytes)`],
         ['Type', file?.mime_type],
+        ['Randomness', randomnessOf(scan)],
         ['SHA-256', file?.file_hash_sha256],
+        ['Scanned', fullDate(scan.created_at)],
         ['Took', duration(scan.duration_seconds)],
+        ['Scan ID', scan.id],
       ] as [string, string | null | undefined][]
     ).filter((row): row is [string, string] => !!row[1]),
-    [40, WIDTH - 40],
-  );
+    widths: [48],
+  });
 
-  page.heading('What was checked');
-  page.table(
-    scan.checks.map((check) => [check.name, describeState(check, scan).label, check.reason]),
-    [42, 34, WIDTH - 76],
-    undefined,
-    (row, column) => (column === 1 ? TONES[describeState(scan.checks[row], scan).tone] : undefined),
-  );
-
-  const evidence = evidenceOf(scan);
-  if (evidence.length) {
-    page.heading('Evidence');
-    page.table(evidence, [42, WIDTH - 42]);
+  page.heading('What was checked', 60);
+  if (scan.checks.length) {
+    page.table(
+      {
+        rows: scan.checks.map((check) => [
+          check.name, describeState(check, scan).label, check.reason, typeof check.ms === 'number' ? shortTime(check.ms) : '',
+        ]),
+        widths: [48, 34, WIDTH - 98],
+      },
+      (row, column) => (column === 1 ? TONES[describeState(scan.checks[row], scan).tone] : undefined),
+    );
   }
+  page.table({ rows: recordOf(scan), widths: [48] });
+
+  checksInOrder(scan).forEach((check) => {
+    const { label: state, tone: color } = describeState(check, scan);
+    const tables = tablesOf(check);
+    page.heading(check.name, tables.length ? 40 : 8);
+    page.text(state, { bold: true, color: TONES[color], gap: 0.5 });
+    page.text(check.reason, { gap: 2 });
+    findingsOf(scan, check.id).forEach((finding) =>
+      page.text(`${SEVERITY_NAMES[finding.severity] ?? 'Note'}: ${finding.title}`, { color: INK, gap: 0.5 }),
+    );
+    page.y += 3;
+    tables.forEach((table) => page.table(table));
+  });
+
+  page.heading('Indicators', 40);
+  page.table({
+    note: INDICATORS_NOTE,
+    head: ['Kind', 'Value'],
+    rows: indicatorsOf(scan).map(({ kind, value }) => [kind, value]),
+    widths: [48],
+    code: [1],
+  });
+
   const techniques = techniquesOf(scan);
   if (techniques.length) {
-    page.heading('Related attack techniques');
-    page.text('From the MITRE ATT&CK catalog, matched by the words in the findings. They show where to read more, not what the file did.', { gap: 3 });
-    page.table(techniques.map(({ technique_id, technique_name, tactic }) => [technique_id ?? '', technique_name ?? '', tactic ?? '']), [24, 80, WIDTH - 104]);
+    page.heading('Related attack techniques', 40);
+    page.table({
+      note: TECHNIQUES_NOTE,
+      rows: techniques.map(({ technique_id, technique_name, tactic }) => [technique_id ?? '', technique_name ?? '', tactic ?? '']),
+      widths: [24, 80],
+    });
   }
 
   // The note sits under the text area, so it never needs a page of its own.
