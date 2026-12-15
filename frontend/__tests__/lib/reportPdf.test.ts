@@ -6,7 +6,7 @@ import { aCheck, aFinding, aScan } from '../samples';
 const textOf = (doc: { output: () => string }) =>
   [...doc.output().matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map(([, text]) => text.replace(/\\(.)/g, '$1'));
 
-it('starts with the answer, then the reasons and the checks', async () => {
+it('starts with the answer, then the reasons and every check', async () => {
   const scan = aScan({
     checks: [
       aCheck('Detection rules', 'clear', '0 of 21 rules matched.'),
@@ -14,12 +14,16 @@ it('starts with the answer, then the reasons and the checks', async () => {
     ],
   });
   const text = textOf(await createReportPdf([scan]));
-  const order = ['Suspicious', 'setup.exe', 'Findings', 'Packed code in section .text', 'File', 'What was checked', 'Evidence', 'powershell'];
-  const places = order.map((part) => text.indexOf(part));
+  const order = ['Suspicious', 'setup.exe', 'Findings', 'Packed code in section .text', 'File', 'What was checked', 'strings', 'powershell', 'Indicators'];
+  // The name of a check also stands in the table of all checks before its chapter.
+  const places = order.map((part) => (part === 'strings' ? text.lastIndexOf(part) : text.indexOf(part)));
   expect(places).not.toContain(-1);
   expect(places).toEqual([...places].sort((a, b) => a - b));
   expect(text).toContain('69');
-  expect(text).toContain('Page 1 of 1');
+  expect(text).toContain('7.90 of 8');
+  expect(text).toContain('scan-1');
+  expect(text).toContain('ThreatForge, setup.exe');
+  expect(text).not.toContain('[object Object]');
 });
 
 it('shows no score for an incomplete scan', async () => {
@@ -46,7 +50,7 @@ it('names attacks and what is hidden in a picture', async () => {
   const text = textOf(await createReportPdf([aScan({
     checks: [
       aCheck('network', 'found', '1,405 packets read.', {
-        packet_count: 1405, unique_flows: 400, patterns: [{ title: '203.0.113.66 tried 400 ports of 192.168.1.5' }],
+        packet_count: 1405, unique_flows: 400, patterns: [{ kind: 'port_scan', from: ['203.0.113.66'], title: '203.0.113.66 tried 400 ports of 192.168.1.5' }],
       }),
       aCheck('hidden_data', 'found', 'There are signs of hidden data.', {
         attached: { kind: 'zip archive', size: 2048 }, bits: { score: 91, share: 0.31 },
