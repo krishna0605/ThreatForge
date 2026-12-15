@@ -248,9 +248,12 @@ function writeReport(page: Page, scan: ScanDetail, mark: string | null) {
 export async function createReportPdf(scans: ScanDetail[]) {
   const doc = new jsPDF();
   const mark = await drawMark();
+  /** The file that each page is about. */
+  const names: string[] = [];
   scans.forEach((scan, i) => {
     if (i) doc.addPage();
     writeReport(new Page(doc), scan, mark);
+    while (names.length < doc.getNumberOfPages()) names.push(scan.files[0]?.filename ?? 'Unnamed file');
   });
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i += 1) {
@@ -258,7 +261,8 @@ export async function createReportPdf(scans: ScanDetail[]) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(...MUTE);
-    doc.text('ThreatForge', LEFT, 285);
+    const [name, more] = doc.splitTextToSize(plain(names[i - 1]), 110) as string[];
+    doc.text(`ThreatForge, ${name}${more ? '...' : ''}`, LEFT, 285);
     doc.text(`Page ${i} of ${pages}`, RIGHT, 285, { align: 'right' });
   }
   doc.setProperties({ title: scans.length === 1 ? `Scan report: ${plain(scans[0].files[0]?.filename)}` : 'Scan reports', creator: 'ThreatForge' });
