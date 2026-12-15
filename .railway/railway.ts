@@ -12,7 +12,11 @@ export default defineRailway((ctx) => {
   const uploads = volume("uploads", { region: SINGAPORE });
 
   const backend = service("backend", {
-    source: github("krishna0605/ThreatForge", { branch: "main", rootDirectory: "backend" }),
+    source: github("krishna0605/ThreatForge", {
+      branch: "main",
+      rootDirectory: "backend",
+      checkSuites: true, // a new version waits until the checks on GitHub are green
+    }),
     build: {
       builder: "DOCKERFILE",
       dockerfilePath: "Dockerfile",
