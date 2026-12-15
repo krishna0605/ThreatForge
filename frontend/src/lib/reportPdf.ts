@@ -157,30 +157,6 @@ function scoreScale(doc: jsPDF, score: number, x: number, y: number, width: numb
   doc.circle(x + (width * Math.min(Math.max(score, 1), 99)) / 100, y + 13.7, 1.7, 'F');
 }
 
-function evidenceOf(scan: ScanDetail): [string, string][] {
-  const rows: [string, string][] = [];
-  const add = (name: string, items: unknown[] | undefined) => {
-    if (items?.length) rows.push([name, items.slice(0, 12).join('\n') + (items.length > 12 ? `\nand ${items.length - 12} more` : '')]);
-  };
-  const result = (id: string) => scan.checks.find((check) => check.id === id && check.state === 'found')?.result;
-  const rules = result('rules');
-  const network = result('network');
-  const strings = result('strings');
-  const image = result('hidden_data');
-  rules?.matches?.forEach((match: { rule_name: string; matched_strings?: string[] }) => add(`Rule ${match.rule_name}`, match.matched_strings));
-  add('Libraries', result('program')?.imports?.map(({ dll }: { dll: string }) => dll));
-  if (image?.attached) rows.push(['After the picture', `${image.attached.kind}, ${fileSize(image.attached.size)}`]);
-  if (image?.bits?.score >= 50) rows.push(['Hidden data', `About ${Math.round(image.bits.share * 100)}% of the lowest bits look replaced`]);
-  if (network) rows.push(['Traffic', `${network.packet_count} packets, ${network.unique_flows} connections`]);
-  add('Attacks', network?.patterns?.map(({ title }: { title: string }) => title));
-  add('Unusual website names', network?.suspicious_dns);
-  add('Commands', strings?.commands);
-  add('Registry paths', strings?.registry_keys);
-  add('Web addresses', strings?.urls);
-  add('IP addresses', strings?.ips);
-  return rows;
-}
-
 function writeReport(page: Page, scan: ScanDetail, mark: string | null) {
   const { doc } = page;
   const file = scan.files[0];
@@ -215,10 +191,13 @@ function writeReport(page: Page, scan: ScanDetail, mark: string | null) {
   scan.findings.forEach((finding) => {
     page.room(18);
     const start = page.y;
-    page.text(SEVERITY[finding.severity] ?? 'Note', { size: 9, bold: true, color: SEVERITY_COLORS[finding.severity] ?? MUTE, width: 20 });
+    page.text(SEVERITY_NAMES[finding.severity] ?? 'Note', { size: 9, bold: true, color: SEVERITY_COLORS[finding.severity] ?? MUTE, width: 20 });
     page.y = start;
     page.text(finding.title, { x: LEFT + 22, color: INK, bold: true, gap: 0.8 });
     if (finding.description) page.text(finding.description, { x: LEFT + 22, size: 9.5 });
+    functionsOf(finding).forEach(([library, functions]) =>
+      page.text(`${library ? `${library}: ` : ''}${functions.join(', ')}`, { x: LEFT + 22, size: 9.5, color: INK }),
+    );
     if (finding.remediation && isSerious(finding)) page.text(`What to do: ${finding.remediation}`, { x: LEFT + 22, size: 9.5 });
     page.y += 4.5;
   });
