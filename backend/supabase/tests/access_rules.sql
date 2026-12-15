@@ -120,6 +120,18 @@ SELECT checks.refused('a visitor creating a scan',
 -- ---------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 SET LOCAL request.jwt.claims = '{"sub": "aaaaaaaa-0000-4000-8000-000000000001"}';
+SELECT checks.refused('reading the own scans past the backend', 'SELECT * FROM public.scans');
+SELECT checks.refused('reading the own profile past the backend', 'SELECT email FROM public.profiles');
+SELECT checks.refused('giving a scan another verdict', $q$UPDATE public.scans SET verdict = 'clean'$q$);
+SELECT checks.refused('taking another role', $q$UPDATE public.profiles SET role = 'admin'$q$);
+SELECT checks.refused('adding a finding',
+    $q$INSERT INTO public.findings (scan_id, finding_type, severity, title)
+       VALUES (gen_random_uuid(), 'malware', 'low', 'Example')$q$);
+
+-- The second lock: with access to the tables, the rules still show only the own rows.
+RESET ROLE;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO authenticated;
+SET LOCAL ROLE authenticated;
 
 DO $$
 DECLARE
