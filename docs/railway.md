@@ -27,6 +27,7 @@ The new version has to be on GitHub first, and the database needs all migrations
    railway login
    railway init --name threatforge
    ```
+   If PowerShell says that running scripts is disabled, use the Command Prompt, or write `railway.cmd` and `npm.cmd`.
 2. **GitHub.** Railway needs to see the repository. Open the [Railway app on GitHub](https://github.com/apps/railway-app/installations/new), choose the account and allow `ThreatForge`.
 3. **Secrets.** In the Railway dashboard open the project, then Settings → Shared Variables. Copy these seven from Render (service → Environment), with exactly the same values:
    `SECRET_KEY`, `JWT_SECRET_KEY`, `ENCRYPTION_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ML_SERVICE_URL`, `ML_API_KEY`.
