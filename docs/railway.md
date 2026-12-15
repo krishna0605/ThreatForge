@@ -27,10 +27,11 @@ The new version has to be on GitHub first, and the database needs all migrations
    railway login
    railway init --name threatforge
    ```
-2. **Secrets.** In the Railway dashboard open the project, then Settings → Shared Variables. Copy these seven from Render (service → Environment), with exactly the same values:
+2. **GitHub.** Railway needs to see the repository. Open the [Railway app on GitHub](https://github.com/apps/railway-app/installations/new), choose the account and allow `ThreatForge`.
+3. **Secrets.** In the Railway dashboard open the project, then Settings → Shared Variables. Copy these seven from Render (service → Environment), with exactly the same values:
    `SECRET_KEY`, `JWT_SECRET_KEY`, `ENCRYPTION_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ML_SERVICE_URL`, `ML_API_KEY`.
    With another `JWT_SECRET_KEY` everyone is signed out. With another `ENCRYPTION_KEY` nobody can use their second step any more.
-3. **Look first, then create.** The first command changes nothing. It should list a backend, Redis and a volume, and nothing to delete.
+4. **Look first, then create.** The first command changes nothing. It should list a backend, Redis and a volume, and nothing to delete.
    ```bash
    railway config plan
    railway config apply
