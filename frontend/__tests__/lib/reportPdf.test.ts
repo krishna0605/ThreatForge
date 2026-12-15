@@ -58,6 +58,27 @@ it('names attacks and what is hidden in a picture', async () => {
     ],
   })])).join(' ');
   expect(text).toContain('203.0.113.66 tried 400 ports of 192.168.1.5');
+  expect(text).toContain('Port scan');
   expect(text).toContain('zip archive, 2.0 KB');
   expect(text).toContain('About 31% of the lowest bits look replaced');
+});
+
+it('says what a rule matched, where, and which functions a program uses', async () => {
+  const text = textOf(await createReportPdf([aScan({
+    checks: [
+      aCheck('rules', 'found', '1 of 6 rules matched.', {
+        rules_used: 6,
+        matches: [{ rule_name: 'injection', severity: 'high', matched_strings: [{ data: Buffer.from('CreateRemoteThread').toString('hex'), offset: 81674 }] }],
+      }),
+      aCheck('program', 'found', '1 section, 1 library.', {
+        is_pe: true, import_count: 1, entry_point: '0x1000', imports: [{ dll: 'KERNEL32.dll', functions: ['VirtualAllocEx'] }],
+        sections: [{ name: '.text', raw_size: 80384, virtual_size: 80000, entropy: 7.99, executable: true }],
+      }),
+      aCheck('malware', 'found', 'The model rates this program 76 of 100.', { score: 75.7, label: 'suspicious', reasons: ['It has no icon'] }),
+    ],
+    findings: [aFinding({ details: { suspicious_apis: ['KERNEL32.dll::VirtualAllocEx'] } })],
+  })])).join('\n');
+  for (const part of ['CreateRemoteThread', 'Byte 81,674', 'KERNEL32.dll: VirtualAllocEx', '7.99, packed', 'It has no icon']) {
+    expect(text).toContain(part);
+  }
 });
