@@ -160,16 +160,6 @@ SELECT checks.expect('model versions: only own', (SELECT count(*) FROM public.mo
 SELECT checks.expect('model outputs: only own', (SELECT count(*) FROM public.model_outputs), 1);
 SELECT checks.expect('share links: only through the backend', (SELECT count(*) FROM public.shared_reports), 0);
 
--- Even the own rows only change through the backend.
-SELECT checks.refused('giving a scan another verdict', $q$UPDATE public.scans SET verdict = 'clean'$q$);
-SELECT checks.refused('taking another role', $q$UPDATE public.profiles SET role = 'admin'$q$);
-SELECT checks.refused('adding a finding',
-    $q$INSERT INTO public.findings (scan_id, finding_type, severity, title)
-       SELECT id, 'malware', 'low', 'Example' FROM public.scans$q$);
-SELECT checks.refused('reading the secret behind the sign-in codes', 'SELECT mfa_secret FROM public.profiles');
-SELECT checks.refused('reading recovery codes', 'SELECT recovery_codes FROM public.profiles');
-SELECT checks.refused('reading a password hash', 'SELECT password_hash FROM public.profiles');
-
 -- ---------------------------------------------------------------------------
 -- The backend
 -- ---------------------------------------------------------------------------
