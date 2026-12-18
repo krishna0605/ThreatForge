@@ -30,15 +30,15 @@ done
 echo "Checking who can see and change what"
 sql -f "$root/tests/access_rules.sql"
 
-echo "Rolling the last three migrations back and applying them again"
-for name in 0005_google_second_step 0004_scan_results 0003_security_hardening; do
+echo "Rolling the last four migrations back and applying them again"
+for name in 0006_database_advice 0005_google_second_step 0004_scan_results 0003_security_hardening; do
     sql --single-transaction -f "$root/rollbacks/${name}_rollback.sql"
 done
 sql -c "INSERT INTO auth.users (id, email) VALUES
     ('eeeeeeee-0000-4000-8000-000000000005', 'eve@example.test'), ('ffffffff-0000-4000-8000-000000000006', 'finn@example.test')"
 sql -c "UPDATE public.profiles SET mfa_enabled = TRUE WHERE id = 'eeeeeeee-0000-4000-8000-000000000005'"
 sql -c "INSERT INTO public.security_preferences (user_id) VALUES ('ffffffff-0000-4000-8000-000000000006')"
-for name in 0003_security_hardening 0004_scan_results 0005_google_second_step; do
+for name in 0003_security_hardening 0004_scan_results 0005_google_second_step 0006_database_advice; do
     sql --single-transaction -f "$root/migrations/$name.sql"
 done
 echo "Checking that people with a second step are still asked for the code after Google"
