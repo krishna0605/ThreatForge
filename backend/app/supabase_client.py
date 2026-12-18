@@ -10,8 +10,8 @@ key: str = os.environ.get("SUPABASE_SERVICE_KEY", "")
 # ones after 5 seconds, which is about as long as a person looks at a page.
 KEEP_OPEN = Limits(max_connections=100, max_keepalive_connections=20, keepalive_expiry=120)
 
-# The backend uses the service key and checks itself who may see what. Signed-in browsers can
-# only read their own rows.
+# The backend uses the service key and checks itself who may see what. Browsers have no access
+# to the tables.
 #
 # The library would wait two minutes for an answer. Nobody watches a page that long, and every
 # waiting request keeps a connection of the website busy.
