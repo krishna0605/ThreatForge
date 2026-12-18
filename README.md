@@ -1,63 +1,45 @@
-<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.webp">
+  <img alt="ThreatForge. Threat detection, made clear. Check a file before you open it. See what was found and what to do next." src="docs/images/banner-light.webp">
+</picture>
 
-# ThreatForge
+<p align="center">
+  <a href="https://threat-forge.vercel.app/"><b>Live demo</b></a> &nbsp;·&nbsp;
+  <a href="https://threat-forge.vercel.app/documentation">Documentation</a> &nbsp;·&nbsp;
+  <a href="docs/architecture.md">Architecture</a> &nbsp;·&nbsp;
+  <a href="RESEARCH.md">Research</a>
+</p>
 
-**Threat detection, made clear**
+<p align="center">
+  <a href="https://github.com/krishna0605/ThreatForge/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/krishna0605/ThreatForge/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-204fff"></a>
+</p>
 
-Upload a file and learn whether it is safe to use, what was found, and what to do next.
+Upload a file. ThreatForge runs every check that fits it and gives you one verdict, one score from 0 to 100 and a clear next step.
 
-[Live demo](https://threat-forge.vercel.app/) · [Documentation](https://threat-forge.vercel.app/documentation) · [Report a bug](../../issues)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/scan-dark.webp">
+  <img alt="A finished scan with its verdict, score and next step" src="docs/images/scan.webp">
+</picture>
 
-[![CI](https://github.com/krishna0605/ThreatForge/actions/workflows/ci.yml/badge.svg)](https://github.com/krishna0605/ThreatForge/actions/workflows/ci.yml)
+## What it checks
 
-</div>
-
-![A finished scan in ThreatForge](docs/images/scan.webp)
-
-## What it does
-
-Every file goes through the checks that fit its kind, and ends with one verdict, one score from 0 to 100 and a clear next step.
-
-| Check | What it looks at |
+| Check | Question it answers |
 |---|---|
-| File details | The real kind of the file, recognized by its contents and not by its name |
-| Randomness | Whether the contents look packed or encrypted |
-| Program structure | Sections, libraries and functions of Windows programs |
-| Detection rules | YARA rules that come with ThreatForge, and your own |
-| Malware model | A machine learning model for Windows programs |
-| Hidden data | Signs of data hidden inside a picture |
-| Network traffic | Unusual traffic in network captures (`.pcap` and `.pcapng`) |
-| Text inside the file | Web addresses, IP addresses and suspicious words |
+| File details | Is the file really what its name says? |
+| Malware model | Does this Windows program look like known malware? |
+| Detection rules | Does a YARA rule match, one of ours or one of yours? |
+| Program structure | Do its sections, libraries and functions look unusual? |
+| Randomness | Is something packed or encrypted inside? |
+| Hidden data | Is data hidden in this picture? |
+| Network traffic | Does this capture contain unusual traffic? |
+| Text | Which web addresses, IP addresses and suspicious words are inside? |
 
-Around the scans there is more:
-
-- **Reports** to print, save as a PDF or share with a link that expires
-- **Rules** with an editor that checks your YARA rule while you type and tries it on a text or a file
-- **Threats** that your scans have in common, and a map of the places they point to
-- **Research** results that show how well different models recognize threats
-- **Accounts** with two-step sign-in, Google sign-in, sessions, API keys and an activity log
-
-| Dashboard | Rule editor |
-|---|---|
-| ![Dashboard with recent scans](docs/images/dashboard.webp) | ![Editor for a detection rule](docs/images/rule.webp) |
-| **Dark theme** | **Research** |
-| ![A scan in the dark theme](docs/images/scan-dark.webp) | ![Results of the network models](docs/images/research.webp) |
-
-## How it is built
-
-| Part | Built with | Runs on |
-|---|---|---|
-| `frontend/` | Next.js 16, React 19, TypeScript, Tailwind CSS 4, TanStack Query | Vercel |
-| `backend/` | Python 3.11, Flask, YARA, pefile | Render |
-| `hf-ml-service/` | FastAPI, NumPy, Pillow | Hugging Face Spaces |
-| Database and sign-in | Supabase (PostgreSQL) | Supabase |
-| Queue | Redis | |
-
-`ml-service/`, `experiments/`, `datasets/` and `research/` belong to the research part. How the parts work together is described in [docs/architecture.md](docs/architecture.md), and every request in [docs/api_reference.md](docs/api_reference.md).
+Every scan becomes a report that you can save as a PDF or share with a link that expires.
 
 ## Run it on your computer
 
-You need Docker, Node.js 20 or newer and Python 3.11 or newer.
+You need Docker, Python 3.11 and Node.js 20, or newer versions.
 
 ```bash
 git clone https://github.com/krishna0605/ThreatForge.git
