@@ -175,8 +175,7 @@ SELECT checks.expect('the backend sees every scan', (SELECT count(*) FROM public
 SELECT checks.expect('the backend sees every share link', (SELECT count(*) FROM public.shared_reports), 2);
 RESET ROLE;
 
-SELECT checks.expect('live scan updates are published', (
-    SELECT count(*) FROM pg_publication_tables
-    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'scans'), 1);
+SELECT checks.expect('no table sends its changes to browsers', (
+    SELECT count(*) FROM pg_publication_tables WHERE pubname = 'supabase_realtime'), 0);
 
 ROLLBACK;
