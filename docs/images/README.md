@@ -1,12 +1,8 @@
-# Screenshots
+# Pictures
 
-Used in the main README. They show the built website with the sample data of the browser tests,
-so they hold no real accounts, files or addresses.
+Used in the main README. The screenshots show the website with sample data, so they hold no real accounts, files or addresses.
 
-| File | Page |
+| File | Shows |
 |---|---|
-| `home.webp` | Home |
-| `dashboard.webp` | Dashboard |
+| `banner-light.webp`, `banner-dark.webp` | The header in both themes |
 | `scan.webp`, `scan-dark.webp` | A finished scan in both themes |
-| `rule.webp` | New rule |
-| `research.webp` | Research results |
