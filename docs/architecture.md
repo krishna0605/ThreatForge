@@ -17,7 +17,7 @@ flowchart LR
 ```
 
 - The **website** holds no data. Signed-in pages load everything from the backend. In development the requests go through `/api/proxy`, in production straight to the address in `NEXT_PUBLIC_API_URL`.
-- The **backend** is the only part that writes to the database. Row-level security is on for all tables, and people can only read their own rows.
+- The **backend** is the only part that reads or changes the tables. The browser uses Supabase only to sign in and has no access to them. Row-level security is on for every table as a second lock.
 - The **scan worker** is a thread inside the backend. It takes jobs from Redis. Without Redis it uses a queue in memory.
   While it works, a job stays in a list of its own in Redis. A worker that is asked to stop hands its open scan over at once. If it crashes, the next worker finds the job there within a minute and starts it again. A file that stops the backend twice is marked as failed.
 - The worker also sends the **weekly summary** on Monday mornings to everyone who asked for it. Redis remembers who got it, so nobody gets it twice.
