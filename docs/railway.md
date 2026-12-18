@@ -29,9 +29,9 @@ The new version has to be on GitHub first, and the database needs all migrations
    ```
    If PowerShell says that running scripts is disabled, use the Command Prompt, or write `railway.cmd` and `npm.cmd`.
 2. **GitHub.** Railway needs to see the repository. Open the [Railway app on GitHub](https://github.com/apps/railway-app/installations/new), choose the account and allow `ThreatForge`.
-3. **Secrets.** In the Railway dashboard open the project, then Settings → Shared Variables. Copy these seven from Render (service → Environment), with exactly the same values:
+3. **Secrets.** In the Railway dashboard open the project, then Settings → Shared Variables, and click `{}` next to production. In the editor that opens, paste these seven from Render (service → Environment) as `NAME=value`, with exactly the same values, and click Update Variables:
    `SECRET_KEY`, `JWT_SECRET_KEY`, `ENCRYPTION_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ML_SERVICE_URL`, `ML_API_KEY`.
-   With another `JWT_SECRET_KEY` everyone is signed out. With another `ENCRYPTION_KEY` nobody can use their second step any more.
+   Railway keeps them as staged changes until you click Deploy. With another `JWT_SECRET_KEY` everyone is signed out. With another `ENCRYPTION_KEY` nobody can use their second step any more.
 4. **Look first, then create.** The first command changes nothing. It should list a backend, Redis and a volume, and nothing to delete.
    ```bash
    railway config plan
@@ -51,12 +51,12 @@ Set a hard limit under [Workspace → Usage](https://railway.com/workspace/usage
 
 ## Go back to Render
 
-Keep the service on Render for a week. Both use the same database, so nothing has to be copied.
+This works as long as the service on Render exists. Both use the same database, so nothing has to be copied.
 
 1. In Vercel, put the Render address back into `NEXT_PUBLIC_API_URL` and `BACKEND_URL`, and redeploy. It takes about two minutes.
 2. Delete the GitHub secret `BACKEND_PRODUCTION_URL`.
 
-Scans that wait on Railway are still finished there. After the week without trouble, suspend the service on Render.
+Scans that wait on Railway are still finished there. Once the website has run on Railway without trouble, delete the service on Render. That cannot be undone, and this way back ends with it.
 
 ## Afterwards
 
