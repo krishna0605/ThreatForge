@@ -63,44 +63,28 @@ You need Docker, Node.js 20 or newer and Python 3.11 or newer.
 git clone https://github.com/krishna0605/ThreatForge.git
 cd ThreatForge
 
-python local/start.py        # database, sign-in, backend and analysis service
+python local/start.py        # database, sign-in, backend and analysis
 npm --prefix frontend ci
-python local/start.py web    # the website on http://localhost:3000
+python local/start.py web    # opens on http://localhost:3000
 ```
 
-The first start creates an empty database, all secrets and a demo account. You find the account in `local/.env`. Nothing uses a live service or sends email. More in [local/README.md](local/README.md).
+The first start creates a demo account and writes it to `local/.env`. No outside service or account is needed. [More about the local setup](local/README.md)
 
-To use your own Supabase project instead, copy `.env.example` to `.env`, fill it in and run `docker compose up`. This also starts Prometheus, Loki, Tempo and Grafana.
+## How it is built
 
-## Tests
+| Folder | What it is | Built with |
+|---|---|---|
+| [`frontend`](frontend) | Website | Next.js, React, TypeScript, Tailwind CSS |
+| [`backend`](backend) | Accounts, scans, rules and reports | Python, Flask, YARA, Supabase, Redis |
+| [`hf-ml-service`](hf-ml-service) | Models that analyze the files | Python, FastAPI, NumPy |
+| [`ml-service`](ml-service), [`experiments`](experiments), [`research`](research) | Experiments on public data sets | scikit-learn, XGBoost, PyTorch |
 
-```bash
-cd backend && python -m pytest                   # backend
-cd hf-ml-service && python -m pytest             # analysis service
-cd frontend && npm test                          # components and helpers
-cd frontend && npm run build && npm run test:browser   # whole pages in real browsers
-```
+## Good to know
 
-The browser tests run in Chrome, Firefox, Safari's engine and on a phone screen. They also check every page for accessibility.
+ThreatForge is made for defense and learning. A result helps you decide, but it does not prove that a file is safe or harmful. Please read the [limitations](LIMITATIONS.md) and the [safety rules](ETHICS_AND_SAFETY.md).
 
-## Research
-
-ThreatForge is also a research prototype for explainable detection of network attacks, with malware and hidden data as smaller topics. The results are measured on public data sets. They do not promise how well a model works on your files.
-
-[Overview](RESEARCH.md) · [Results](RESULTS.md) · [Data sets](DATASETS.md) · [Reproduce it](REPRODUCIBILITY.md) · [Limitations](LIMITATIONS.md)
-
-## Responsible use
-
-ThreatForge is made for defense and learning. A result supports a decision, but it is not proof that a file is safe or harmful. Do not use it for scanning without permission, running malware, surveillance or as the only protection of a real system. See [Ethics and safety](ETHICS_AND_SAFETY.md).
-
-## Contributing
-
-Ideas and pull requests are welcome. Please run the tests above first.
+Ideas and pull requests are welcome. [How to contribute](CONTRIBUTING.md)
 
 ## License
 
-MIT License
-
----
-
-Built by [Krishna](https://creative-engineer.dev/)
+[MIT](LICENSE) © [Krishna Kapoor](https://creative-engineer.dev/)
