@@ -102,9 +102,20 @@ END $$;
 CREATE TABLE public.added_later (id INT);
 SELECT checks.expect('visitors get no access to tables added later',
     has_table_privilege('anon', 'public.added_later', 'SELECT')::int, 0);
-SELECT checks.expect('signed-in people cannot change tables added later',
-    has_table_privilege('authenticated', 'public.added_later', 'INSERT, UPDATE, DELETE, TRUNCATE')::int, 0);
+SELECT checks.expect('signed-in people get no access to tables added later',
+    has_table_privilege('authenticated', 'public.added_later', 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')::int, 0);
 DROP TABLE public.added_later;
+
+-- ---------------------------------------------------------------------------
+-- What the advisors of Supabase look for
+-- ---------------------------------------------------------------------------
+SELECT checks.expect('rules look up the signed-in person once per query', (
+    SELECT count(*) FROM pg_policies
+    WHERE schemaname = 'public' AND concat(qual, ' ', with_check) ~ '(?<!SELECT )auth\.uid\(\)'), 0);
+SELECT checks.expect('columns that point to another table have an index', (
+    SELECT count(*) FROM pg_constraint c
+    WHERE c.connamespace = 'public'::regnamespace AND c.contype = 'f' AND NOT EXISTS (
+        SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])), 0);
 
 -- ---------------------------------------------------------------------------
 -- Visitors
