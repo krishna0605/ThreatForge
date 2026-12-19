@@ -2,7 +2,7 @@
 
 ## Status
 
-The dataset governance layer is active. Raw datasets are present locally under ignored `datasets/raw/` paths, and Phase 4 processed splits now exist under ignored `datasets/processed/` paths for CICIDS2017, UNSW-NB15, EMBER feature vectors, and generated LSB stego metadata. Raw and processed artifacts remain local and must not be committed.
+The dataset governance layer is active. Raw datasets are present locally under ignored `datasets/raw/` paths, and processed splits exist under ignored `datasets/processed/` paths for CICIDS2017, UNSW-NB15, EMBER feature vectors, and generated LSB stego metadata. Raw and processed artifacts remain local and must not be committed.
 
 Project-wide safety and interpretation rules are maintained in [Ethics and Safety](ETHICS_AND_SAFETY.md), [Limitations](LIMITATIONS.md), and the dataset-specific [Safety Checklist](datasets/SAFETY_CHECKLIST.md). Dataset use must follow those documents before any report, demo, or public release.
 
@@ -62,7 +62,7 @@ flowchart TD
     E --> F["Add Manifest Entry"]
     F --> G["Optional Local Download"]
     G --> H["Ignored raw/interim folder"]
-    H --> I["Phase 4 Loader and Preprocessor"]
+    H --> I["Loader and Preprocessor"]
     I --> J["Processed ignored artifacts"]
     J --> K["Experiment configs and metrics"]
 ```
@@ -89,7 +89,7 @@ Detailed cards live in `datasets/cards/`:
 - `bossbase.md`
 - `generated_lsb_stego.md`
 
-Each card records source, citation, task, expected file types, labels/classes, features, license notes, safety notes, known limitations, planned preprocessing, and related Phase 2 literature IDs.
+Each card records source, citation, task, expected file types, labels/classes, features, license notes, safety notes, known limitations, and planned preprocessing.
 
 ## Manifest
 
@@ -152,7 +152,7 @@ Ignored:
 
 ### CICIDS2017
 
-Use as the required first dataset in Phase 4. It supports binary and optional multiclass network anomaly detection. Known risks include age, imbalance, possible artifacts, and leakage-prone features.
+Use this data set first. It supports binary and optional multiclass network anomaly detection. Known risks include age, imbalance, possible artifacts, and leakage-prone features.
 
 ### UNSW-NB15
 
@@ -168,7 +168,7 @@ Treat steganography as secondary. Generated LSB examples are the easiest safe st
 
 ## Current Processed Outputs
 
-Phase 4 generated local ignored split artifacts:
+Processed files, kept out of the repository:
 
 | Dataset | Processed Path | Rows After Cleaning | Train | Validation | Test |
 |---|---|---:|---:|---:|---:|
@@ -179,7 +179,7 @@ Phase 4 generated local ignored split artifacts:
 
 ALASKA2 and BOSSBase are present as local raw archives but remain unprocessed because the current stego implementation uses safe generated/statistical metadata and tensor-style `pixel_*` features.
 
-## Phase 4 Pipeline Implementation
+## Pipeline
 
 The research data pipeline lives in `ml-service/data/`.
 
