@@ -12,11 +12,11 @@ Primary dataset:
 
 - CICIDS2017.
 
-Required local input is the ignored CICIDS2017 processed split directory produced by the Phase 4 data pipeline. The split files and metadata remain local and are not committed.
+Required local input is the ignored CICIDS2017 processed split directory produced by the data pipeline. The split files and metadata remain local and are not committed.
 
 ## Baseline Models
 
-Phase 5 evaluates:
+Evaluated models:
 
 | Model | Reason |
 |---|---|
