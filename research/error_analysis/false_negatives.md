@@ -2,7 +2,7 @@
 
 False negatives are attack or suspicious samples that a model marks as benign.
 
-Phase 8 generated source:
+Generated file:
 
 ```text
 experiments/runs/<run_id>/analysis/<model>/tables/false_negatives.csv
