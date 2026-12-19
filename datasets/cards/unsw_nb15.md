@@ -78,7 +78,7 @@ Verify terms on the official UNSW page before download. Cite the dataset paper a
 ## Current Local Status
 
 - Raw CSV content is present locally under the ignored raw dataset folder.
-- Phase 4 preprocessing has produced ignored train, validation, test, and metadata split artifacts.
+- Preprocessing has produced ignored train, validation, test, and metadata split artifacts.
 - Current cleaned row count: 257,673.
 - Current split sizes: 180,371 train, 38,651 validation, 38,651 test.
-- This remains a secondary validation dataset; no Phase 5-9 model run is required for the primary report yet.
+- This remains a secondary validation dataset; no model was trained on it yet.
