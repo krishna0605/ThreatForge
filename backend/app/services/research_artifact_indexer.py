@@ -1,4 +1,4 @@
-"""Index small Phase 5-9 research artifacts into Supabase."""
+"""Index small research artifacts into Supabase."""
 from __future__ import annotations
 
 import csv
