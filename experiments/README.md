@@ -147,21 +147,4 @@ Phase 9 adds a repo-root wrapper for reviewer-friendly runs:
 python experiments/run_experiment.py --config experiments/configs/network_xgboost_cicids2017.json --model xgboost_classifier --explain --analyze
 ```
 
-The wrapper reuses the internal ML-service CLI:
-
-- `python -m experiments.cli run`
-- `python -m experiments.cli explain`
-- `python -m experiments.cli analyze`
-
-It then writes reproducibility metadata into the ignored run directory:
-
-```text
-experiments/runs/<run_id>/
-├── reproducibility_manifest.json
-├── environment_snapshot.json
-├── command_log.txt
-├── notes.md
-└── model_cards/
-```
-
-Use `--dry-run` to validate config and processed split availability without training.
+Results go to `runs/` and `metrics/`. Both stay out of the repository, because they are large. [REPRODUCIBILITY.md](../REPRODUCIBILITY.md) explains every step.
