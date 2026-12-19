@@ -21,7 +21,7 @@ The register is intentionally lightweight. It records the risk, impact, mitigati
 - `mitigated_by_policy`: covered by documented rules and review requirements.
 - `mitigated_by_code`: backed by implementation controls such as path allowlists or artifact filters.
 - `requires_review`: needs human review before publication, demo, or report use.
-- `blocked_until_later_phase`: intentionally deferred until a later phase creates the required artifact or workflow.
+- `blocked_until_later_phase`: waits for a file or step that does not exist yet.
 
 ## Review Points
 
