@@ -2,7 +2,7 @@
 
 High-confidence errors are incorrect predictions made with strong model confidence.
 
-Phase 8 generated source:
+Generated file:
 
 ```text
 experiments/runs/<run_id>/analysis/<model>/tables/high_confidence_errors.csv
