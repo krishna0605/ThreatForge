@@ -136,7 +136,7 @@ def _from_scan_findings(
         "analyst_explanation": _analyst_summary(primary, risk_score),
         "recommended_action": _recommended_action(task, risk_score, bool(rule_matches)),
         "mitre_attack": _mitre_from_text(text),
-        "limitations": [LIMITATION, "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."],
+        "limitations": [LIMITATION, "Runtime scan evidence may be incomplete without indexed explanations."],
         "artifact_references": [],
     }
 
