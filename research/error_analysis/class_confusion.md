@@ -2,7 +2,7 @@
 
 Class-confusion analysis is generated only when processed test data includes `target_multiclass`.
 
-Phase 8 generated source:
+Generated file:
 
 ```text
 experiments/runs/<run_id>/analysis/<model>/tables/class_confusion.csv
