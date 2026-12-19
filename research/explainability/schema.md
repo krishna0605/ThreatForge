@@ -1,6 +1,6 @@
 # Explanation Schema
 
-Every Phase 7 sample explanation uses the same JSON shape so later phases can reuse the artifacts for error analysis, research APIs, frontend research pages, and PDF reports.
+Every explanation uses the same JSON shape. It is reused for error analysis, research APIs, frontend research pages, and PDF reports.
 
 ```json
 {
