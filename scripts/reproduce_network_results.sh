@@ -34,7 +34,7 @@ if [ "${#missing[@]}" -gt 0 ]; then
   echo "Processed CICIDS2017 splits are missing:"
   printf '  - %s\n' "${missing[@]}"
   echo
-  echo "Run Phase 4 preprocessing first:"
+  echo "Run the preprocessing first:"
   echo "  cd ml-service"
   echo "  ${PYTHON_BIN} -m data.cli preprocess --dataset cicids2017 --manifest ../datasets/dataset_manifest.json --seed 42"
   exit 1
