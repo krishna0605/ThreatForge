@@ -1,4 +1,4 @@
-"""Research metadata endpoints for Phase 10."""
+"""Research metadata endpoints."""
 from __future__ import annotations
 
 from flask import jsonify, request
