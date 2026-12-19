@@ -61,7 +61,7 @@
 - Use public challenge datasets only under their terms.
 - Generated examples must use owned or permissively licensed source images.
 - Do not commit large image sets.
-- Avoid mixing cover/stego pairs across train/test splits in later phases.
+- Avoid mixing cover/stego pairs across train/test splits.
 - Defer CNN-heavy work until the network anomaly track is reproducible.
 
 ## License Verification Checklist
