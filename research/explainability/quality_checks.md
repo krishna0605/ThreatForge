@@ -1,6 +1,6 @@
 # Explanation Quality Checks
 
-Phase 7 records lightweight quality checks for generated explanations. These checks are not a human-subject evaluation, but they help prevent empty or unsafe explanation artifacts from being treated as research evidence.
+Every run records lightweight quality checks for generated explanations. These checks are not a human-subject evaluation, but they help prevent empty or unsafe explanation artifacts from being treated as research evidence.
 
 ## Metrics
 
