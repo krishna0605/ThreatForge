@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Phase 5 steganography baselines compare simple statistical and classical ML methods before improved models.
+The steganography baselines compare simple statistical and classical ML methods before improved models.
 
 ## Models
 
@@ -20,4 +20,4 @@ python -m experiments.cli run --config ../experiments/configs/stego_baselines_ge
 
 ## Boundary
 
-Phase 5 stego baselines use numeric/statistical metadata. They do not add CNNs, ALASKA2 preprocessing, BOSSBase preprocessing, or image tensor extraction.
+They use numeric/statistical metadata. They do not add CNNs, ALASKA2 preprocessing, BOSSBase preprocessing, or image tensor extraction.
