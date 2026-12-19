@@ -1,54 +1,29 @@
-# Research Mode
+# Research pages
 
-ThreatForge research mode is a dashboard-facing layer for curated research metadata. It is separate from the live scan flow, ML-service `/predict` behavior, raw datasets, and model-training commands.
+The research pages of the website show summaries of the [experiments](../RESEARCH.md). They have nothing to do with the scans of your files.
 
-## Phase 10 Backend Boundary
-
-Phase 10 provides authenticated backend APIs under `/api/research/*`.
-
-These APIs may expose:
-
-- Dataset governance metadata from `datasets/dataset_manifest.json`.
-- Experiment and model summaries indexed into Supabase.
-- Selected explanation and error-analysis rows.
-- Repo-relative paths to small summary artifacts.
-
-These APIs must not expose:
-
-- `datasets/raw/*`
-- `datasets/processed/*`
-- `.parquet`
-- `.joblib`
-- `.pkl`
-- Packet captures.
-- Executables or malware binaries.
-- Raw image datasets.
-
-## Indexing Flow
-
-After local experiment runs exist:
+## How results get there
 
 ```bash
 cd backend
-flask index-research-artifacts
+flask index-research-artifacts                       # visible to everyone who is signed in
+flask index-research-artifacts --user-id <user-id>   # visible to one person
 ```
 
-The indexer scans `experiments/runs/`, skips `_resolved_configs`, reads small summary files, and upserts rows into:
+The command reads the small summary files in `experiments/runs/` and stores them in three tables: `research_experiments`, `model_versions` and `model_outputs`. It refuses data sets, trained models, network captures, programs and pictures.
 
-- `research_experiments`
-- `model_versions`
-- `model_outputs`
+Before the first run is loaded, the pages say that there are no results yet.
 
-If no runs exist yet, the research APIs still return valid pending states.
+## Requests
 
-## Frontend Handoff
+All of them need a signed-in user.
 
-Phase 12 should call the backend APIs through the existing authenticated API helper. Research pages should treat missing experiments, explanations, and error analysis as normal pending states, not fatal errors.
-
-The first useful frontend page can be built from:
-
-- `GET /api/research/overview`
-- `GET /api/research/datasets`
-- `GET /api/research/results`
-
-Detailed experiment, explanation, and error-analysis pages should only show real values after runs have been indexed.
+| Request | Returns |
+|---|---|
+| `GET /api/research/overview` | Counts and the newest runs |
+| `GET /api/research/datasets` | The data sets with their terms and limits |
+| `GET /api/research/experiments` | All runs |
+| `GET /api/research/experiments/<id>` | One run |
+| `GET /api/research/results` | Measurements per model |
+| `GET /api/research/explainability/<sample_id>` | Why a model decided |
+| `GET /api/research/error-analysis` | False alarms and missed threats |
