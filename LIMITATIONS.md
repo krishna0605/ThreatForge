@@ -131,7 +131,6 @@ Unacceptable claims:
 - Malware threshold behavior requires careful review before report-level interpretation.
 - Generated/statistical stego results need larger real-image evaluation before generalization.
 - UI/PDF screenshots must be captured from real states before final publication.
-- Phase 16 must integrate these limitations directly into the research report.
 
 ## Limitation Review Checklist
 
@@ -155,4 +154,4 @@ Unacceptable claims:
 | Raw malware mishandling | Phases 3-6, 15 | Feature-vector-only policy, safety checklist, ethics rules |
 | Raw or processed artifact exposure | Phases 10-14 | API allowlists, artifact promotion script, public-doc safety checks |
 | Deployment security gaps | Phases 10-13 | RLS, auth, API-key protection, explicit production-hardening requirement |
-| Report overclaiming | Phases 13-16 | PDF wording rules, this limitations document, final report review |
+| Report overclaiming | Reports | PDF wording rules, this limitations document, final report review |
