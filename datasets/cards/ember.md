@@ -85,7 +85,7 @@ Verify repository license and dataset terms before download. Cite the EMBER pape
 ## Current Local Status
 
 - EMBER feature-vector files are present locally under the ignored raw dataset folder.
-- Phase 4 preprocessing has produced ignored train, validation, test, and metadata split artifacts from a deterministic streamed feature subset.
+- Preprocessing has produced ignored train, validation, test, and metadata split artifacts from a deterministic streamed feature subset.
 - Current cleaned row count: 17,012.
 - Current split sizes: 11,908 train, 2,552 validation, 2,552 test.
-- Phase 5-8 malware baseline, improved, explanation, and error-analysis artifacts now exist locally.
+- Malware baseline, improved, explanation, and error-analysis artifacts now exist locally.
