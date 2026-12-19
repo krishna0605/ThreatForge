@@ -274,89 +274,9 @@ After a Phase 5-9 run exists, run from `backend/`:
 flask index-research-artifacts
 ```
 
-Optional owner assignment:
+This loads the summaries into the database. Data sets and trained models are never loaded. [docs/research_mode.md](docs/research_mode.md) has the details.
 
-```bash
-flask index-research-artifacts --user-id <supabase-user-id>
-```
+## Rules
 
-The command scans `experiments/runs/`, ignores `_resolved_configs`, and reads only whitelisted summary files such as `metrics.json`, `run_metadata.json`, explanation summaries, analysis summaries, model cards, and selected small CSV tables. It refuses raw dataset folders, processed dataset folders, parquet files, model binaries, archives, packet captures, executables, and image files.
-
-Phase 10 exposes authenticated backend endpoints:
-
-```text
-GET /api/research/overview
-GET /api/research/datasets
-GET /api/research/experiments
-GET /api/research/experiments/<id-or-run-id>
-GET /api/research/results
-GET /api/research/explainability/<sample_id>
-GET /api/research/error-analysis
-```
-
-These endpoints can return valid empty states before any real experiment run has been indexed.
-
-## Seed Policy
-
-- Default seed: `42`.
-- All train/validation/test splits must record the seed.
-- All model configs must record the seed.
-- Any non-deterministic behavior must be documented.
-
-## Artifact Policy
-
-Do not commit:
-
-- Raw datasets.
-- Processed datasets.
-- Large generated plots unless they are final report figures.
-- Model binaries.
-- Packet captures.
-- Executables or malware samples.
-
-Commit:
-
-- Config files.
-- Documentation.
-- Small summary tables.
-- Final report figures when intentionally selected.
-- Reproducibility scripts.
-
-## What Will Be Reproducible
-
-The first reproducible target will be:
-
-- Network anomaly detection on CICIDS2017.
-- Deterministic preprocessing.
-- Baseline model comparison.
-- Improved model comparison.
-- Metrics and plots.
-- Explainability examples generated from saved experiment runs.
-- Error analysis for false positives, false negatives, high-confidence errors, and threshold tradeoffs.
-
-Malware and steganography reproducibility will be added after the primary network track is stable.
-
-## Phase 4 Data Pipeline Commands
-
-Phase 4 adds the research data pipeline inside `ml-service`. These commands do not download datasets automatically.
-
-From `ml-service/`:
-
-```bash
-python -m data.cli validate-manifest --manifest ../datasets/dataset_manifest.json
-python -m data.cli inspect --dataset cicids2017 --manifest ../datasets/dataset_manifest.json
-python -m data.cli preprocess --dataset cicids2017 --manifest ../datasets/dataset_manifest.json --seed 42
-python -m data.cli validate-splits --dataset cicids2017 --manifest ../datasets/dataset_manifest.json
-```
-
-Expected processed outputs, when local raw files are present:
-
-```text
-datasets/processed/cicids2017/
-├── train.parquet
-├── val.parquet
-├── test.parquet
-└── metadata.json
-```
-
-These processed outputs are ignored by Git and should not be committed.
+- The seed is 42 everywhere. Every run records it.
+- Data sets, trained models, network captures and programs are never committed.
