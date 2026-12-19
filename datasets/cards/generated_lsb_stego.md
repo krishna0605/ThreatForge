@@ -19,7 +19,7 @@ Secondary steganography detection.
 ## Access Steps
 
 1. Select only owned or permissively licensed source images.
-2. Generate small cover/stego examples locally in a later phase.
+2. Generate small cover/stego examples locally.
 3. Store generated files under `datasets/raw/generated_lsb_stego/` or `datasets/interim/generated_lsb_stego/`.
 4. Do not commit generated image files unless a tiny safe sample is explicitly approved.
 
@@ -70,10 +70,10 @@ All source images must be owned or permissively licensed. Generated derivatives 
 
 - Safe deterministic generated metadata is present locally under the ignored raw dataset folder.
 - The metadata includes LSB/statistical features and safe synthetic `pixel_*` features for the small-CNN path.
-- Phase 4 preprocessing has produced ignored train, validation, test, and metadata split artifacts.
+- Preprocessing has produced ignored train, validation, test, and metadata split artifacts.
 - Current cleaned row count: 120.
 - Current split sizes: 84 train, 18 validation, 18 test.
-- Phase 5-8 stego baseline, improved, explanation, and error-analysis artifacts now exist locally.
+- Steganography baseline, improved, explanation, and error-analysis artifacts now exist locally.
 
 ## Related Papers
 
