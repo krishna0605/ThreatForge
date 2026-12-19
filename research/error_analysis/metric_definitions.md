@@ -23,7 +23,7 @@
 - Review burden: predicted positive rate.
 - High-confidence error count: confident wrong predictions that require extra scrutiny.
 - Latency: model inference time from experiment metrics.
-- Explanation coverage: number of samples with Phase 7 explanations.
+- Explanation coverage: number of samples with explanations.
 
 ## Threshold Metrics
 
