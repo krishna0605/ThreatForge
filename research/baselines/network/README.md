@@ -50,7 +50,3 @@ python -m experiments.cli run --config ../experiments/configs/network_baselines_
 ```
 
 Generated run artifacts are written under `experiments/runs/<run_id>/` and are not committed.
-
-## Boundary
-
-Phase 5 does not include XGBoost, LightGBM, SHAP, LIME, dashboard changes, backend APIs, or app model-registry changes. Those belong to later phases.
