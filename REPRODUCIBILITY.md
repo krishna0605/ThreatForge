@@ -1,38 +1,31 @@
-# Reproducibility Plan
+# Run the experiments yourself
 
-## Status
+You need Python 3.11 and enough disk space for the data sets. Nothing is downloaded on its own.
 
-The Phase 4-9 local research workflow has been executed. Processed splits exist for the required local research tracks, baseline and improved runs have been generated, selected explanations and error analysis artifacts exist, and the Phase 9 wrapper has produced reviewer-ready CICIDS2017 XGBoost runs. Results remain benchmark-specific and should not be described as production guarantees.
-
-Reproduction commands do not download datasets automatically and should not publish generated artifacts without review. Responsible-use and limitation rules are maintained in `ETHICS_AND_SAFETY.md`, `LIMITATIONS.md`, and `research/safety/README.md`.
-
-## Environment Overview
-
-ThreatForge uses:
-
-- Frontend: Next.js and React.
-- Backend: Python and Flask.
-- ML service: Python, FastAPI-style service, pandas, NumPy, scikit-learn, Pillow, and joblib.
-- Storage and services: Supabase/PostgreSQL and Redis.
-- Observability: Prometheus and Grafana.
-
-Research-specific dependencies are added in stages. Phase 4 adds `pyarrow` for processed parquet files. Phase 5 adds `matplotlib` and `seaborn` for confusion-matrix plots. Phase 6 adds `xgboost`, `lightgbm`, and `torch` for improved model paths. Phase 7 adds `shap` and `lime` for offline research explanations.
-
-## Planned Data Pipeline
-
-```mermaid
-flowchart TD
-    A["Raw public dataset"] --> B["Loader"]
-    B --> C["Validation"]
-    C --> D["Preprocessing"]
-    D --> E["Train/validation/test split"]
-    E --> F["Processed dataset metadata"]
-    E --> G["Experiment runner"]
+```bash
+cd ml-service
+pip install -r requirements-research.txt
 ```
 
-## Phase 9 Reproducibility Runner
+## 1. Get a data set
 
-Phase 9 adds a repo-root wrapper around the existing ML-service experiment CLI:
+Start with CICIDS2017. [DATASETS.md](DATASETS.md) lists the sources and their terms. Put the files into `datasets/raw/cicids2017/`.
+
+## 2. Clean and split it
+
+In `ml-service/`:
+
+```bash
+python -m data.cli validate-manifest --manifest ../datasets/dataset_manifest.json
+python -m data.cli preprocess --dataset cicids2017 --manifest ../datasets/dataset_manifest.json --seed 42
+python -m data.cli validate-splits --dataset cicids2017 --manifest ../datasets/dataset_manifest.json
+```
+
+This writes `train.parquet`, `val.parquet`, `test.parquet` and `metadata.json` into `datasets/processed/cicids2017/`.
+
+## 3. Train, explain and analyze
+
+In the main folder, all in one command:
 
 ```bash
 python experiments/run_experiment.py --config experiments/configs/network_xgboost_cicids2017.json --model xgboost_classifier --explain --analyze
