@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Phase 7 adds offline explanations for ThreatForge research experiment runs. The goal is to make model outputs easier to inspect in SOC-style workflows by connecting predictions to feature attribution, rule evidence, analyst summaries, and documented limitations.
+The explanations show why a model decided the way it did. They connect predictions to feature attribution, rule evidence, analyst summaries, and documented limitations.
 
 This layer is research-facing. It does not change the frontend, backend, Supabase schema, dashboard, or live `/predict` behavior.
 
@@ -20,7 +20,7 @@ ThreatForge selects explanation methods by model type:
 
 ## Command
 
-Run explanations after a Phase 5 or Phase 6 experiment has completed:
+Run explanations after an experiment has finished:
 
 ```bash
 cd ml-service
