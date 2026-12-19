@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This folder documents the Phase 5 network anomaly detection baselines for the primary ThreatForge research track.
+This folder documents the network anomaly detection baselines for the primary ThreatForge research track.
 
-The goal is not to claim state-of-the-art performance. The goal is to establish a clear, reproducible comparison floor before Phase 6 adds improved boosted models.
+The goal is not to claim state-of-the-art performance. The goal is to establish a clear, reproducible comparison floor for the improved models.
 
 ## Dataset
 
