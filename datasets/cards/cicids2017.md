@@ -81,10 +81,10 @@ Verify official terms before download. Use for research only and cite the origin
 ## Current Local Status
 
 - Raw flow CSV archive/content is present locally under the ignored raw dataset folder.
-- Phase 4 preprocessing has produced ignored train, validation, test, and metadata split artifacts.
+- Preprocessing has produced ignored train, validation, test, and metadata split artifacts.
 - Current cleaned row count: 2,574,264.
 - Current split sizes: 1,801,984 train, 386,140 validation, 386,140 test.
-- Phase 5-9 network baseline, improved, explainability, analysis, and reproducibility artifacts now exist locally.
+- Network baseline, improved, explainability, analysis, and reproducibility artifacts now exist locally.
 
 ## Related Papers
 
