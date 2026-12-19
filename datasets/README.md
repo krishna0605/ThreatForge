@@ -27,7 +27,7 @@ datasets/
 
 Do not commit raw datasets, processed datasets, archives, packet captures, executable files, malware samples, model artifacts, or large generated files.
 
-Phase 15 provides the project-wide safety layer in `../ETHICS_AND_SAFETY.md`, `../LIMITATIONS.md`, and `../research/safety/README.md`; this directory keeps the dataset-specific implementation rules.
+The project-wide safety rules are in `../ETHICS_AND_SAFETY.md`, `../LIMITATIONS.md`, and `../research/safety/README.md`; this directory keeps the dataset-specific implementation rules.
 
 ## Planned Structure
 
@@ -52,7 +52,7 @@ datasets/
 
 ## First Dataset to Use
 
-CICIDS2017 is the first dataset planned for Phase 4 because it directly supports the primary research track: explainable network anomaly detection for SOC-style workflows.
+CICIDS2017 comes first because it directly supports the primary research track: explainable network anomaly detection for SOC-style workflows.
 
 ## Research Pipeline Commands
 
