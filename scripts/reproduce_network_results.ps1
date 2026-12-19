@@ -26,7 +26,7 @@ if ($missing.Count -gt 0) {
     Write-Host "Processed CICIDS2017 splits are missing:"
     $missing | ForEach-Object { Write-Host "  - $_" }
     Write-Host ""
-    Write-Host "Run Phase 4 preprocessing first:"
+    Write-Host "Run the preprocessing first:"
     Write-Host "  cd ml-service"
     Write-Host "  $Python -m data.cli preprocess --dataset cicids2017 --manifest ../datasets/dataset_manifest.json --seed 42"
     exit 1
