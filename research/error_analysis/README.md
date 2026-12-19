@@ -1,6 +1,6 @@
 # Error Analysis
 
-Phase 8 adds reproducible error analysis for completed ThreatForge research runs. Generated analysis artifacts are written under `experiments/runs/<run_id>/analysis/<model>/` and remain ignored by Git.
+The error analysis looks at the mistakes of a finished run. Its files are written under `experiments/runs/<run_id>/analysis/<model>/` and remain ignored by Git.
 
 Use this folder for reviewed summaries that are intentionally promoted from generated artifacts into the research report.
 
@@ -13,7 +13,7 @@ python -m experiments.cli analyze --run-dir ../experiments/runs/<run_id> --model
 
 ## Generated Evidence
 
-Phase 8 produces:
+It produces:
 
 - binary and SOC-style metrics;
 - multiclass metrics when labels exist;
