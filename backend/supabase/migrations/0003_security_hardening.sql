@@ -1,4 +1,4 @@
--- Phase 2: Supabase security advisor fixes and Realtime setup.
+-- Supabase security advisor fixes and Realtime setup.
 -- Safe to re-run. The backend talks to every table with the service key,
 -- which bypasses RLS and table grants, so none of this changes backend
 -- behaviour. The browser only uses Supabase Auth and a Realtime
