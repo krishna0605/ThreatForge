@@ -1,4 +1,4 @@
--- Phase 10: Backend Research APIs
+-- Tables for the research results
 -- Stores small, curated research metadata only. Raw datasets, parquet files,
 -- model binaries, and large generated artifacts remain outside Supabase.
 
