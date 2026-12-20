@@ -73,7 +73,7 @@ def get_research_metrics(
             "limitations": [
                 "Metrics are loaded from local generated research artifacts and should be reviewed before being claimed as final results."
             ] if rows else [
-                "No local experiment metrics were found. Run Phase 5 or Phase 6 experiments first."
+                "No local experiment metrics were found. Run an experiment first."
             ],
         }
     except ResearchArtifactError as exc:
