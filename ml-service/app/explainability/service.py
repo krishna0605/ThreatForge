@@ -111,7 +111,7 @@ def _load_context(run_path: Path, model_name: str) -> dict[str, Any]:
     if not test_path.exists() or not train_path.exists():
         raise FileNotFoundError(
             f"Processed split files are missing under {processed_dir}. "
-            "Run Phase 4 preprocessing and Phase 5/6 experiments before explanations."
+            "Run the preprocessing and an experiment before explanations."
         )
 
     test = pd.read_parquet(test_path)
