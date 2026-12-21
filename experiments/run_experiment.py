@@ -158,7 +158,7 @@ def validate_processed_splits(repo_root: Path, processed_dir_value: str) -> None
         command = "cd ml-service && python -m data.cli preprocess --dataset cicids2017 --manifest ../datasets/dataset_manifest.json --seed 42"
         raise FileNotFoundError(
             f"Processed split files are missing in {processed_dir}: {', '.join(missing)}. "
-            f"Run Phase 4 preprocessing first: {command}"
+            f"Run the preprocessing first: {command}"
         )
 
 
