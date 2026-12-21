@@ -41,7 +41,7 @@ def load_analysis_context(run_dir: str | Path, model_name: str) -> dict[str, Any
     if not test_path.exists():
         raise AnalysisArtifactError(
             f"Processed test split is missing: {test_path}. "
-            "Run Phase 4 preprocessing and the matching experiment before analysis."
+            "Run the preprocessing and the matching experiment before analysis."
         )
     test = pd.read_parquet(test_path)
     split_metadata = _read_json(metadata_path) if metadata_path.exists() else {}
