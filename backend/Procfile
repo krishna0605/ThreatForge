@@ -1,1 +1,0 @@
-web: gunicorn run:app --worker-class gevent --workers ${WEB_CONCURRENCY:-2} --bind 0.0.0.0:$PORT --timeout 120 --graceful-timeout 30
