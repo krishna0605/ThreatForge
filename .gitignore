@@ -123,10 +123,7 @@ ml-service/app/ml/models/*.onnx
 !datasets/cards/
 !datasets/cards/*.md
 !datasets/**/.gitkeep
-!research/literature_review/paper_matrix.csv
 !research/error_analysis/error_summary.csv
-!paper/threatforge_report.pdf
-!paper/references.bib
 
 # ---- Temporary / Upload Files ----
 /tmp/
