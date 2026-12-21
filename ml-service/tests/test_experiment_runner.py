@@ -74,7 +74,7 @@ def test_runner_fails_clearly_when_processed_files_are_missing(tmp_path):
     try:
         load_processed_splits(config)
     except ProcessedDatasetMissingError as exc:
-        assert "Run Phase 4 preprocessing first" in str(exc)
+        assert "Run the preprocessing first" in str(exc)
     else:
         raise AssertionError("Expected ProcessedDatasetMissingError")
 
