@@ -61,4 +61,4 @@ def test_analysis_cli_treats_missing_explanations_as_non_fatal(tmp_path):
     assert cli_main(["analyze", "--run-dir", str(run_dir), "--model", "majority_classifier"]) == 0
     summary = json.loads((run_dir / "analysis" / "majority_classifier" / "analysis_summary.json").read_text(encoding="utf-8"))
     assert summary["explanations_available"] is False
-    assert any("explanations were not available" in item for item in summary["limitations"])
+    assert any("Explanations were not available" in item for item in summary["limitations"])
