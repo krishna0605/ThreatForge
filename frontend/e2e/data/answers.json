@@ -452,7 +452,7 @@
     "enabled": true,
     "limitations": [
      "This explanation is decision-support evidence, not proof of malicious activity.",
-     "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."
+     "Runtime scan evidence may be incomplete without indexed explanations."
     ],
     "mitre_attack": [
      {
@@ -926,7 +926,7 @@
     "enabled": true,
     "limitations": [
      "This explanation is decision-support evidence, not proof of malicious activity.",
-     "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."
+     "Runtime scan evidence may be incomplete without indexed explanations."
     ],
     "mitre_attack": [
      {
@@ -1195,7 +1195,7 @@
     "enabled": true,
     "limitations": [
      "This explanation is decision-support evidence, not proof of malicious activity.",
-     "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."
+     "Runtime scan evidence may be incomplete without indexed explanations."
     ],
     "mitre_attack": [],
     "model_name": "runtime_scan_evidence",
@@ -2078,7 +2078,7 @@
     "enabled": true,
     "limitations": [
      "This explanation is decision-support evidence, not proof of malicious activity.",
-     "Runtime scan evidence may be incomplete without indexed Phase 7 explanations."
+     "Runtime scan evidence may be incomplete without indexed explanations."
     ],
     "mitre_attack": [
      {
