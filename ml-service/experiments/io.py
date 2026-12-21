@@ -26,7 +26,7 @@ def load_processed_splits(config: ExperimentConfig) -> tuple[pd.DataFrame, pd.Da
         command = _preprocess_command(config.dataset_id, config.seed)
         raise ProcessedDatasetMissingError(
             f"Processed dataset files are missing in {processed_dir}: {', '.join(missing)}. "
-            f"Run Phase 4 preprocessing first: {command}"
+            f"Run the preprocessing first: {command}"
         )
 
     train = pd.read_parquet(processed_dir / SPLIT_FILES["train"])
@@ -49,7 +49,7 @@ def infer_feature_columns(config: ExperimentConfig, metadata: dict, frame: pd.Da
 
 def split_xy(frame: pd.DataFrame, features: list[str], target: str):
     if target not in frame.columns:
-        raise ValueError("Phase 4 preprocessing output is invalid: target_binary is missing")
+        raise ValueError("The preprocessing output is invalid: target_binary is missing")
     converted = frame[features].apply(pd.to_numeric, errors="coerce")
     usable_features = [column for column in converted.columns if converted[column].notna().any()]
     if not usable_features:
