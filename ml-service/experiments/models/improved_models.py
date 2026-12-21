@@ -241,7 +241,7 @@ class SmallCnnEstimator:
     def fit(self, x: pd.DataFrame, y: pd.Series):
         pixel_columns = [column for column in x.columns if str(column).startswith("pixel_")]
         if not pixel_columns:
-            raise ValueError("stego_small_cnn requires Phase 4 stego image tensor features named pixel_*")
+            raise ValueError("stego_small_cnn requires stego image tensor features named pixel_*")
         try:
             import torch  # noqa: F401
         except ImportError as exc:
