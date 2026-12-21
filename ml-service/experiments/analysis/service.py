@@ -145,7 +145,7 @@ def _limitations(context: dict[str, Any], y_score) -> list[str]:
     if y_score is None:
         limitations.append("No model score column was available, so ROC/PR and threshold analysis were skipped.")
     if not context["explanations"]:
-        limitations.append("Phase 7 explanations were not available, so case studies do not include explanation top features.")
+        limitations.append("Explanations were not available, so case studies do not include explanation top features.")
     if "target_multiclass" not in context["test"].columns:
         limitations.append("No target_multiclass column was available, so multiclass analysis is empty.")
     if not limitations:
