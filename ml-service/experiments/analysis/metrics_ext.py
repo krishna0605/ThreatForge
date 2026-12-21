@@ -48,7 +48,7 @@ def multiclass_metrics(frame: pd.DataFrame, prediction: pd.Series) -> pd.DataFra
         return pd.DataFrame(columns=["class", "precision", "recall", "f1", "support"])
     y_true = frame["target_multiclass"].astype(str)
     labels = sorted(y_true.unique())
-    # Phase 8 has binary predictions unless later phases add multiclass outputs.
+    # Predictions are binary unless a model adds multiclass outputs.
     predicted_class = prediction.astype(int).map({0: "benign", 1: "attack"}).astype(str)
     precision, recall, f1, support = precision_recall_fscore_support(
         y_true,
