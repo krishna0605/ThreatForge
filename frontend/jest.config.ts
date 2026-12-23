@@ -11,6 +11,8 @@ const config: Config = {
   },
   testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.next/', '<rootDir>/e2e/', '<rootDir>/__tests__/samples.ts', '<rootDir>/__tests__/show.tsx'],
   modulePathIgnorePatterns: ['<rootDir>/.next/'],
+  // This script is copied into the page as text, so nothing may be added to it.
+  coveragePathIgnorePatterns: ['/node_modules/', '<rootDir>/src/lib/early.ts'],
   coverageThreshold: {
     global: {
       branches: 40,
