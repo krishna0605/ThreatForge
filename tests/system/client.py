@@ -1,4 +1,5 @@
 """Uses ThreatForge like the website does. Needs nothing but Python."""
+import http.client
 import json
 import time
 import urllib.error
@@ -15,6 +16,24 @@ class Refused(Exception):
         self.status, self.message = status, message
 
 
+class Connection(http.client.HTTPConnection):
+    """The backend refuses a large file before all of it has arrived. Its answer still counts."""
+
+    def send(self, data) -> None:
+        try:
+            super().send(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+class Handler(urllib.request.HTTPHandler):
+    def http_open(self, request):
+        return self.do_open(Connection, request)
+
+
+BROWSER = urllib.request.build_opener(Handler)
+
+
 class Client:
     def __init__(self, address: str, email: str, password: str):
         self.address = address.rstrip('/')
@@ -28,7 +47,7 @@ class Client:
         if self.access:
             request.add_header('Authorization', f'Bearer {self.access}')
         try:
-            with urllib.request.urlopen(request, timeout=60) as answer:
+            with BROWSER.open(request, timeout=60) as answer:
                 return json.load(answer)
         except urllib.error.HTTPError as error:
             said = error.read().decode(errors='replace')
