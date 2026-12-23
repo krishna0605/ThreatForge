@@ -40,18 +40,20 @@ test('the sphere becomes the logo with a click or while it is held', async ({ pa
   const sphere = page.getByRole('button', { name: /Particle sphere/ });
   const glow = page.locator('div:has(> canvas) > div').first();
   const sphereShown = async () => Number(await glow.evaluate((element) => element.style.opacity));
-  await expect.poll(sphereShown).toBe(1);
+  // The animation counts drawn frames. Without a graphics card they come slowly.
+  const shows = () => expect.poll(sphereShown, { timeout: 15_000 });
+  await shows().toBe(1);
 
   await sphere.hover();
   await page.mouse.down();
-  await expect.poll(sphereShown).toBe(0);
+  await shows().toBe(0);
   await page.mouse.up();
-  await expect.poll(sphereShown).toBe(1);
+  await shows().toBe(1);
 
   for (const shown of [0, 1]) {
     await sphere.click();
-    await expect.poll(sphereShown).toBe(shown);
+    await shows().toBe(shown);
   }
   await sphere.press('Enter');
-  await expect.poll(sphereShown).toBe(0);
+  await shows().toBe(0);
 });
