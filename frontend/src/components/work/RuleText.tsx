@@ -100,7 +100,12 @@ interface Props {
 export default function RuleText({ label, value, onChange, remarks, handle }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(null);
-  const changed = useEffectEvent((text: string) => onChange?.(text));
+  /** Texts that were passed on to `onChange` and may still come back as `value`. */
+  const passedOn = useRef(new Set<string>());
+  const changed = useEffectEvent((text: string) => {
+    passedOn.current.add(text);
+    onChange?.(text);
+  });
   const start = useEffectEvent(() => ({ text: value, fixed: !onChange, label }));
 
   useEffect(() => {
@@ -139,11 +144,15 @@ export default function RuleText({ label, value, onChange, remarks, handle }: Pr
   }, []);
 
   // The text can also change from outside, for example when a draft is discarded.
+  // While someone types fast, `value` is still an earlier text. Putting that back would lose letters.
   useEffect(() => {
     const view = viewRef.current;
-    if (view && view.state.doc.toString() !== value) {
+    if (!view) return;
+    if (view.state.doc.toString() !== value) {
+      if (passedOn.current.has(value)) return;
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
     }
+    passedOn.current.clear();
   }, [value]);
 
   useEffect(() => {
