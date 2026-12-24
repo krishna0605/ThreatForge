@@ -6,10 +6,10 @@ const SINGAPORE = "asia-southeast1-eqsg3a"; // the closest region to the databas
 const WEBSITE = "https://threat-forge.vercel.app";
 
 export default defineRailway((ctx) => {
-  const queue = redis("redis");
+  const queue = redis("redis", { region: SINGAPORE, volume: { region: SINGAPORE } });
 
   // Uploads wait here until they are scanned, so a restart or a new version never loses one.
-  const uploads = volume("uploads", { region: SINGAPORE });
+  const uploads = volume("uploads", { region: SINGAPORE, sizeMB: 5000 });
 
   const backend = service("backend", {
     source: github("krishna0605/ThreatForge", {
