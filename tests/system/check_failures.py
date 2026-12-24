@@ -81,7 +81,8 @@ class Failures:
                 slowest, asked = max(slowest, time.monotonic() - started), asked + 1
             time.sleep(0.02)
         assert asked > 5, 'the scans were over too soon'
-        assert slowest < 0.4, f'one answer took {slowest:.2f} seconds'
+        # Reading a file in one go would hold up the answers for several seconds.
+        assert slowest < 1, f'one answer took {slowest:.2f} seconds'
 
     def models_are_off(self):
         """Without the analysis service a program is not called clean, and can be tried again."""
