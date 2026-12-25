@@ -85,6 +85,8 @@ def _entry(listed: dict) -> dict[str, Any]:
         'version': str(listed.get('PackageVersion') or '')[:40] or None,
         'reported_by': str(listed['KnownMalicious'])[:80] if listed.get('KnownMalicious') else None,
         'trust': trust if isinstance(trust, (int, float)) else NEUTRAL_TRUST,
+        # Malware often brings ordinary libraries along, so the list names those as both.
+        'published': bool(listed.get('RDS:package_id')) or str(listed.get('db', '')).startswith('nsrl'),
     }
 
 

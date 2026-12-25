@@ -49,6 +49,8 @@ Files are read and never started.
 
 `known_files.py` asks two public lists: the Windows package catalog (winget) for official installers, and CIRCL hashlookup for published files and known malware. Only the checksum and the name that the program gives itself are used. The file never leaves the backend for this.
 
+Lists of malware also hold ordinary libraries that malware brought along. So an entry counts less when the same list names the file as published software, and least when the signature is genuine too.
+
 A list that does not answer changes nothing in the result. Answers are kept in memory for a while. Downloads go to public addresses only, with limits for time and size. `ONLINE_LISTS=off` switches all of this off for a server, and the option "Known files" for one scan.
 
 How the backend is hosted on Railway is described in [railway.md](railway.md).

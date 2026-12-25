@@ -31,9 +31,23 @@ def weigh(checks: list[dict], findings: list[dict]) -> None:
         if finding['check'] == 'malware' and software and finding['severity'] in STEP_DOWN:
             finding['severity'] = STEP_DOWN[finding['severity']]
             _explain(finding, f"The {software['list']} knows exactly this file, so the doubt counts less.")
-        elif finding['check'] == 'known_files' and signed:
-            finding.update(severity='medium', confidence=0.5)
-            _explain(finding, f'{vouched}, so the list may be wrong.')
+        elif finding['check'] == 'known_files':
+            _weigh_known_malware(finding, vouched if signed and not signature.get('withdrawn_at') else None,
+                                 (listed.get('malware') or {}).get('published'))
+
+
+def _weigh_known_malware(finding: dict, signed: str | None, published: bool | None) -> None:
+    """Such lists also hold honest files that were seen together with malware."""
+    both = 'the list also names it as part of published software'
+    if signed and published:
+        finding.update(severity='low', confidence=0.5)
+        _explain(finding, f'{signed}, and {both}. Malware often brings ordinary files like this along.')
+    elif signed:
+        finding.update(severity='medium', confidence=0.5)
+        _explain(finding, f'{signed}, so the list may be wrong.')
+    elif published:
+        finding.update(severity='high', confidence=0.5)
+        _explain(finding, f'But {both}, so one of the two may be wrong.')
 
 
 def is_packing(finding: dict) -> bool:

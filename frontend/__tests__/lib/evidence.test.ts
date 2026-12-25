@@ -92,6 +92,7 @@ describe('who signed a program', () => {
 
 it('says what public lists know', () => {
   const asked = ['One', 'Two'];
+  expect(knownFileFacts({ asked, malware: { list: 'Two', published: true } })[2][1]).toBe('Yes, listed by Two. Also listed as published software');
   expect(Object.fromEntries(knownFileFacts({ asked }))).toMatchObject({ 'Lists asked': 'One, Two', 'Known software': 'Not listed', 'Known malware': 'Not listed' });
   expect(Object.fromEntries(knownFileFacts({
     asked, software: { name: '7-Zip', version: '26.06', list: 'One' }, malware: { list: 'Two', reported_by: 'somebody' }, about: { ProductName: '7-Zip', CompanyName: 'Igor Pavlov' },

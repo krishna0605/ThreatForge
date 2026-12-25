@@ -100,7 +100,11 @@ def test_known_malware_and_known_software(lists):
     answer = {'SHA-256': FILE.upper(), 'FileName': './usr/bin/tool.exe', 'hashlookup:trust': 30}
     lists.pages[known_files.HASH_LIST + FILE] = json.dumps({**answer, 'KnownMalicious': 'malshare.com'}).encode()
     malware = known_files.look_up(FILE)['malware']
-    assert (malware['name'], malware['reported_by']) == ('tool.exe', 'malshare.com')
+    assert (malware['name'], malware['reported_by'], malware['published']) == ('tool.exe', 'malshare.com', False)
+
+    public_lists.forget_all()
+    lists.pages[known_files.HASH_LIST + FILE] = json.dumps({**answer, 'KnownMalicious': 'malshare.com', 'db': 'nsrl_legacy'}).encode()
+    assert known_files.look_up(FILE)['malware']['published'] is True
 
     public_lists.forget_all()
     lists.pages[known_files.HASH_LIST + FILE] = json.dumps(answer).encode()

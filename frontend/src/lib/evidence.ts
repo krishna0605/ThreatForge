@@ -175,7 +175,7 @@ export function knownFileFacts(result: any): Fact[] {
   return [
     ['Lists asked', asked.join(', ')],
     ['Known software', software ? `${joined(software.name, software.version) || 'Yes'}, listed by ${software.list}` : 'Not listed'],
-    ['Known malware', malware ? `Yes, listed by ${malware.list}${malware.reported_by ? `, reported by ${malware.reported_by}` : ''}` : 'Not listed'],
+    ['Known malware', malware ? `Yes, listed by ${malware.list}${malware.reported_by ? `, reported by ${malware.reported_by}` : ''}${malware.published ? '. Also listed as published software' : ''}` : 'Not listed'],
     ['Calls itself', joined(about.ProductName, about.ProductVersion)],
     ['Names as its maker', about.CompanyName],
   ];

@@ -73,6 +73,11 @@ def test_a_file_on_the_malware_list():
         return {'check': 'known_files', 'severity': 'critical', 'confidence': 0.7, 'title': 'Known as malware',
                 'description': 'Listed.', 'details': {}}
     assert result([known()])['score'] == 94
-    # Honest tools end up on such lists too.
-    findings = [known()]
-    assert result(findings, GENUINE)['score'] == 42 and 'may be wrong' in findings[0]['description']
+    # Honest files end up on such lists too.
+    both = {'malware': {'list': 'x', 'published': True}, 'software': None}
+    for signature, listed, score, verdict in (
+            (GENUINE, None, 42, 'suspicious'), (GENUINE, both, 17, 'clean'), (None, both, 67, 'suspicious'),
+            ({**GENUINE, 'withdrawn_at': '2026-12-01'}, None, 94, 'malicious')):
+        findings = [known()]
+        answer = result(findings, signature, listed)
+        assert (answer['score'], answer['verdict']) == (score, verdict)
