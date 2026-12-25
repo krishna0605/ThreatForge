@@ -26,7 +26,11 @@ const MOST_FILES = 10;
 const CHECKS: { option: string; name: string; about: string; kinds?: FileKind[] }[] = [
   { option: 'enable_yara', name: 'Detection rules', about: 'Looks for known patterns' },
   { option: 'enable_entropy', name: 'Randomness', about: 'Shows packed or encrypted contents' },
-  { option: 'enable_pe', name: 'Program structure', about: 'For Windows programs', kinds: ['program'] },
+  { option: 'enable_pe', name: 'Program structure', about: 'Also checks who signed it', kinds: ['program'] },
+  {
+    option: 'enable_lookup', name: 'Known files', about: 'Never sends the file itself',
+    kinds: ['program', 'document', 'archive', 'text', 'other'],
+  },
   { option: 'enable_ml', name: 'Malware model', about: 'For Windows programs', kinds: ['program'] },
   { option: 'enable_stego', name: 'Hidden data', about: 'For images', kinds: ['image'] },
   { option: 'enable_pcap', name: 'Network traffic', about: 'For network captures', kinds: ['capture'] },

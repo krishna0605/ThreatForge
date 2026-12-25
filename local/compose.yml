@@ -77,6 +77,7 @@ services:
       SUPABASE_KEY: ${ANON_KEY}
       SUPABASE_SERVICE_KEY: ${SERVICE_KEY}
       ML_SERVICE_URL: http://ml:7860
+      ONLINE_LISTS: ${ONLINE_LISTS:-on}
       ML_API_KEY: ${ML_API_KEY}
       REDIS_URL: redis://redis:6379/0
       RATELIMIT_STORAGE_URI: memory://
