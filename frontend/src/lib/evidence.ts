@@ -2,8 +2,9 @@
  * Reads what the checks stored. The scan page, the report and the saved PDF take their words and
  * values from here, so all three say the same.
  */
+import { dayDate, fullDate } from './format';
 import { isSerious, shownScore } from './scanResult';
-import type { Check, Finding, MatchedPlace, ScanDetail, Severity } from './scans';
+import type { Check, Finding, MatchedPlace, ScanDetail, ScorePart, Severity } from './scans';
 
 export const SEVERITY_NAMES: Record<Severity, string> = {
   critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Note',
@@ -38,7 +39,7 @@ export const TEXT_GROUPS = [
   ['suspicious_strings', 'Lines they were found in'],
 ];
 
-const ORDER = ['malware', 'rules', 'entropy', 'program', 'hidden_data', 'network', 'strings'];
+const ORDER = ['malware', 'signature', 'known_files', 'rules', 'entropy', 'program', 'hidden_data', 'network', 'strings'];
 
 /** Every check with a page of its own, in the order of the scan page. */
 export const checksInOrder = (scan: Pick<ScanDetail, 'checks'>) =>
@@ -98,23 +99,90 @@ export function randomnessOf(scan: Pick<ScanDetail, 'files' | 'checks'>): string
   return `${Number(value).toFixed(2)} of 8${high ? ', unusually high' : ''}`;
 }
 
-/** Why the score is what it is, from the rules by which the backend works it out. */
-export function scoreReasons(scan: ScanDetail): string[] {
-  const score = shownScore(scan);
-  const [worst] = scan.findings;
-  if (score === null) return [];
-  if (!worst) return ['No finding means 0 points.'];
-  const [, from, to] = SEVERITY_POINTS.find(([severity]) => severity === worst.severity)!;
-  const reasons = [`The worst finding is "${worst.title}". It is rated ${SEVERITY_NAMES[worst.severity]}, which gives ${from} to ${to} points.`];
-  const serious = scan.findings.filter(isSerious).length;
-  if (score > to) reasons.push('Two different checks found something this serious. Together they lift the score to 80.');
-  else {
-    const more = serious === 2 ? ' One more serious finding adds 2 points.' : serious > 2 ? ` ${serious - 1} more serious findings add 2 points each.` : '';
-    reasons.push(`How sure the check is decides the place in that range.${more}`);
-  }
-  if (scan.findings.length > serious && serious) reasons.push('Small signs do not change the score, because ordinary files have them too.');
-  return reasons;
+export interface ScoreStep {
+  text: string;
+  points: number;
 }
+
+function wordsOf(part: ScorePart): string {
+  switch (part.kind) {
+    case 'worst':
+      return `The worst finding is "${part.title}". It is rated ${SEVERITY_NAMES[part.severity]}, and that starts at ${part.points} points.`;
+    case 'sure':
+      return part.measured
+        ? `The check is ${Math.round(part.share * 100)}% sure of it, which decides the place in the range.`
+        : 'This check cannot say how sure it is, so it counts as half sure.';
+    case 'more':
+      return part.count === 1 ? 'One more serious finding adds 2 points.' : `${part.count} more serious findings add 2 points each.`;
+    case 'limit':
+      return `Findings of this kind never give more than ${part.limit} points.`;
+    case 'two_checks':
+      return `Two different checks found something rated High. Together they start at ${part.points} points.`;
+  }
+}
+
+/** How the score adds up, and what else there is to say about it. */
+export function scoreSteps(scan: ScanDetail): { steps: ScoreStep[]; note?: string } {
+  const [worst] = scan.findings;
+  if (shownScore(scan) === null) return { steps: [] };
+  if (!worst) return { steps: [], note: 'No finding means 0 points.' };
+  if (!scan.score_parts?.length) {
+    const [, from, to] = SEVERITY_POINTS.find(([severity]) => severity === worst.severity)!;
+    return {
+      steps: [],
+      note: `The worst finding is "${worst.title}". It is rated ${SEVERITY_NAMES[worst.severity]}, which gives ${from} to ${to} points. This scan is from before the steps were stored. Scan the file again to see them.`,
+    };
+  }
+  const small = isSerious(worst) && scan.findings.some((finding) => !isSerious(finding));
+  return {
+    steps: scan.score_parts.map((part) => ({ text: wordsOf(part), points: part.points })),
+    note: small ? 'Small signs add nothing here, because ordinary files have them too.' : undefined,
+  };
+}
+
+type Fact = [name: string, value: string | null];
+
+/** A country in words. Certificates only name its two letters. */
+function countryName(code?: string | null): string {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return '';
+  return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
+}
+
+/** What the signature of a program says. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function signatureFacts(result: any): Fact[] {
+  if (!result || result.state === 'none') return [];
+  const { withdrawn_at: withdrawn, withdrawn_checked: asked } = result;
+  return [
+    ['Signed by', [result.signer, countryName(result.country)].filter(Boolean).join(', ')],
+    ['Certificate from', result.authority],
+    ['Signed on', result.signed_at ? fullDate(result.signed_at) : 'No confirmed time'],
+    ['Certificate valid', result.valid_from && result.valid_until ? `${dayDate(result.valid_from)} to ${dayDate(result.valid_until)}` : null],
+    ['Withdrawn', withdrawn ? `On ${dayDate(withdrawn)}` : asked === undefined ? null : asked ? 'No' : 'The authority did not answer'],
+    ['Added after signing', result.not_covered ? `${result.not_covered.toLocaleString('en-US')} bytes` : null],
+    ['Serial number', result.serial],
+  ];
+}
+
+export const SIGNATURE_NOTE =
+  'A genuine signature proves who made the program and that nobody changed it since. It does not prove that the program is harmless.';
+
+/** What the public lists know about a file. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function knownFileFacts(result: any): Fact[] {
+  const { asked = [], software, malware, about = {} } = result ?? {};
+  const joined = (...words: (string | null | undefined)[]) => words.filter(Boolean).join(' ');
+  return [
+    ['Lists asked', asked.join(', ')],
+    ['Known software', software ? `${joined(software.name, software.version) || 'Yes'}, listed by ${software.list}` : 'Not listed'],
+    ['Known malware', malware ? `Yes, listed by ${malware.list}${malware.reported_by ? `, reported by ${malware.reported_by}` : ''}` : 'Not listed'],
+    ['Calls itself', joined(about.ProductName, about.ProductVersion)],
+    ['Names as its maker', about.CompanyName],
+  ];
+}
+
+export const KNOWN_FILES_NOTE =
+  'The lists are asked for the checksum, and the package catalog is searched for the name the program gives itself. The file is never sent. Most files are on no list.';
 
 export interface Indicator {
   kind: string;

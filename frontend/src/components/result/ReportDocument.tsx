@@ -1,14 +1,15 @@
 import { ExternalLink } from 'lucide-react';
 import { Facts } from '@/components/site/Pieces';
 import { Wordmark } from '@/components/site/Logo';
-import { checksInOrder, indicatorsOf, recordOf, scoreReasons, SEVERITY_NAMES, SEVERITY_POINTS } from '@/lib/evidence';
+import { checksInOrder, indicatorsOf, recordOf, SEVERITY_NAMES, SEVERITY_POINTS } from '@/lib/evidence';
 import { fullDate } from '@/lib/format';
-import { explain, findingsOf, techniquesOf } from '@/lib/scanResult';
+import { explain, findingsOf, shownScore, techniquesOf } from '@/lib/scanResult';
 import type { Check, ScanDetail } from '@/lib/scans';
 import { CheckDetail } from './CheckDetail';
 import { CheckState, CheckTable } from './Checks';
 import { CopyButton, FactList, FileFacts } from './FileFacts';
 import { Findings, SeverityTag } from './Findings';
+import { ScoreSteps } from './ScoreSteps';
 import { ScoreScale, VerdictTag } from './Verdict';
 
 export const REPORT_NOTE =
@@ -24,7 +25,6 @@ const MOST_ENTRIES = 100;
 /** A finished scan as one document with all its evidence, for reading, sharing and printing. */
 export default function ReportDocument({ scan, children }: { scan: ScanDetail; children?: React.ReactNode }) {
   const { title, text, next } = explain(scan);
-  const reasons = scoreReasons(scan);
   const indicators = indicatorsOf(scan);
   const techniques = techniquesOf(scan);
 
@@ -34,7 +34,7 @@ export default function ReportDocument({ scan, children }: { scan: ScanDetail; c
       title: 'Findings',
       body: scan.findings.length ? <Findings findings={scan.findings} /> : <p>No check found anything that adds to the score.</p>,
     },
-    ...(reasons.length ? [{ id: 'score', title: 'How the score came about', body: <Score scan={scan} reasons={reasons} /> }] : []),
+    ...(shownScore(scan) === null ? [] : [{ id: 'score', title: 'How the score adds up', body: <Score scan={scan} /> }]),
     { id: 'file', title: 'File', body: <FileFacts scan={scan} /> },
     {
       id: 'checks',
@@ -142,14 +142,12 @@ export default function ReportDocument({ scan, children }: { scan: ScanDetail; c
 
 const techniqueUrl = (id: string) => `https://attack.mitre.org/techniques/${id.replace('.', '/')}/`;
 
-function Score({ scan, reasons }: { scan: ScanDetail; reasons: string[] }) {
+function Score({ scan }: { scan: ScanDetail }) {
   const worst = scan.findings[0]?.severity;
   return (
     <div className="grid gap-x-12 gap-y-6 sm:grid-cols-[1fr_240px]">
-      <div className="max-w-[68ch] space-y-3">
-        {reasons.map((reason) => (
-          <p key={reason}>{reason}</p>
-        ))}
+      <div>
+        <ScoreSteps scan={scan} />
       </div>
       <dl aria-label="Points for each severity" className="divide-y divide-line">
         {SEVERITY_POINTS.map(([severity, from, to]) => (

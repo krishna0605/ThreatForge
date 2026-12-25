@@ -65,20 +65,29 @@ export const isSerious = (finding: Pick<Finding, 'severity'>) => SERIOUS.include
 
 /** The findings that belong to one check. */
 export const findingsOf = (scan: Pick<ScanDetail, 'findings'>, checkId: string) =>
-  scan.findings.filter((finding) => CHECK_OF[finding.finding_type] === checkId);
+  scan.findings.filter((finding) => (finding.check ?? CHECK_OF[finding.finding_type]) === checkId);
 
 /** Attack techniques to read about. The words of a small note alone are no reason to name one. */
 export const techniquesOf = (scan: Pick<ScanDetail, 'findings' | 'research_evidence'>) =>
   scan.findings.some(isSerious) ? (scan.research_evidence?.mitre_attack ?? []) : [];
 
+/** Signatures and public lists have an answer that says more than "Nothing found". */
+function describeAnswer({ id, result }: Pick<Check, 'id' | 'result'>): { label: string; tone: Tone } | undefined {
+  if (id === 'signature' && result) {
+    if (result.state === 'genuine') return { label: 'Genuine', tone: 'good' };
+    return { label: result.state === 'none' ? 'Not signed' : 'Not confirmed', tone: 'neutral' };
+  }
+  if (id === 'known_files' && result) return result.software ? { label: 'Known software', tone: 'good' } : { label: 'Not listed', tone: 'neutral' };
+}
+
 /** How a check ended. Things that ordinary files have too are noted without raising an alarm. */
-export function describeState(check: Pick<Check, 'id' | 'state'>, scan: Pick<ScanDetail, 'findings'>) {
+export function describeState(check: Pick<Check, 'id' | 'state' | 'result'>, scan: Pick<ScanDetail, 'findings'>) {
   if (check.state === 'found') {
     const found = findingsOf(scan, check.id);
     if (found.length && !found.some(isSerious)) return { label: plural(found.length, 'small sign'), tone: 'neutral' as Tone };
     if (found.length) return { label: plural(found.length, 'finding'), tone: 'bad' as Tone };
   }
-  return STATES[check.state];
+  return (check.state === 'clear' && describeAnswer(check)) || STATES[check.state];
 }
 
 /** The answer of a finished scan in plain words, and what to do about it. */

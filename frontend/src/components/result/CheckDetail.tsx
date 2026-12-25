@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { Facts } from '@/components/site/Pieces';
-import { busiest, matchesOf, MODEL_WORDS, PATTERNS, PORTS, TEXT_GROUPS } from '@/lib/evidence';
+import {
+  busiest, KNOWN_FILES_NOTE, knownFileFacts, matchesOf, MODEL_WORDS, PATTERNS, PORTS, SIGNATURE_NOTE, signatureFacts, TEXT_GROUPS,
+} from '@/lib/evidence';
 import { duration, fileSize, plural } from '@/lib/format';
 import type { Check, Finding } from '@/lib/scans';
 import { FactList } from './FileFacts';
@@ -99,7 +101,7 @@ function Randomness({ result }: ViewProps) {
 
 function Malware({ result }: ViewProps) {
   const reasons: string[] = result.reasons ?? [];
-  const { functions, libraries, signed } = result.features ?? {};
+  const { functions, libraries } = result.features ?? {};
   // Older scans were rated by an earlier model, which counted other things.
   const current = typeof functions === 'number';
   return (
@@ -110,7 +112,6 @@ function Malware({ result }: ViewProps) {
           ['Model score', `${Math.round(result.score)} of 100`],
           ['Model version', result.model_version],
           ['Windows functions', current ? `${functions.toLocaleString()} from ${libraries} ${libraries === 1 ? 'library' : 'libraries'}` : null],
-          ['Digital signature', current ? (signed ? 'Present, but not checked' : 'None') : null],
         ]}
       />
       <div>
@@ -140,6 +141,26 @@ function Malware({ result }: ViewProps) {
             : 'An earlier model rated this program, and it also doubted many ordinary ones. Scan the file again for a better answer.'}
         </p>
       </Part>
+    </Halves>
+  );
+}
+
+function Signature({ result }: ViewProps) {
+  const facts = signatureFacts(result);
+  if (!facts.length) return null;
+  return (
+    <Halves>
+      <FactList items={facts} />
+      <p className="max-w-[68ch]">{SIGNATURE_NOTE}</p>
+    </Halves>
+  );
+}
+
+function KnownFiles({ result }: ViewProps) {
+  return (
+    <Halves>
+      <FactList items={knownFileFacts(result)} />
+      <p className="max-w-[68ch]">{KNOWN_FILES_NOTE}</p>
     </Halves>
   );
 }
@@ -451,6 +472,8 @@ function Text({ result, limit }: ViewProps) {
 const VIEWS: Record<string, React.ComponentType<ViewProps>> = {
   entropy: Randomness,
   malware: Malware,
+  signature: Signature,
+  known_files: KnownFiles,
   program: Program,
   rules: Rules,
   hidden_data: HiddenData,

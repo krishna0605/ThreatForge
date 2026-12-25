@@ -1,5 +1,7 @@
 /** What every check stored, as plain tables for the saved PDF. The report page shows the same. */
-import { busiest, matchesOf, MODEL_WORDS, PATTERNS, PORTS, SEVERITY_NAMES, TEXT_GROUPS } from './evidence';
+import {
+  busiest, KNOWN_FILES_NOTE, knownFileFacts, matchesOf, MODEL_WORDS, PATTERNS, PORTS, SEVERITY_NAMES, SIGNATURE_NOTE, signatureFacts, TEXT_GROUPS,
+} from './evidence';
 import { duration, fileSize } from './format';
 import type { Check, Severity } from './scans';
 
@@ -41,10 +43,13 @@ const TABLES: Record<string, (result: Result) => Table[]> = {
       ['Model score', `${Math.round(score)} of 100, suspicious from 50 and malicious from 80`],
       ['Model version', model_version],
       ['Windows functions', typeof features?.functions === 'number' ? `${count(features.functions)} from ${features.libraries} libraries` : null],
-      ['Digital signature', typeof features?.functions === 'number' ? (features.signed ? 'Present, but not checked' : 'None') : null],
       ['What raised the score', reasons.join('\n')],
     ]),
   ],
+
+  signature: (result) => (result.state === 'none' ? [] : [{ ...facts(signatureFacts(result)), note: SIGNATURE_NOTE }]),
+
+  known_files: (result) => [{ ...facts(knownFileFacts(result)), note: KNOWN_FILES_NOTE }],
 
   rules: ({ rules_used, matches = [], unreadable_rules = [] }) => [
     facts([

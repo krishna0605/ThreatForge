@@ -2,7 +2,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { INDICATORS_NOTE, REPORT_NOTE, TECHNIQUES_NOTE } from '@/components/result/ReportDocument';
-import { checksInOrder, functionsOf, indicatorsOf, randomnessOf, recordOf, scoreReasons, SEVERITY_NAMES, SEVERITY_POINTS } from './evidence';
+import { checksInOrder, functionsOf, indicatorsOf, randomnessOf, recordOf, scoreSteps, SEVERITY_NAMES, SEVERITY_POINTS } from './evidence';
 import { LOGO_PATH } from './logo';
 import { duration, fileSize, fullDate, shortTime } from './format';
 import { tablesOf, type Table } from './reportChapters';
@@ -203,11 +203,16 @@ function writeReport(page: Page, scan: ScanDetail, mark: string | null) {
   });
   page.y += 2;
 
-  const reasons = scoreReasons(scan);
-  if (reasons.length) {
-    page.heading('How the score came about', 50);
-    reasons.forEach((reason) => page.text(reason, { gap: 1.5 }));
-    page.y += 2;
+  if (score !== null) {
+    const { steps, note } = scoreSteps(scan);
+    page.heading('How the score adds up', 50);
+    if (steps.length) {
+      page.table({
+        rows: [...steps.map(({ text: step, points }) => [step, `${points < 0 ? '-' : '+'}${Math.abs(points)}`]), ['Score', String(score)]],
+        widths: [WIDTH - 20],
+      });
+    }
+    if (note) page.text(note, { gap: 3.5 });
     page.table(
       { rows: SEVERITY_POINTS.map(([severity, from, to]) => [SEVERITY_NAMES[severity], `${from} to ${to} points`]), widths: [48] },
       (row) => (SEVERITY_POINTS[row][0] === scan.findings[0]?.severity ? INK : MUTE),

@@ -42,6 +42,8 @@ export interface MatchedPlace {
 
 export interface Finding {
   id: string;
+  /** The check that found it. */
+  check?: string | null;
   finding_type: string;
   severity: Severity;
   title: string;
@@ -51,6 +53,16 @@ export interface Finding {
   details: Record<string, unknown>;
   rule_matches?: { rule_name: string; matched_strings: (MatchedPlace | string)[] | null }[];
 }
+
+/** One step on the way to the score. The points of all steps add up to it. */
+export type ScorePart = { points: number } & (
+  | { kind: 'worst'; severity: Severity; title: string | null }
+  /** `measured` is false for checks that only know yes or no. */
+  | { kind: 'sure'; share: number; measured: boolean }
+  | { kind: 'more'; count: number }
+  | { kind: 'limit'; limit: number }
+  | { kind: 'two_checks' }
+);
 
 export interface Evidence {
   enabled?: boolean;
@@ -69,6 +81,8 @@ export interface ScanDetail extends Omit<ScanRow, 'filename' | 'file_size' | 're
   /** The checks of a running scan. The state is null while a check has not finished. */
   progress?: { id: string; name: string; state: CheckState | null }[];
   findings: Finding[];
+  /** Missing for scans that were rated in an earlier way. */
+  score_parts?: ScorePart[];
   files: {
     id: string;
     filename: string;

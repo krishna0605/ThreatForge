@@ -1,5 +1,6 @@
 import {
-  Activity, BrainCircuit, Check as Tick, ChevronRight, CircleAlert, CircleDashed, FileText, Fingerprint, Image, Info, Layers, LoaderCircle, Minus, Network, type LucideIcon,
+  Activity, BadgeCheck, BrainCircuit, Check as Tick, ChevronRight, CircleAlert, CircleDashed, FileText, Fingerprint, Image, Info, Layers, LibraryBig, LoaderCircle, Minus, Network,
+  type LucideIcon,
 } from 'lucide-react';
 import { shortTime } from '@/lib/format';
 import { describeState, toneFill, toneText } from '@/lib/scanResult';
@@ -67,6 +68,8 @@ export function CheckTable({ scan }: { scan: ScanDetail }) {
 
 const PICTURES: Record<string, LucideIcon> = {
   malware: BrainCircuit,
+  signature: BadgeCheck,
+  known_files: LibraryBig,
   rules: Fingerprint,
   entropy: Activity,
   program: Layers,

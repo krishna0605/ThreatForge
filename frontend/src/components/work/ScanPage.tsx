@@ -9,11 +9,12 @@ import { CheckDetail } from '@/components/result/CheckDetail';
 import { CheckList, CheckProgress, CheckState } from '@/components/result/Checks';
 import { FileFacts } from '@/components/result/FileFacts';
 import { Findings, SeverityTag } from '@/components/result/Findings';
+import { ScoreSteps } from '@/components/result/ScoreSteps';
 import { ScoreRing } from '@/components/result/Verdict';
 import { ApiError } from '@/lib/api';
 import { duration, fileSize, fullDate } from '@/lib/format';
 import { deleteScans, isRunning, retryScan, reviewScan, useScan, type ScanDetail } from '@/lib/scans';
-import { describeResult, describeState, explain, findingsOf, isSerious } from '@/lib/scanResult';
+import { describeResult, describeState, explain, findingsOf, isSerious, shownScore } from '@/lib/scanResult';
 import { DeleteDialog } from './Dialog';
 import Menu from './Menu';
 import { reasonOf, say } from './Notice';
@@ -293,6 +294,8 @@ function Strip({ scan }: { scan: ScanDetail }) {
 
 const TABS = [
   ['malware', 'Malware model'],
+  ['signature', 'Signature'],
+  ['known_files', 'Known files'],
   ['rules', 'Rules'],
   ['entropy', 'Randomness'],
   ['program', 'Program'],
@@ -384,6 +387,12 @@ function Overview({ scan, onOpen }: { scan: ScanDetail; onOpen: (key: string) =>
         <section className={`${PART} lg:col-span-2`}>
           <h2 className="heading mb-5">Why this result</h2>
           <Findings findings={scan.findings} />
+        </section>
+      )}
+      {scan.findings.length > 0 && shownScore(scan) !== null && (
+        <section className={`${PART} lg:col-span-2`}>
+          <h2 className="heading mb-3">How the score adds up</h2>
+          <ScoreSteps scan={scan} />
         </section>
       )}
     </div>
