@@ -115,6 +115,7 @@ ml-service/app/ml/models/*.onnx
 *.exe
 *.dll
 !tests/system/signed/*.dll
+!tests/system/signed/*.exe
 *.bin
 *.apk
 *.scr
