@@ -13,6 +13,8 @@ FAILED = 'failed'          # should have run, but could not
 
 NAMES = {
     'file': 'File details',
+    'signature': 'Digital signature',
+    'known_files': 'Known files',
     'entropy': 'Randomness',
     'program': 'Program structure',
     'rules': 'Detection rules',
@@ -64,6 +66,7 @@ class CheckList:
             return None
         for finding in findings:
             finding['check'] = check_id
+            finding['details'] = {**(finding.get('details') or {}), 'check': check_id}
         self.findings.extend(findings)
         self._add(check_id, FOUND if findings else CLEAR, note, started, result=result)
         return result

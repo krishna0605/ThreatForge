@@ -1,15 +1,18 @@
 """Runs every check on one file and works out the result."""
+import hashlib
 import math
 import os
+import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from typing import Any, Callable
 
-from . import file_analyzer, file_kind
+from . import file_analyzer, file_kind, known_files, public_lists, signature
 from .ml_client import MLClient
 from .scan_checks import CheckFailed, CheckList, CheckNotNeeded, NOT_NEEDED, OFF
 from .verdict import RANGES, decide
+from .weighing import PACKED, weigh
 from .yara_engine import YARA_AVAILABLE, YaraEngine
 
 if YARA_AVAILABLE:
@@ -43,6 +46,9 @@ ATTACKS = {
     'password_guessing': ('Password guessing', 'Block the address, and check whether one of the sign-ins worked.'),
 }
 
+# Nobody publishes lists of these.
+NEVER_LISTED = {file_kind.IMAGE, file_kind.CAPTURE, file_kind.MEDIA}
+
 SWITCHED_OFF = 'Switched off for this scan.'
 
 
@@ -71,14 +77,23 @@ class ScanOrchestrator:
         checks = CheckList(on_progress)
         is_program = kind['kind'] == file_kind.PROGRAM and data.startswith(b'MZ')
 
-        # The analysis service works on its own machine, so it is asked first and answers meanwhile.
-        for_service, here = [], []
+        online = options.get('enable_lookup', True) and public_lists.allowed()
+
+        # Others answer these questions: the analysis service, public lists and a program of its own.
+        # They are asked first and work meanwhile.
+        elsewhere, here = [], []
         for check_id, option, wanted, reason, work, where in (
-            ('malware', 'enable_ml', is_program, 'Only for Windows programs.', self._check_malware, for_service),
+            ('malware', 'enable_ml', is_program, 'Only for Windows programs.',
+             lambda: self._check_malware(data, ml_service_url, kind), elsewhere),
             ('hidden_data', 'enable_stego', kind['kind'] == file_kind.IMAGE, 'Only for images.',
-             self._check_image, for_service),
+             lambda: self._check_image(data, ml_service_url, kind), elsewhere),
             ('network', 'enable_pcap', kind['kind'] == file_kind.CAPTURE, 'Only for network captures.',
-             self._check_capture, for_service),
+             lambda: self._check_capture(data, ml_service_url, kind), elsewhere),
+            ('signature', 'enable_pe', is_program, 'Only for Windows programs.',
+             lambda: self._check_signature(file_path, data, online), elsewhere),
+            ('known_files', 'enable_lookup', kind['kind'] not in NEVER_LISTED,
+             'Not for pictures, sound and network captures.',
+             lambda: self._check_known_files(data, is_program), elsewhere),
             ('file', None, True, '', lambda: self._check_file(data, filename, kind), here),
             ('entropy', 'enable_entropy', True, '', lambda: self._check_entropy(data, kind), here),
             ('program', 'enable_pe', is_program, 'Only for Windows programs.', lambda: self._check_program(data), here),
@@ -91,10 +106,8 @@ class ScanOrchestrator:
             else:
                 where.append((check_id, work))
 
-        with ThreadPoolExecutor(max_workers=1) as beside:
-            asked = [
-                beside.submit(checks.run, check_id, partial(work, data, ml_service_url, kind))
-                for check_id, work in for_service]
+        with ThreadPoolExecutor(max_workers=len(elsewhere) or 1) as beside:
+            asked = [beside.submit(checks.run, check_id, work) for check_id, work in elsewhere]
             results = {check_id: checks.run(check_id, partial(off_the_loop, work)) for check_id, work in here}
             if options.get('enable_yara', True):
                 checks.run('rules', lambda: self._check_rules(data, load_rules))
@@ -104,6 +117,7 @@ class ScanOrchestrator:
                 answer.result()
 
         checks.sort()
+        weigh(checks.checks, checks.findings)
         findings = tidy(checks.findings)
         return {
             'metadata': results['file'] or {},
@@ -128,6 +142,7 @@ class ScanOrchestrator:
             'severity': 'high',
             'title': f'Program with a {extension} name',
             'description': f'The name ends in {extension}, but the contents are a program.',
+            'confidence': 0.8,
             'details': {'extension': extension, 'kind': kind['label']},
             'remediation': 'Do not open this file. Ask the sender what it is.',
         }], 'The name does not match the contents.'
@@ -145,6 +160,7 @@ class ScanOrchestrator:
             'severity': 'low',
             'title': f'Contents look packed or encrypted ({entropy:.2f} of 8)',
             'description': 'Nearly every byte value appears equally often, as in packed or encrypted data.',
+            'confidence': 0.3,
             'details': result,
             'remediation': 'Find out whether the file was packed on purpose. This alone does not make it harmful.',
         }], 'The contents look packed or encrypted.'
@@ -158,18 +174,21 @@ class ScanOrchestrator:
             return {'is_pe': False}, [], 'Starts like a Windows program, but has no valid program structure.'
 
         findings = []
-        for section in program['sections']:
-            # .NET programs keep their pictures next to their code, so the value says nothing there.
-            if section['executable'] and section['entropy'] > PACKED_SECTION_ENTROPY and not program.get('dotnet'):
-                findings.append({
-                    'finding_type': 'pe_header',
-                    'severity': 'high',
-                    'title': f"Packed code in section {section['name'] or '(no name)'}",
-                    'description': 'The program code is packed or encrypted, so its real contents stay hidden '
-                                   'until it runs.',
-                    'details': {'section': section},
-                    'remediation': 'Unpack the program and scan the result.',
-                })
+        # .NET programs keep their pictures next to their code, so the value says nothing there.
+        packed = [] if program.get('dotnet') else [
+            section for section in program['sections']
+            if section['executable'] and section['entropy'] > PACKED_SECTION_ENTROPY]
+        if packed:
+            names = [section['name'] or '(no name)' for section in packed]
+            findings.append({
+                'finding_type': 'pe_header',
+                'severity': 'high',  # what it counts for depends on the other checks, see weighing.py
+                'title': f"Packed code in section{'' if len(names) == 1 else 's'} {' and '.join(names[:3])}",
+                'description': 'The program code is packed or encrypted, so its real contents stay hidden '
+                               'until it runs.',
+                'details': {PACKED: packed},
+                'remediation': 'Find out where the program comes from. Unpack it and scan the result if you can.',
+            })
 
         groups = self._notable_functions(program['imports'])
         # Only worth a note: Windows itself, debuggers and accessibility tools do this too. Whether
@@ -208,6 +227,7 @@ class ScanOrchestrator:
             'title': title,
             'description': 'The program uses Windows functions that make this possible. '
                            'Installers and security tools use them too.',
+            'confidence': 0.4,
             'details': {'suspicious_apis': functions},
             'remediation': 'Check that the program comes from a source you trust.',
         }
@@ -235,11 +255,70 @@ class ScanOrchestrator:
         return result, [{
             'finding_type': 'yara',
             'severity': match['severity'] if match['severity'] in RANGES else 'medium',
-            'title': f"Rule matched: {match['rule_name']}",
-            'description': match['description'] or f"The file matches the detection rule {match['rule_name']}.",
+            'title': f"Own rule matched: {match['namespace']}" if match['own']
+                     else f"Rule matched: {match['rule_name']}",
+            'description': _what_matched(match),
             'details': {'match': match},
             'remediation': 'Read what the rule looks for, and keep the file apart until you know what it is.',
         } for match in matches], note
+
+    def _check_signature(self, path, data, online):
+        try:
+            answer = signature.check(path, data, online)
+        except signature.ToolMissing as error:
+            raise CheckNotNeeded('This server has no tool to check signatures.') from error
+        except (OSError, subprocess.SubprocessError) as error:
+            raise CheckFailed('The signature could not be read.') from error
+        state, signer = answer['state'], answer.get('signer') or 'an unnamed publisher'
+        if state == signature.NONE:
+            return answer, [], 'The program is not signed. Many honest programs are not.'
+        if state == signature.UNKNOWN:
+            return answer, [], f'Signed by {signer}, but no known authority confirms that.'
+        if state == signature.GENUINE:
+            note = f'Signed by {signer} and not changed since.'
+            if answer.get('not_covered'):
+                note += f" {answer['not_covered']:,} bytes were added later and are not covered."
+            if answer.get('withdrawn_at'):
+                note += ' The certificate was withdrawn later, which does not affect this signature.'
+            return answer, [], note
+        changed = state == signature.CHANGED
+        return answer, [{
+            'finding_type': 'pe_header',
+            'severity': 'high',
+            'title': 'Changed after it was signed' if changed else 'Signed with a withdrawn certificate',
+            'description': f'{signer} signed this program, but it is not the same file any more. '
+                           'Something in it was replaced or added.' if changed else
+                           f'The certificate of {signer} had been taken back by its authority. '
+                           'This happens when a certificate was stolen or misused.',
+            'confidence': 0.8,
+            'details': {'signature': answer},
+            'remediation': 'Do not run it. Download the program again from the website of its maker.',
+        }], 'The file was changed after it was signed.' if changed else 'The certificate had been withdrawn.'
+
+    def _check_known_files(self, data, is_program):
+        if not public_lists.allowed():
+            raise CheckNotNeeded('This server does not ask public lists.')
+        try:
+            answer = known_files.look_up(hashlib.sha256(data).hexdigest(), data if is_program else None)
+        except public_lists.ListUnavailable as error:
+            raise CheckNotNeeded('The public lists did not answer. The result does not depend on them.') from error
+        if answer['malware']:
+            by = answer['malware'].get('reported_by')
+            return answer, [{
+                'finding_type': 'malware',
+                'severity': 'critical',
+                'title': 'Known as malware',
+                'description': f"{answer['malware']['list']} lists exactly this file as malware"
+                               f"{f', reported by {by}' if by else ''}.",
+                'confidence': 0.7,
+                'details': {'known_file': answer['malware']},
+                'remediation': 'Do not open this file. Delete it, and check the device it came from.',
+            }], 'A public list names this file as malware.'
+        software = answer['software']
+        if software:
+            name = ' '.join(filter(None, (software.get('name'), software.get('version')))) or 'published software'
+            return answer, [], f"Known software: {name}. Listed by {software['list']}."
+        return answer, [], f"Not in these lists: {', '.join(answer['asked'])}. That is normal for new and rare files."
 
     def _check_malware(self, data, ml_service_url, kind):
         answer = self._service(ml_service_url).predict_file(data, f"sample{kind['extension']}")
@@ -273,6 +352,7 @@ class ScanOrchestrator:
             findings.append({
                 'finding_type': 'steganography',
                 'severity': 'high' if 'program' in attached['kind'] else 'medium',
+                'confidence': 0.8 if 'program' in attached['kind'] else 0.5,
                 'title': f"The picture has an attachment: {attached['kind']}",
                 'description': f"{attached['size']:,} bytes follow after the end of the picture. Programs that show "
                                'pictures skip them, so nobody sees that they are there.',
@@ -317,6 +397,7 @@ class ScanOrchestrator:
                 'title': f"{title} from {_first(pattern['from'])}",
                 'description': f"{pattern['title']}." + (
                     '' if similar is None else f' {similar:.0%} of these connections resemble recorded attacks.'),
+                'confidence': 0.5 if similar is None else similar if sure else 1 - similar,
                 'details': {'pattern': pattern},
                 'remediation': advice,
             })
@@ -367,6 +448,20 @@ def off_the_loop(work: Callable[[], Any]) -> Any:
     except ImportError:
         return work()
     return get_hub().threadpool.apply(work) if monkey.is_module_patched('threading') else work()
+
+
+def _what_matched(match: dict) -> str:
+    about = (match['description'] or '').strip().rstrip('.')
+    if not match['own']:
+        return f"{about or 'The file matches this detection rule'}."
+    # The name of a rule of one's own rarely says what it looks for, so the text it found is named.
+    place = next(iter(match['matched_strings']), None)
+    words = bytes.fromhex(place['data']).replace(b'\0', b'') if place else b''
+    found = ''
+    if words and all(32 <= letter < 127 for letter in words):
+        found = f'It found "{words.decode()[:60]}" at byte {place["offset"]:,}. '
+    return (f"{about + '. ' if about else ''}{found}This rule comes from the owner of the account, "
+            'not from ThreatForge.')
 
 
 def _first(addresses: list[str]) -> str:

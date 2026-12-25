@@ -50,6 +50,7 @@ class YaraEngine:
                 'severity': match.meta.get('severity') if rule.get('is_builtin') else rule.get('severity'),
                 'description': match.meta.get('description'),
                 'category': rule.get('category'),
+                'own': not rule.get('is_builtin'),
                 'tags': list(match.tags),
                 'matched_strings': list(islice(places, MAX_PLACES_PER_RULE)),
             })

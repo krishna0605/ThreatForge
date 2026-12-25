@@ -24,7 +24,7 @@ def test_states_of_checks():
         'network': ('failed', False),
         'hidden_data': ('off', False),
     }
-    assert checks.findings == [{'severity': 'high', 'check': 'rules'}]
+    assert checks.findings == [{'severity': 'high', 'check': 'rules', 'details': {'check': 'rules'}}]
     assert [check['id'] for check in failed_checks(checks.checks)] == ['malware', 'network']
 
 

@@ -29,7 +29,8 @@ from ..utils.validation import validate_json
 
 logger = logging.getLogger('threatforge.scans')
 
-CHECK_OPTIONS = ('enable_ml', 'enable_yara', 'enable_stego', 'enable_pcap', 'enable_entropy', 'enable_pe')
+CHECK_OPTIONS = ('enable_ml', 'enable_yara', 'enable_stego', 'enable_pcap', 'enable_entropy', 'enable_pe',
+                 'enable_lookup')
 
 # A page that waits for a scan asks every moment, and people keep several of them open.
 READING = '300/minute'

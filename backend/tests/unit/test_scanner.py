@@ -66,7 +66,7 @@ def check(result, check_id):
 
 
 @pytest.mark.parametrize("data,name,ran", [
-    (PROGRAM, 'tool.exe', {'program', 'malware'}),
+    (PROGRAM, 'tool.exe', {'program', 'malware', 'signature'}),
     (PNG, 'photo.png', {'hidden_data'}),
     (PCAP, 'traffic.pcap', {'network'}),
     (b'%PDF-1.7', 'report.pdf', set()),
@@ -76,15 +76,16 @@ def test_only_the_checks_that_fit_the_file_run(scan, data, name, ran):
     result = scan(data, name)
     always = {'file', 'entropy', 'strings'}
     assert {key for key, state in result['states'].items() if state != 'not_needed'} == always | ran
-    assert len(result['checks']) == 8
+    assert len(result['checks']) == 10
     assert all(item['reason'] for item in result['checks'])
     assert (result['verdict'], result['complete'], result['score']) == ('clean', True, 0)
 
 
 def test_switched_off_checks_are_named(scan):
-    options = dict.fromkeys(('enable_entropy', 'enable_pe', 'enable_yara', 'enable_ml'), False)
+    options = dict.fromkeys(('enable_entropy', 'enable_pe', 'enable_yara', 'enable_ml', 'enable_lookup'), False)
     states = scan(PROGRAM, 'tool.exe', options)['states']
-    assert [states[key] for key in ('entropy', 'program', 'rules', 'malware')] == ['off'] * 4
+    off = {key for key, state in states.items() if state == 'off'}
+    assert off == {'entropy', 'program', 'signature', 'rules', 'malware', 'known_files'}
 
 
 @pytest.mark.parametrize("data,name", [(PROGRAM, 'a.exe'), (PNG, 'a.png'), (PCAP, 'a.pcap')])
@@ -129,7 +130,7 @@ def test_packed_code_counts_but_packed_pictures_do_not(scan):
         {'name': '.text', 'entropy': 7.9, 'executable': True},
         {'name': '.rsrc', 'entropy': 7.9, 'executable': False},
     ]))
-    assert result['titles'] == ['Packed code in section .text']
+    assert (result['titles'], result['score']) == (['Packed code in section .text'], 42)
 
 
 def test_dense_code_and_dotnet_programs_are_not_packed(scan):
@@ -175,6 +176,15 @@ def test_rules(scan):
     assert scan(b'nothing', 'note.txt', rules=[broken])['verdict'] == 'incomplete'
 
 
+def test_a_rule_of_ones_own_is_named(scan):
+    own = {'name': 'AAS', 'content': RULE, 'severity': 'medium', 'is_builtin': False}
+    [finding] = scan(b'a marker', 'note.txt', rules=[own])['findings']
+    assert finding['title'] == 'Own rule matched: AAS'
+    assert finding['description'].startswith('It found "marker" at byte 2. This rule comes from the owner')
+    [finding] = scan(b'a marker', 'note.txt', rules=[{**own, 'is_builtin': True}])['findings']
+    assert (finding['title'], finding['description']) == ('Rule matched: Marker', 'The file matches this detection rule.')
+
+
 def test_rules_that_cannot_be_loaded(scan):
     def no_database():
         raise CheckFailed('The detection rules could not be loaded.')
@@ -191,6 +201,55 @@ def test_the_malware_model_counts_by_itself(scan, label, score, severity, verdic
     assert ([f['severity'] for f in result['findings']], result['verdict']) == ([severity] if severity else [], verdict)
     if severity:
         assert result['findings'][0]['description'].endswith('Few functions are listed.')
+
+
+GENUINE = {'state': 'genuine', 'signer': 'Example Ltd'}
+
+
+@pytest.mark.parametrize('answer,titles,verdict,note', [
+    (GENUINE, [], 'clean', 'Signed by Example Ltd and not changed since.'),
+    ({**GENUINE, 'not_covered': 1200}, [], 'clean', '1,200 bytes were added later'),
+    ({**GENUINE, 'withdrawn_at': '2026-12-01'}, [], 'clean', 'withdrawn later'),
+    ({'state': 'unknown', 'signer': 'Example Ltd'}, [], 'clean', 'no known authority confirms that'),
+    ({'state': 'none'}, [], 'clean', 'The program is not signed.'),
+    ({'state': 'changed', 'signer': 'Example Ltd'}, ['Changed after it was signed'], 'suspicious', 'changed'),
+    ({'state': 'withdrawn', 'signer': None}, ['Signed with a withdrawn certificate'], 'suspicious', 'withdrawn'),
+])
+def test_signatures(scan, monkeypatch, answer, titles, verdict, note):
+    monkeypatch.setattr(module.signature, 'check', lambda path, data, online: answer)
+    result = scan(PROGRAM, 'tool.exe')
+    assert (result['titles'], result['verdict']) == (titles, verdict)
+    assert note in check(result, 'signature')['reason']
+
+
+@pytest.mark.parametrize('problem,state', [
+    (module.signature.ToolMissing(), 'not_needed'), (module.subprocess.TimeoutExpired('tool', 1), 'failed'), (OSError(), 'failed'),
+])
+def test_a_signature_that_cannot_be_checked(scan, monkeypatch, problem, state):
+    monkeypatch.setattr(module.signature, 'check', lambda *arguments: (_ for _ in ()).throw(problem))
+    assert scan(PROGRAM, 'tool.exe')['states']['signature'] == state
+
+
+def test_public_lists(scan, monkeypatch):
+    listed = {'asked': ['One', 'Two'], 'malware': None, 'software': None}
+    monkeypatch.setattr(module.public_lists, 'allowed', lambda: True)
+    monkeypatch.setattr(module.known_files, 'look_up', lambda sha256, program: listed)
+    assert check(scan(PROGRAM, 'a.exe'), 'known_files')['reason'].startswith('Not in these lists: One, Two.')
+    assert scan(PNG, 'a.png')['states']['known_files'] == 'not_needed'
+
+    listed = {**listed, 'software': {'list': 'One', 'name': '7-Zip', 'version': '26.06'}}
+    assert check(scan(PROGRAM, 'a.exe'), 'known_files')['reason'] == 'Known software: 7-Zip 26.06. Listed by One.'
+
+    listed = {**listed, 'software': None, 'malware': {'list': 'One', 'reported_by': 'somebody'}}
+    result = scan(b'%PDF-1.7', 'a.pdf')
+    assert (result['titles'], result['verdict'], result['score']) == (['Known as malware'], 'malicious', 94)
+    assert result['findings'][0]['description'] == 'One lists exactly this file as malware, reported by somebody.'
+
+    def silent(*arguments):
+        raise module.public_lists.ListUnavailable('silent')
+    monkeypatch.setattr(module.known_files, 'look_up', silent)
+    result = scan(PROGRAM, 'a.exe')
+    assert (result['states']['known_files'], result['verdict']) == ('not_needed', 'clean')
 
 
 def test_powerful_functions_alone_do_not_make_a_program_suspicious(scan):
@@ -216,7 +275,7 @@ def test_checks_run_beside_each_other_but_keep_their_order(scan):
     result = scan(PROGRAM + b'marker', 'a.exe', rules=load_rules, answer=Slow(label='malicious', score=90), on_progress=seen.append)
     assert [item['id'] for item in result['checks']] == list(NAMES)
     assert [finding['check'] for finding in result['findings']] == ['rules', 'malware']
-    assert len(seen) == 8 and seen[-1]['malware'] == 'found' and 'malware' not in seen[0]
+    assert len(seen) == 10 and seen[-1]['malware'] == 'found' and 'malware' not in seen[0]
 
 
 def hidden(kind=None, score=0):
@@ -259,6 +318,7 @@ def test_network_findings(scan):
     assert result['titles'] == ['Port scan from 203.0.113.66', 'Password guessing from 203.0.113.66',
                                 'Flood of traffic from 203.0.113.66 and others', '1 website name that looks made up']
     assert '90% of these connections resemble recorded attacks' in result['findings'][2]['description']
+    assert [f['confidence'] for f in result['findings'][:3]] == [0.5, 0.9, 0.9]
     assert check(result, 'network')['reason'] == '1,405 packets read.'
 
 

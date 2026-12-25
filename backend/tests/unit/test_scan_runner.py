@@ -46,7 +46,7 @@ def setup(request, app, tmp_path, monkeypatch):
 def test_a_clean_file(setup):
     scan = setup()
     assert (scan['status'], scan['verdict'], scan['score'], scan['threats_found']) == ('completed', 'clean', 0, 0)
-    assert len(scan['checks']) == 8 and scan['findings'] == []
+    assert len(scan['checks']) == 10 and scan['findings'] == []
     assert setup.told == [('note.txt', 'clean', 0)]
     assert not setup.upload.exists()
 
@@ -107,7 +107,7 @@ def test_the_page_sees_each_finished_check(setup, monkeypatch):
         shown.append([check['id'] for check in page['progress'] if check['state']])
     monkeypatch.setattr(scan_progress, 'store', store)
     assert 'progress' not in setup()
-    assert [len(done) for done in shown] == list(range(1, 9))
+    assert [len(done) for done in shown] == list(range(1, 11))
     assert all(check['state'] is None for check in scan_progress.load(SCAN_ID))
 
 
