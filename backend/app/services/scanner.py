@@ -2,7 +2,6 @@
 import hashlib
 import math
 import os
-import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -10,6 +9,7 @@ from typing import Any, Callable
 
 from . import file_analyzer, file_kind, known_files, public_lists, signature
 from .ml_client import MLClient
+from .off_the_loop import off_the_loop
 from .scan_checks import CheckFailed, CheckList, CheckNotNeeded, NOT_NEEDED, OFF
 from .verdict import RANGES, decide
 from .weighing import PACKED, weigh
@@ -267,7 +267,7 @@ class ScanOrchestrator:
             answer = signature.check(path, data, online)
         except signature.ToolMissing as error:
             raise CheckNotNeeded('This server has no tool to check signatures.') from error
-        except (OSError, subprocess.SubprocessError) as error:
+        except OSError as error:
             raise CheckFailed('The signature could not be read.') from error
         state, signer = answer['state'], answer.get('signer') or 'an unnamed publisher'
         if state == signature.NONE:
@@ -435,19 +435,6 @@ class ScanOrchestrator:
         if not url:
             raise CheckFailed('The analysis service is not set up.', can_retry=False)
         return MLClient(base_url=url)
-
-
-def off_the_loop(work: Callable[[], Any]) -> Any:
-    """Read a file without holding up the requests that the same process answers meanwhile.
-
-    The web server runs everything in one thread and switches whenever something waits. Reading
-    a file never waits, so it goes to a real thread of its own.
-    """
-    try:
-        from gevent import get_hub, monkey
-    except ImportError:
-        return work()
-    return get_hub().threadpool.apply(work) if monkey.is_module_patched('threading') else work()
 
 
 def _what_matched(match: dict) -> str:

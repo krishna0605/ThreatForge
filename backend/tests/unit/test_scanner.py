@@ -223,7 +223,7 @@ def test_signatures(scan, monkeypatch, answer, titles, verdict, note):
 
 
 @pytest.mark.parametrize('problem,state', [
-    (module.signature.ToolMissing(), 'not_needed'), (module.subprocess.TimeoutExpired('tool', 1), 'failed'), (OSError(), 'failed'),
+    (module.signature.ToolMissing(), 'not_needed'), (TimeoutError(), 'failed'), (OSError(), 'failed'),
 ])
 def test_a_signature_that_cannot_be_checked(scan, monkeypatch, problem, state):
     monkeypatch.setattr(module.signature, 'check', lambda *arguments: (_ for _ in ()).throw(problem))

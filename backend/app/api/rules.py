@@ -11,7 +11,7 @@ from . import api_bp
 from ..extensions import limiter
 from ..schemas.rules import MOST_CHARACTERS, CreateRuleSchema, RuleTextSchema, UpdateRuleSchema
 from ..services import activity, ordinary_files
-from ..services.scanner import off_the_loop
+from ..services.off_the_loop import off_the_loop
 from ..services.yara_engine import YaraEngine
 from ..supabase_client import supabase
 from ..utils.auth import get_current_user_id

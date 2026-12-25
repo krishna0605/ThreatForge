@@ -1,8 +1,6 @@
 """Signatures of Windows programs. The outside tool is replaced here, the system test uses the real one."""
-import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from cryptography import x509
@@ -55,13 +53,14 @@ def withdrawn_list(serial=None, on=NOW, key=ROOT_KEY) -> bytes:
 @pytest.fixture
 def ask(monkeypatch):
     """Check a program with a made-up answer of the tool and of the authority."""
-    def run(data=None, ok=True, mismatch=False, at='Jun  1 00:00:00 2026', listed=None, limits=None, online=True):
+    def run(data=None, ok=True, mismatch=False, at='Jun  1 00:00:00 2026', listed=None, limits=None, online=True,
+            late=False):
         said = f"Signer's certificate:\n Signer #0:\n Serial : {SIGNER.serial_number:X}\n"
         said += f'Timestamp time: {at} GMT\n' if at else ''
         said += 'Calculated message digest : 00  MISMATCH!!!\n' if mismatch else ''
         monkeypatch.setattr(signature.shutil, 'which', lambda name: f'/usr/bin/{name}')
-        monkeypatch.setattr(signature.subprocess, 'run', lambda command, **more: SimpleNamespace(
-            stdout=said.encode(), returncode=0 if ok and not mismatch else 1))
+        ended = 0 if ok and not mismatch else 1
+        monkeypatch.setattr(signature, 'output_of', lambda command: (137 if late else ended, said.encode()))
         rule = {'signs_programs': True, 'signed_until': None, 'issued_until': None, **(limits or {})}
         monkeypatch.setattr(signature, '_authorities', lambda: ('authorities.pem', {ROOT.subject: [rule]}))
 
@@ -77,7 +76,7 @@ def ask(monkeypatch):
 
 
 def test_a_program_without_a_signature_needs_no_tool(monkeypatch):
-    monkeypatch.setattr(subprocess, 'run', None)
+    monkeypatch.setattr(signature, 'output_of', None)
     for data in (program(), b'MZ', b'MZ' + bytes(100), b''):
         assert signature.check('a.exe', data) == {'state': 'none'}
 
@@ -127,6 +126,11 @@ def test_nobody_is_asked_when_the_lookup_is_off(ask):
 def test_data_hidden_next_to_a_signature(ask):
     assert ask(signed(b'\0' * 7))['state'] == 'genuine'
     assert ask(signed(b'something else entirely'))['not_covered'] == 23
+
+
+def test_a_tool_that_does_not_finish(ask):
+    with pytest.raises(TimeoutError):
+        ask(late=True)
 
 
 def test_a_server_without_the_tool(monkeypatch):

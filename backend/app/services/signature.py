@@ -8,7 +8,6 @@ import logging
 import os
 import re
 import shutil
-import subprocess
 import tempfile
 import warnings
 from datetime import datetime, timezone
@@ -20,6 +19,7 @@ from cryptography.hazmat.primitives.serialization import pkcs7
 from cryptography.x509.oid import NameOID
 
 from . import public_lists
+from .off_the_loop import output_of
 from .public_lists import ListUnavailable
 
 logger = logging.getLogger('threatforge.signature')
@@ -31,6 +31,7 @@ UNKNOWN = 'unknown'      # signed, but no known authority stands behind it
 NONE = 'none'            # not signed
 
 TOOL, TOOL_SECONDS = 'osslsigncode', 40
+TOO_LATE = (124, 137, -9)  # how `timeout` ends when it had to stop the tool
 LARGEST_LIST, KEEP_LIST_SECONDS = 20_000_000, 24 * 3600
 PADDING = 16  # a signature is filled up with a few zeros
 SERIAL = re.compile(r"Signer's certificate:.*?Serial\s*:\s*([0-9A-F]+)", re.DOTALL)
@@ -46,19 +47,21 @@ def check(path: str, data: bytes, online: bool = True) -> dict[str, Any]:
     block = _signature_block(data)
     if not block:
         return {'state': NONE}
-    tool = shutil.which(TOOL)
-    if not tool:
+    tool, clock = shutil.which(TOOL), shutil.which('timeout')
+    if not tool or not clock:
         raise ToolMissing()
-    done = subprocess.run(
-        [tool, 'verify', '-ignore-crl', '-CAfile', _authorities()[0], '-TSA-CAfile', _authorities()[0], '-in', path],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=TOOL_SECONDS, check=False)
-    said = done.stdout.decode('utf-8', errors='replace')
+    ended, said = output_of([
+        clock, '--signal=KILL', str(TOOL_SECONDS),
+        tool, 'verify', '-ignore-crl', '-CAfile', _authorities()[0], '-TSA-CAfile', _authorities()[0], '-in', path])
+    if ended in TOO_LATE:
+        raise TimeoutError(f'{TOOL} took too long')
+    said = said.decode('utf-8', errors='replace')
 
     signer, chain = _signer(block, said)
     answer = {'state': UNKNOWN, **_about(signer), 'signed_at': _iso(_stamp(said))}
     if 'MISMATCH' in said:
         return {**answer, 'state': CHANGED}
-    if done.returncode != 0 or signer is None or not _still_trusted(chain, _stamp(said)):
+    if ended != 0 or signer is None or not _still_trusted(chain, _stamp(said)):
         return answer
     answer['state'] = GENUINE
     # Anyone can put data next to a signature without breaking it. Some installers do that too.
