@@ -13,7 +13,7 @@ from postgrest.exceptions import APIError
 from ..supabase_client import supabase
 from . import older_scans, scan_progress
 from .scan_checks import failed_checks
-from .verdict import WORST_FIRST
+from .verdict import WORST_FIRST, score_parts
 
 logger = logging.getLogger('threatforge.scan_results')
 
@@ -162,6 +162,10 @@ def detail(scan: dict, files: list[dict] | None = None, findings: list[dict] | N
         'files': [{key: file.get(key) for key in FILE_FIELDS} for file in files or []],
         'findings': shown,
     }
+    # Scans from before a check changed its mind keep their score, so the steps have to fit it.
+    parts = score_parts(shown)
+    if answer['score'] is not None and sum(part['points'] for part in parts) == answer['score']:
+        answer['score_parts'] = parts
     if scan.get('status') == 'running':
         answer['progress'] = scan_progress.load(scan['id'])
     if shared:
@@ -176,6 +180,8 @@ def detail(scan: dict, files: list[dict] | None = None, findings: list[dict] | N
 def present_finding(finding: dict) -> dict:
     answer = {key: finding.get(key) for key in FINDING_FIELDS}
     answer['details'] = answer['details'] or {}
+    # Older scans did not store which check it was, but the kind of finding tells.
+    answer['check'] = answer['details'].get('check') or older_scans.CHECK_OF.get(finding.get('finding_type'))
     if finding.get('rule_matches'):
         answer['rule_matches'] = finding['rule_matches']
     return answer

@@ -20,18 +20,42 @@ WORST_FIRST = tuple(RANGES)
 SERIOUS = ('critical', 'high', 'medium')
 
 
+HALF_SURE = 0.5  # for checks that only know yes or no
+
+
+def score_parts(findings: list[dict]) -> list[dict]:
+    """The steps from nothing to the score. Their points add up to it."""
+    if not findings:
+        return []
+    worst = min((f.get('severity') or 'info' for f in findings), key=WORST_FIRST.index)
+    first = [f for f in findings if (f.get('severity') or 'info') == worst]
+    low, high = RANGES[worst]
+    if worst == 'high' and len({f.get('check') for f in first}) > 1:
+        return [{'kind': 'two_checks', 'points': RANGES['critical'][0]}]
+
+    surest = max(first, key=_sureness)
+    parts = [
+        {'kind': 'worst', 'points': low, 'severity': worst, 'title': surest.get('title')},
+        {'kind': 'sure', 'points': round((high - low) * _sureness(surest)), 'share': _sureness(surest),
+         'measured': surest.get('confidence') is not None},
+    ]
+    more = sum(1 for f in findings if f.get('severity') in SERIOUS) - 1
+    if more > 0:
+        parts.append({'kind': 'more', 'points': 2 * more, 'count': more})
+    over = sum(part['points'] for part in parts) - high
+    if over > 0:
+        parts.append({'kind': 'limit', 'points': -over, 'limit': high})
+    return parts
+
+
+def _sureness(finding: dict) -> float:
+    confidence = finding.get('confidence')
+    return HALF_SURE if confidence is None else min(max(float(confidence), 0.0), 1.0)
+
+
 def score_findings(findings: list[dict]) -> int:
     """0 to 100."""
-    if not findings:
-        return 0
-    worst = min((f.get('severity') or 'info' for f in findings), key=WORST_FIRST.index)
-    if worst == 'high' and len({f.get('check') for f in findings if f.get('severity') == 'high'}) > 1:
-        return RANGES['critical'][0]
-    low, high = RANGES[worst]
-    sure = max(0.5 if f.get('confidence') is None else float(f['confidence'])
-               for f in findings if (f.get('severity') or 'info') == worst)
-    more = 2 * (sum(1 for f in findings if f.get('severity') in SERIOUS) - 1)
-    return min(high, low + round((high - low) * min(max(sure, 0), 1)) + max(more, 0))
+    return sum(part['points'] for part in score_parts(findings))
 
 
 def decide(findings: list[dict], checks: list[dict] | None = None) -> dict:

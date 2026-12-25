@@ -14,13 +14,14 @@ CHECK_OF = {
 SWITCH_OF = {
     'entropy': 'enable_entropy', 'program': 'enable_pe', 'rules': 'enable_yara',
     'malware': 'enable_ml', 'hidden_data': 'enable_stego', 'network': 'enable_pcap',
+    'signature': 'enable_pe', 'known_files': 'enable_lookup',
 }
 STORED_UNDER = {'malware': 'ml_response', 'hidden_data': 'stego_analysis', 'strings': 'strings'}
 
 
 def name_text_findings(findings: list[dict]) -> list[dict]:
     """Text was filed under randomness, because the database had no type of its own for it."""
-    return [{**finding, 'finding_type': 'strings'} if finding['details'].get('strings') else finding
+    return [{**finding, 'finding_type': 'strings', 'check': 'strings'} if finding['details'].get('strings') else finding
             for finding in findings]
 
 

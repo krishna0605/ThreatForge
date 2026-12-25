@@ -36,6 +36,17 @@ def test_a_result_comes_back_as_it_was_stored(database):
     assert scan_results.summary(listed)['verdict'] == 'suspicious'
 
 
+def test_the_steps_of_the_score_are_shown_when_they_fit(database):
+    found = [{'id': '1', 'finding_type': 'yara', 'severity': 'medium', 'title': 'Rule matched', 'details': {}}]
+    scan = store(database, scan_results.result_changes({**RESULT, 'score': 42}, {}))
+    shown = scan_results.detail(scan, findings=found)
+    assert [part['points'] for part in shown['score_parts']] == [30, 12]
+    assert shown['findings'][0]['check'] == 'rules'
+    # An older scan was rated in another way, so nothing is explained that is not true.
+    older = store(database, scan_results.result_changes({**RESULT, 'score': 46}, {}))
+    assert 'score_parts' not in scan_results.detail(older, findings=found)
+
+
 def test_a_review_is_kept_until_the_scan_runs_again(database):
     scan = store(database, scan_results.result_changes(RESULT, {}))
     scan = store(database, scan_results.review_changes(scan, True, 'Known tool'))
