@@ -14,6 +14,7 @@ os.environ.setdefault('SUPABASE_SERVICE_KEY', 'test-service-key')
 os.environ.setdefault('SUPABASE_KEY', 'test-anon-key')
 os.environ.setdefault('JWT_SECRET_KEY', 'test-jwt-secret-key-for-testing-only')
 os.environ.setdefault('FLASK_ENV', 'testing')
+os.environ['ONLINE_LISTS'] = 'off'  # tests never ask anyone on the internet
 
 # ── 2. Pre-mock supabase.create_client so no real connection is made ──
 from unittest.mock import MagicMock, patch
