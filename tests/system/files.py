@@ -29,6 +29,7 @@ class File:
     verdicts: tuple[str, ...] = (CLEAN,)
     found_by: str | None = None  # the check that has to report it
     says: str = ''               # part of the title of a finding
+    signature: str | None = None  # what the check of the signature has to answer
 
 
 # ── Pictures ─────────────────────────────────────────────────────────
@@ -115,6 +116,10 @@ def sound() -> bytes:
         '<IHHIIHH', 16, 1, 1, 22050, 44100, 2, 16) + b'data' + struct.pack('<I', len(samples)) + samples
 
 
+SIGNED = Path(__file__).parent / 'signed'
+GENUINE, SELF_MADE = (SIGNED / 'genuine.dll').read_bytes(), (SIGNED / 'self_made.exe').read_bytes()
+
+
 def noise(size, seed=5) -> bytes:
     return random.Random(seed).randbytes(size)
 
@@ -149,6 +154,9 @@ def ordinary() -> list[File]:
     frames[0].save(animation, 'GIF', save_all=True, append_images=frames[1:])
     return [
         *(File(path.name, path.read_bytes()) for path in starters),
+        File('genuine.dll', GENUINE, signature='genuine'),
+        File('self_made.exe', SELF_MADE, signature='unknown'),
+        File('unsigned.exe', program(), signature='none'),
         File('letter.pdf', pdf()),
         File('letter.docx', WORD),
         File('budget.xlsx', TABLE),
@@ -193,6 +201,7 @@ def imitations() -> list[File]:
         File('test-file.bin', test_file + b'\r\n', (MALICIOUS,), 'rules'),
         File('packed.exe', program(name='UPX0', code=noise(60_000), writable_code=True, extra=b'UPX!'), WARNED, 'rules'),
         File('random-code.exe', program(code=noise(80_000)), WARNED, 'program', 'Packed code'),
+        File('changed.dll', GENUINE[:3000] + bytes([GENUINE[3000] ^ 1]) + GENUINE[3001:], WARNED, 'signature', 'Changed after', 'changed'),
         File('invoice.pdf', program(), WARNED, 'file', 'Program with a .pdf name'),
         File('holiday.jpg', program(), WARNED, 'file', 'Program with a .jpg name'),
         File('note.exe', program(text=note), WARNED, 'rules'),

@@ -28,6 +28,14 @@ def mistakes(file: File, scan: dict) -> list[str]:
         wrong.append(f'not reported by the check "{file.found_by}"')
     if file.says and not any(file.says in finding['title'] for finding in scan['findings']):
         wrong.append(f'no finding says "{file.says}"')
+    if file.signature:
+        answer = next(check for check in scan['checks'] if check['id'] == 'signature')
+        state = (answer['result'] or {}).get('state')
+        if state != file.signature:
+            wrong.append(f"the signature is called {state} instead of {file.signature}: {answer['reason']}")
+    steps = sum(part['points'] for part in scan.get('score_parts') or [])
+    if scan['findings'] and steps != scan['score']:
+        wrong.append(f"the steps add up to {steps}, not to {scan['score']}")
     if scan['files'][0]['file_size'] != len(file.data):
         wrong.append('another size was stored')
     return wrong
