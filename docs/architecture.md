@@ -36,10 +36,20 @@ flowchart LR
    | Medium or high | 30 to 79 | Suspicious |
    | Critical, or high findings from two different checks | 80 to 100 | Malicious |
 
-   When a check failed, the verdict is "Incomplete" instead of "Clean".
+   When a check failed, the verdict is "Incomplete" instead of "Clean". The report lists the steps to the score with their points.
+
+   Before that, `weighing.py` looks at the findings together. Packed code counts once, even when a rule notices it too. With a genuine signature or an entry in a list of published software, and a calm malware model, it is only a small sign.
 4. The page asks for the state of the scan until it is finished. Failed checks can be run again as long as the file is still there.
 
 Files are read and never started.
+
+### Signatures and public lists
+
+`signature.py` lets `osslsigncode` compare a Windows program with its signature. The authorities are the ones Windows trusts, from the package `mscerts`, with the limits Microsoft sets for each. Then the list of withdrawn certificates of the authority is read. A certificate that was withdrawn after a confirmed signing time does not spoil the signature.
+
+`known_files.py` asks two public lists: the Windows package catalog (winget) for official installers, and CIRCL hashlookup for published files and known malware. Only the checksum and the name that the program gives itself are used. The file never leaves the backend for this.
+
+A list that does not answer changes nothing in the result. Answers are kept in memory for a while. Downloads go to public addresses only, with limits for time and size. `ONLINE_LISTS=off` switches all of this off for a server, and the option "Known files" for one scan.
 
 How the backend is hosted on Railway is described in [railway.md](railway.md).
 

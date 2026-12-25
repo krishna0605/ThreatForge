@@ -36,6 +36,35 @@ All endpoints below need the `Authorization: Bearer <access token>` header unles
 
 A scan is `incomplete` when a needed check could not run and nothing serious was found. It has a score of 0, but that does not mean the file is clean.
 
+`score_parts` lists the steps to the score, and their `points` add up to it. It is missing for scans that were rated in an earlier way.
+
+| `kind` | Meaning |
+| --- | --- |
+| `worst` | Start of the range of the worst finding (`severity`, `title`) |
+| `sure` | How sure the check is, as `share` from 0 to 1. `measured` is `false` for checks that only know yes or no, which count as half sure |
+| `more` | 2 points for each further serious finding (`count`) |
+| `limit` | What goes beyond the end of the range is taken off again |
+| `two_checks` | Two different checks found something high |
+
+Each finding names its `check`, the `id` of an entry in `checks`.
+
+### Checks
+
+`options` of `POST /api/scans` switches single checks off, for example `{"enable_lookup": false}`.
+
+| `id` | Option | Result |
+| --- | --- | --- |
+| `file` | | Kind, size and checksums |
+| `signature` | `enable_pe` | `state`: `genuine`, `changed`, `withdrawn`, `unknown` (no known authority confirms the maker) or `none`, with `signer`, `country`, `authority` and `signed_at` |
+| `known_files` | `enable_lookup` | `software` and `malware`: the entry of a public list, or `null`. `asked`: the lists that answered |
+| `entropy` | `enable_entropy` | How random the contents are, from 0 to 8 |
+| `program` | `enable_pe` | Sections and functions of a Windows program |
+| `rules` | `enable_yara` | The rules that matched, and where |
+| `malware` | `enable_ml` | Answer of the malware model |
+| `hidden_data` | `enable_stego` | Hidden data in a picture |
+| `network` | `enable_pcap` | Attacks in a network capture |
+| `strings` | | Addresses and commands in the file |
+
 ## Rules
 
 | Method | Path | Purpose |

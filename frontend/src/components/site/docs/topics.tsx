@@ -146,8 +146,10 @@ export const TOPICS: Topic[] = [
             rows={[
               ['File details', 'Type, size and fingerprint', 'A program has the name of a document or a picture'],
               ['Randomness', 'Entropy: how random the contents are, from 0 to 8', 'The value is above 7.5. This alone is only a note'],
+              ['Digital signature', 'Who made a Windows program, and whether it was changed since', 'It was changed after signing, or the certificate had been withdrawn'],
+              ['Known files', 'Public lists of published software and of known malware', 'A list names exactly this file as malware'],
               ['Program structure', 'Sections and borrowed functions of a Windows program', 'Its code is packed. Powerful functions are only a note'],
-              ['Detection rules', 'Known patterns in the file', 'A rule that is switched on matches'],
+              ['Detection rules', 'Known patterns in the file', 'A rule that is switched on matches. Your own rules are named as yours'],
               ['Malware model', '1,237 values of a Windows program', 'The model rates it suspicious or malicious'],
               ['Hidden data', 'Lowest bits of the colors, and what follows the picture', 'Data is hidden in the colors or attached at the end'],
               ['Network traffic', 'Who contacted whom, how often and how fast', 'It shows a scan, a flood or password guessing'],
@@ -163,7 +165,7 @@ export const TOPICS: Topic[] = [
           <>
             <p>
               The worst finding sets the range, and how sure the check is sets the place in it. More findings add a
-              little, but many small ones never make a file malicious.
+              little, but many small ones never make a file malicious. Every report lists these steps with their points.
             </p>
             <div className="mt-5 max-w-xl">
               <Facts
@@ -177,7 +179,12 @@ export const TOPICS: Topic[] = [
                 ]}
               />
             </div>
-            <p className="mt-5">If a check could not run, a file is called incomplete instead of clean.</p>
+            <p className="mt-5">
+              Packed code counts once, even when two checks notice it. How much it counts depends on the other checks.
+              With a genuine signature and a calm malware model it is a small sign, because honest makers pack their
+              programs too. Without a signature it makes the file suspicious.
+            </p>
+            <p className="mt-4">If a check could not run, a file is called incomplete instead of clean.</p>
           </>
         ),
       },
@@ -189,6 +196,24 @@ export const TOPICS: Topic[] = [
             Look at the individual findings before the score. Packed code is common in installers. A rule match together
             with a warning from the malware model is stronger evidence than either one alone.
           </p>
+        ),
+      },
+      {
+        id: 'signatures',
+        title: 'Signatures and public lists',
+        body: (
+          <>
+            <p>
+              A signature is genuine when an authority that Windows trusts confirms the maker, the file was not changed,
+              and the certificate was not withdrawn before. That proves where the program comes from. It does not prove
+              that the program is harmless, so all other checks still count.
+            </p>
+            <p className="mt-4">
+              ThreatForge also asks the Windows package catalog and CIRCL hashlookup whether they know the file. It sends
+              the checksum and uses the name the program gives itself. The file never leaves ThreatForge for this. Most
+              files are on no list, and that says nothing against them. You can switch the check off for a scan.
+            </p>
+          </>
         ),
       },
       {
