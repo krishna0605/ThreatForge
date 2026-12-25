@@ -5,9 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# System deps
+# System deps. osslsigncode checks the signatures of Windows programs.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential libmagic1 curl \
+    build-essential libmagic1 curl osslsigncode \
     && rm -rf /var/lib/apt/lists/*
 
 # Python deps (cached layer)

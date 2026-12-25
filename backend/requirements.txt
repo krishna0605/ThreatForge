@@ -16,6 +16,7 @@ resend==2.7.0
 pywebpush==2.5.0
 pyotp==2.9.0
 cryptography==51.0.1
+mscerts==2026.11.17
 gunicorn==23.0.0
 gevent==24.11.1
 redis==5.0.1
