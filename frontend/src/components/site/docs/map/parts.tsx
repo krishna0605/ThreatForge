@@ -99,13 +99,17 @@ export const PARTS: Part[] = [
       ['Python', 'Runs in the background, next to the API'],
       ['YARA', 'Looks for known patterns in the file'],
       ['pefile', 'Reads the structure of Windows programs'],
+      ['osslsigncode', 'Checks who signed a Windows program'],
     ],
     security: [
       ['Never runs a file', 'Files are only read. Nothing inside them is started.'],
       ['Deletes uploads', 'The file goes when the scan ends. If a check failed and can be repeated, it stays for about an hour.'],
       ['Few rights', 'The service runs as an ordinary user, not as an administrator.'],
     ],
-    more: [section('detection', 'checks'), section('detection', 'score'), section('detection', 'reading-results'), section('detection', 'mistakes')],
+    more: [
+      section('detection', 'checks'), section('detection', 'score'), section('detection', 'signatures'), section('detection', 'reading-results'),
+      section('detection', 'mistakes'),
+    ],
   },
   {
     id: 'models',

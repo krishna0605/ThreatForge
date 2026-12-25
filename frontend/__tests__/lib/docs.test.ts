@@ -5,6 +5,10 @@ it('finds words inside tables, not only titles', () => {
   expect(searchDocs(PAGE_INDEX, 'entropy')[0].href).toBe('#checks');
 });
 
+it('leads to the part about signatures', () => {
+  expect(searchDocs(PAGE_INDEX, 'signatures and public lists')[0].href).toBe('#signatures');
+});
+
 it('puts title matches first', () => {
   expect(searchDocs(PAGE_INDEX, 'status codes')[0].href).toBe('#status-codes');
 });
