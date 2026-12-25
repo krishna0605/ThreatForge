@@ -87,6 +87,16 @@ def test_only_own_rules_can_be_deleted(client, database, auth_headers):
     assert len(database.rows('yara_rules')) == 2
 
 
+@pytest.mark.parametrize('text,ordinary', [
+    ('$a = "suspicious" nocase', True), ('$a = "This program cannot be run in DOS mode"', True),
+    ('$a = "k7Jq-unlikely-to-be-anywhere-9xZ"', False),
+])
+def test_a_rule_that_matches_ordinary_files_comes_with_a_warning(client, auth_headers, text, ordinary):
+    rule_text = f'rule one {{ strings: {text} condition: $a }}'
+    answer = client.post('/api/rules/validate', json={'rule_content': rule_text}, headers=auth_headers).get_json()
+    assert answer['valid'] and ['ordinary files' in remark['message'] for remark in answer['warnings']] == [True] * ordinary
+
+
 def test_checking_names_the_line(client, auth_headers):
     answer = client.post('/api/rules/validate', json={'rule_content': BROKEN}, headers=auth_headers).get_json()
     assert (answer['valid'], answer['errors'][0]['line']) == (False, 7)

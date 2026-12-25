@@ -10,7 +10,8 @@ from flask_jwt_extended import jwt_required
 from . import api_bp
 from ..extensions import limiter
 from ..schemas.rules import MOST_CHARACTERS, CreateRuleSchema, RuleTextSchema, UpdateRuleSchema
-from ..services import activity
+from ..services import activity, ordinary_files
+from ..services.scanner import off_the_loop
 from ..services.yara_engine import YaraEngine
 from ..supabase_client import supabase
 from ..utils.auth import get_current_user_id
@@ -138,7 +139,12 @@ def delete_rule(rule_id):
 @validate_json(RuleTextSchema)
 def validate_rule():
     """Check a rule without saving it."""
-    return jsonify(yara_engine.validate_rule(request.validated_data.rule_content)), 200
+    content = request.validated_data.rule_content
+    answer = yara_engine.validate_rule(content)
+    ordinary = off_the_loop(lambda: ordinary_files.warning(content)) if answer['valid'] else None
+    if ordinary:
+        answer['warnings'].append(ordinary)
+    return jsonify(answer), 200
 
 
 @api_bp.route('/rules/test', methods=['POST'])
