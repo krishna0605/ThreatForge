@@ -37,6 +37,24 @@ it('names the functions a program uses and the text a rule matched', () => {
   expect(section('rules').getByText('Byte 81,674')).toBeInTheDocument();
 });
 
+it('adds up the score and names the maker of a program', () => {
+  show(<ReportDocument scan={aScan({
+    score: 15, verdict: 'clean',
+    score_parts: [{ kind: 'worst', points: 5, severity: 'low', title: 'Packed code' }, { kind: 'sure', points: 10, share: 0.4, measured: true }],
+    checks: [
+      aCheck('signature', 'clear', 'Signed by Example Ltd.', { state: 'genuine', signer: 'Example Ltd', country: 'IN' }),
+      aCheck('known_files', 'clear', 'Not listed.', { asked: ['CIRCL hashlookup'] }),
+    ],
+    findings: [aFinding({ severity: 'low' })],
+  })} />);
+
+  const rows = section('How the score adds up').getAllByRole('row').map((row) => row.textContent);
+  expect(rows.slice(1).map((row) => row?.match(/[+−]?\d+$/)?.[0])).toEqual(['+5', '+10', '15']);
+  expect(section('signature').getByText('Example Ltd, India')).toBeInTheDocument();
+  expect(section('signature').getByText('Genuine')).toBeInTheDocument();
+  expect(section('known_files').getByText('CIRCL hashlookup')).toBeInTheDocument();
+});
+
 it('shows the details of a scan from an earlier version without inventing a score', () => {
   show(<ReportDocument scan={aScan({
     score: null, verdict: null, complete: null, kind: null, kind_label: null,
@@ -47,7 +65,7 @@ it('shows the details of a scan from an earlier version without inventing a scor
     findings: [aFinding({ title: 'ML Detection', finding_type: 'malware', severity: 'critical' })],
   })} />);
 
-  expect(screen.queryByRole('heading', { name: 'How the score came about' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'How the score adds up' })).not.toBeInTheDocument();
   expect(section('malware').getByText(/Scan the file again/)).toBeInTheDocument();
   expect(section('rules').getByText(/matched the file as a whole/)).toBeInTheDocument();
 });

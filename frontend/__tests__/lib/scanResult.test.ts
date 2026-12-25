@@ -40,6 +40,20 @@ describe('describeState', () => {
     expect(describeState(check, serious)).toEqual({ label: '1 finding', tone: 'bad' });
     expect(findingsOf(small, 'rules')).toEqual([]);
   });
+
+  it('gives a finding to the check that made it', () => {
+    const scan = aScan({ findings: [aFinding({ check: 'signature' })] });
+    expect(findingsOf(scan, 'signature')).toHaveLength(1);
+    expect(findingsOf(scan, 'program')).toEqual([]);
+  });
+
+  it.each([
+    ['signature', { state: 'genuine' }, 'Genuine', 'good'], ['signature', { state: 'unknown' }, 'Not confirmed', 'neutral'],
+    ['signature', { state: 'none' }, 'Not signed', 'neutral'], ['known_files', { software: { name: '7-Zip' } }, 'Known software', 'good'],
+    ['known_files', { software: null }, 'Not listed', 'neutral'], ['signature', undefined, 'Nothing found', 'good'],
+  ])('names the answer of %s %j', (id, result, label, tone) => {
+    expect(describeState(aCheck(id, 'clear', '', result), aScan())).toEqual({ label, tone });
+  });
 });
 
 describe('explain', () => {

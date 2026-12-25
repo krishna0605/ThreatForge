@@ -20,6 +20,28 @@
      "state": "clear"
     },
     {
+     "id": "signature",
+     "name": "Digital signature",
+     "state": "not_needed",
+     "reason": "Only for Windows programs.",
+     "result": null
+    },
+    {
+     "id": "known_files",
+     "name": "Known files",
+     "state": "clear",
+     "reason": "Not in these lists: Windows package catalog, CIRCL hashlookup. That is normal for new and rare files.",
+     "result": {
+      "asked": [
+       "Windows package catalog",
+       "CIRCL hashlookup"
+      ],
+      "malware": null,
+      "software": null,
+      "about": {}
+     }
+    },
+    {
      "can_retry": false,
      "id": "entropy",
      "ms": 2,
@@ -161,6 +183,30 @@
       "size": 665536
      },
      "state": "clear"
+    },
+    {
+     "id": "signature",
+     "name": "Digital signature",
+     "state": "clear",
+     "reason": "The program is not signed. Many honest programs are not.",
+     "result": {
+      "state": "none"
+     }
+    },
+    {
+     "id": "known_files",
+     "name": "Known files",
+     "state": "clear",
+     "reason": "Not in these lists: Windows package catalog, CIRCL hashlookup. That is normal for new and rare files.",
+     "result": {
+      "asked": [
+       "Windows package catalog",
+       "CIRCL hashlookup"
+      ],
+      "malware": null,
+      "software": null,
+      "about": {}
+     }
     },
     {
      "can_retry": false,
@@ -515,7 +561,26 @@
    "status": "completed",
    "threats_found": 2,
    "total_files": 1,
-   "verdict": "suspicious"
+   "verdict": "suspicious",
+   "score_parts": [
+    {
+     "kind": "worst",
+     "points": 55,
+     "severity": "high",
+     "title": "Packed code in section .text"
+    },
+    {
+     "kind": "sure",
+     "points": 12,
+     "share": 0.5,
+     "measured": false
+    },
+    {
+     "kind": "more",
+     "points": 2,
+     "count": 1
+    }
+   ]
   },
   {
    "can_retry": false,
@@ -535,6 +600,20 @@
       "size": 28
      },
      "state": "clear"
+    },
+    {
+     "id": "signature",
+     "name": "Digital signature",
+     "state": "not_needed",
+     "reason": "Only for Windows programs.",
+     "result": null
+    },
+    {
+     "id": "known_files",
+     "name": "Known files",
+     "state": "not_needed",
+     "reason": "Not for pictures, sound and network captures.",
+     "result": null
     },
     {
      "can_retry": false,
@@ -678,6 +757,20 @@
       "size": 28488
      },
      "state": "clear"
+    },
+    {
+     "id": "signature",
+     "name": "Digital signature",
+     "state": "not_needed",
+     "reason": "Only for Windows programs.",
+     "result": null
+    },
+    {
+     "id": "known_files",
+     "name": "Known files",
+     "state": "not_needed",
+     "reason": "Not for pictures, sound and network captures.",
+     "result": null
     },
     {
      "can_retry": false,
@@ -984,6 +1077,20 @@
      "state": "clear"
     },
     {
+     "id": "signature",
+     "name": "Digital signature",
+     "state": "not_needed",
+     "reason": "Only for Windows programs.",
+     "result": null
+    },
+    {
+     "id": "known_files",
+     "name": "Known files",
+     "state": "not_needed",
+     "reason": "Not for pictures, sound and network captures.",
+     "result": null
+    },
+    {
      "can_retry": false,
      "id": "entropy",
      "ms": 4,
@@ -1244,6 +1351,38 @@
       "size": 360448
      },
      "state": "clear"
+    },
+    {
+     "id": "signature",
+     "name": "Digital signature",
+     "state": "clear",
+     "reason": "Signed by Example Ltd and not changed since.",
+     "result": {
+      "state": "genuine",
+      "signer": "Example Ltd",
+      "country": "IN",
+      "authority": "Example Signing Authority",
+      "serial": "4f1c09ab77d2",
+      "valid_from": "2026-01-10T00:00:00+00:00",
+      "valid_until": "2028-01-10T00:00:00+00:00",
+      "signed_at": "2026-09-15T08:30:00+00:00",
+      "withdrawn_checked": true
+     }
+    },
+    {
+     "id": "known_files",
+     "name": "Known files",
+     "state": "clear",
+     "reason": "Not in these lists: Windows package catalog, CIRCL hashlookup. That is normal for new and rare files.",
+     "result": {
+      "asked": [
+       "Windows package catalog",
+       "CIRCL hashlookup"
+      ],
+      "malware": null,
+      "software": null,
+      "about": {}
+     }
     },
     {
      "can_retry": false,

@@ -58,6 +58,7 @@ test('opens a report, saves it as a PDF and shares it', async ({ page, backend, 
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
 
   await page.goto(`/reports/${id}`);
+  await expect(page.getByRole('table', { name: 'How the points add up' })).toContainText('69');
   await expect(page.getByRole('heading', { name: 'packed_program.exe' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Share' }).click();
   await page.getByRole('button', { name: 'Create a link' }).click();

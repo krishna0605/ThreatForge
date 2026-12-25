@@ -26,6 +26,16 @@ it('starts with the answer, then the reasons and every check', async () => {
   expect(text).not.toContain('[object Object]');
 });
 
+it('adds up the score and names the maker of a program', async () => {
+  const text = textOf(await createReportPdf([aScan({
+    score_parts: [{ kind: 'worst', points: 55, severity: 'high', title: 'Packed code' }, { kind: 'more', points: 16, count: 8 }, { kind: 'limit', points: -2, limit: 69 }],
+    checks: [aCheck('signature', 'clear', 'Signed.', { state: 'genuine', signer: 'Example Ltd', country: 'IN' }), aCheck('known_files', 'clear', '', { asked: ['One'] })],
+  })]));
+  const at = text.indexOf('+55');
+  expect(at).toBeGreaterThan(text.indexOf('How the score adds up'));
+  expect(text.slice(at)).toEqual(expect.arrayContaining(['+16', '-2', 'Score', '69', 'Example Ltd, India', 'Lists asked']));
+});
+
 it('shows no score for an incomplete scan', async () => {
   const text = textOf(await createReportPdf([aScan({ score: 0, verdict: 'incomplete', findings: [] })]));
   expect(text).toContain('Incomplete');
